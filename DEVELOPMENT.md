@@ -32,13 +32,8 @@ docker-compose -f docker-compose.integration.yml up -d
 # Using the dev script (recommended)
 ./scripts/dev.sh start backend
 
-# Or manually start each service:
-cd cmd/auth-service && go run main.go &
-cd cmd/client-query-service && go run main.go &
-cd cmd/inventory-service && go run main.go &
-cd cmd/order-service && go run main.go &
-cd cmd/product-service && go run main.go &
-cd cmd/api-gateway && go run main.go &
+# Or one service at a time:
+./scripts/dev.sh start auth-service
 ```
 
 ### 3. Start Frontend
@@ -62,10 +57,12 @@ Open http://localhost:5173/login and use the default admin credentials:
 
 ## Default Admin Account
 
-A default admin account is automatically seeded when running the seed script:
+Create the first administrator once, after MongoDB has started. Set `ERP_ADMIN_PASSWORD` to choose the password:
 
 ```bash
-go run scripts/seed-admin.go -mongodb "mongodb://localhost:27017" -database erp_system
+./scripts/dev.sh seed
+# or, for another database:
+go run ./scripts/seed-admin -mongodb "mongodb://localhost:27017" -database erp_system
 ```
 
 **Credentials:**
@@ -94,12 +91,18 @@ go run scripts/seed-admin.go -mongodb "mongodb://localhost:27017" -database erp_
 
 | Service | Port | Description |
 |---------|------|-------------|
-| API Gateway | 8080 | Main API entry point |
-| Auth Service | 8081 | Authentication & authorization |
-| Client Query Service | 8082 | Client data queries |
-| Product Service | 8085 | Product catalog management |
-| Inventory Service | 8084 | Inventory management |
-| Order Service | 8086 | Order processing |
+| API Gateway | 8080 | Entry point for the frontend; forwards to the services |
+| Auth Service | 8081 | Sign-in, users, roles |
+| Client Query Service | 8082 | Reads clients |
+| Client Command Service | 8083 | Changes clients |
+| Inventory Service | 8084 | Stock, movements, adjustments, reservations |
+| Product Service | 8085 | Products, categories, variants, pricing |
+| Order Service | 8086 | Orders from creation to delivery |
+| Warehouse Service | 8087 | Warehouses, locations, operations |
+| Payment Service | 8088 | Payments, refunds, Stripe webhook |
+| Invoice Service | 8089 | Invoices and their PDFs |
+| Analytics Service | 8090 | Dashboard, reports, activity, search, notifications |
+| Document Service | 8091 | Files and their text |
 
 ## Infrastructure Ports
 
@@ -114,28 +117,20 @@ go run scripts/seed-admin.go -mongodb "mongodb://localhost:27017" -database erp_
 ### Health Checks
 
 ```bash
-curl http://localhost:8080/health  # API Gateway
-curl http://localhost:8081/health  # Auth Service
-curl http://localhost:8082/health  # Client Query Service
-curl http://localhost:8084/health  # Inventory Service
-curl http://localhost:8085/health  # Product Service
-curl http://localhost:8086/health  # Order Service
+curl http://localhost:8080/ready   # the gateway and the state of every service
+curl http://localhost:8081/health  # one service; the same path on every port
 ```
 
-### Backend Service APIs
+### Calling the API
+
+Everything except signing in needs an access token:
 
 ```bash
-# Clients
-curl http://localhost:8082/api/v1/clients?tenantId=test
+curl -X POST "http://localhost:8080/api/v1/auth/login?tenantId=00000000-0000-0000-0000-000000000001" \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"admin@erp.local","password":"Admin123!"}'
 
-# Inventory
-curl http://localhost:8084/api/v1/inventory/items?tenantId=test
-
-# Products
-curl http://localhost:8085/api/v1/products
-
-# Orders
-curl http://localhost:8086/api/v1/orders
+curl http://localhost:8080/api/v1/clients -H "Authorization: Bearer <access token>"
 ```
 
 ### Frontend URLs
@@ -151,14 +146,28 @@ curl http://localhost:8086/api/v1/orders
 
 ## Configuration
 
-Each service has its own configuration file:
+Each service reads `cmd/<service>/<service>.yaml` when it is started in its folder, or the file
+named by `ERP_CONFIG`. Environment variables override it: `ERP_MONGODB_URI`, `ERP_REDIS_ADDRESSES`,
+`ERP_NATS_URLS`, `ERP_APP_PORT` and so on. `config.yaml.example` lists all settings.
 
-- `cmd/api-gateway/api-gateway.yaml`
-- `cmd/auth-service/auth-service.yaml`
-- `cmd/client-query-service/client-query-service.yaml`
-- `cmd/inventory-service/inventory-service.yaml`
-- `cmd/order-service/order-service.yaml`
-- `cmd/product-service/product-service.yaml`
+- `ERP_AUTH_JWT_SECRET` is required and must be the same for all services. In production they
+  refuse to start with the development value or with fewer than 32 characters.
+- `ERP_SMTP_HOST` and the other `ERP_SMTP_*` values make password and invitation links go out by mail.
+- `ERP_PAYMENTS_STRIPE_SECRET_KEY` and `ERP_PAYMENTS_STRIPE_WEBHOOK_SECRET` turn on online payments.
+- `ERP_MINIO_ENDPOINT` stores documents in S3 or MinIO. Without it they are stored in MongoDB.
+- `ERP_GATEWAY_<NAME>_URL` tells the gateway where a service is.
+
+The text of PDFs and pictures is read with `pdftotext` and `tesseract` if they are installed.
+
+## Tests
+
+```bash
+make test                          # unit tests
+make test-integration              # also the API tests; needs MongoDB, Redis and NATS
+cd frontend && npm test            # frontend unit tests
+npm run test:smoke                 # every page in a browser, without a backend
+npm run test:e2e -- workflow clients modules --project=chromium   # against the running services
+```
 
 ## Troubleshooting
 
@@ -201,7 +210,7 @@ VITE_AUTH_ENABLED=true
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                    Frontend (SvelteKit)                      │
+│                    Frontend (Svelte 5 SPA)                   │
 │                      http://localhost:5173                   │
 └─────────────────────────┬───────────────────────────────────┘
                           │

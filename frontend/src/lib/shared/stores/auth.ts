@@ -1,7 +1,7 @@
 import { writable, derived, get } from 'svelte/store';
 import type { User, TokenPair, AuthState } from '../api/auth';
 import { login as loginApi, logout as logoutApi, refreshToken as refreshTokenApi } from '../api/auth';
-import { api } from '../api';
+import { api, ApiError } from '../api';
 
 const initialState: AuthState = {
   user: null,
@@ -97,7 +97,7 @@ function createAuthStore() {
       const state = get({ subscribe });
       if (state.user && state.sessionId) {
         try {
-          await logoutApi(state.user.id, state.sessionId);
+          await logoutApi(state.sessionId);
         } catch (e) {
           console.error('Logout API call failed:', e);
         }
@@ -108,13 +108,21 @@ function createAuthStore() {
       localStorage.removeItem(STORAGE_KEY);
 
       if (typeof window !== 'undefined') {
-        window.location.href = '/login';
+        window.location.assign('/login');
       }
     },
 
     refreshTokens: async () => {
       const state = get({ subscribe });
       if (!state.tokens?.refreshToken) return false;
+
+      // Another tab may have renewed the token already
+      const stored = loadFromStorage();
+      if (stored.tokens && stored.tokens.refreshToken !== state.tokens.refreshToken) {
+        set(stored);
+        api.setAuthToken(stored.tokens.accessToken);
+        return true;
+      }
 
       try {
         const newTokens = await refreshTokenApi(state.tokens.refreshToken);
@@ -129,7 +137,12 @@ function createAuthStore() {
         });
         return true;
       } catch (e) {
-        console.error('Token refresh failed:', e);
+        // Stay signed in if only the network failed
+        if (e instanceof ApiError && (e.status === 400 || e.status === 401)) {
+          set({ ...initialState, isLoading: false });
+          api.clearAuthToken();
+          localStorage.removeItem(STORAGE_KEY);
+        }
         return false;
       }
     },
@@ -144,6 +157,7 @@ function createAuthStore() {
 
 // Create the auth store instance
 const auth = createAuthStore();
+api.renewToken = () => auth.refreshTokens();
 
 // Derived stores for convenience
 const isAuthenticated = derived(auth, ($auth) => $auth.isAuthenticated);

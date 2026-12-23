@@ -1,8 +1,8 @@
-<script lang="ts">
+<script lang="ts" generics="Row extends object">
   import { cn } from '$lib/shared/utils/helpers';
 
   export let columns: { key: string; label: string; sortable?: boolean; align?: 'left' | 'center' | 'right'; width?: string }[] = [];
-  export let data: Record<string, unknown>[] = [];
+  export let data: Row[] = [];
   export let sortKey = '';
   export let sortDirection: 'asc' | 'desc' = 'asc';
   export let rowKey = 'id';
@@ -10,8 +10,20 @@
   export let emptyMessage = 'No data available';
   export let stickyHeader = false;
 
+  // Rows the caller renders itself cannot be sorted here
+  $: canSort = !$$slots.default;
+  $: rows = sortKey && canSort ? [...data].sort((a, b) => compare(getValue(a, sortKey), getValue(b, sortKey)) * (sortDirection === 'asc' ? 1 : -1)) : data;
+
+  function compare(a: unknown, b: unknown): number {
+    if (a === b) return 0;
+    if (a === null || a === undefined || a === '') return -1;
+    if (b === null || b === undefined || b === '') return 1;
+    if (typeof a === 'number' && typeof b === 'number') return a - b;
+    return String(a).localeCompare(String(b), undefined, { numeric: true });
+  }
+
   function handleSort(column: typeof columns[0]) {
-    if (!column.sortable) return;
+    if (!column.sortable || !canSort) return;
     if (sortKey === column.key) {
       sortDirection = sortDirection === 'asc' ? 'desc' : 'asc';
     } else {
@@ -20,13 +32,18 @@
     }
   }
 
+  // Cells look values up by column key, which the row type does not know about
+  function getValue(row: Row, key: string): any {
+    return (row as Record<string, unknown>)[key];
+  }
+
   function getAlignment(column: typeof columns[0]) {
     return column.align ?? 'left';
   }
 </script>
 
 <div class="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700">
-  <table class="w-full">
+  <table class={cn('w-full', $$slots.default && 'custom-rows')}>
     <thead class={cn('bg-gray-50 dark:bg-gray-800/50', stickyHeader && 'sticky top-0 z-10')}>
       <tr>
         {#each columns as column}
@@ -34,7 +51,7 @@
             class={cn(
               'px-6 py-3 text-xs font-medium uppercase tracking-wider',
               'text-gray-500 dark:text-gray-400',
-              column.sortable && 'cursor-pointer select-none hover:bg-gray-100 dark:hover:bg-gray-800',
+              column.sortable && canSort && 'cursor-pointer select-none hover:bg-gray-100 dark:hover:bg-gray-800',
               getAlignment(column) === 'left' && 'text-left',
               getAlignment(column) === 'center' && 'text-center',
               getAlignment(column) === 'right' && 'text-right'
@@ -44,7 +61,7 @@
           >
             <div class="flex items-center gap-2">
               <span>{column.label}</span>
-              {#if column.sortable}
+              {#if column.sortable && canSort}
                 <span class="text-gray-400">
                   {#if sortKey === column.key}
                     {#if sortDirection === 'asc'}
@@ -68,6 +85,10 @@
         {/each}
       </tr>
     </thead>
+    {#if $$slots.default}
+      <!-- The caller renders its own <tbody> -->
+      <slot />
+    {:else}
     <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
       {#if loading}
         <tr>
@@ -82,14 +103,14 @@
             </div>
           </td>
         </tr>
-      {:else if data.length === 0}
+      {:else if rows.length === 0}
         <tr>
           <td colspan={columns.length} class="px-6 py-12 text-center text-gray-500 dark:text-gray-400">
             {emptyMessage}
           </td>
         </tr>
       {:else}
-        {#each data as row, index (row[rowKey] ?? index)}
+        {#each rows as row, index (getValue(row, rowKey) ?? index)}
           <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
             {#each columns as column}
               <td
@@ -101,8 +122,8 @@
                   getAlignment(column) === 'right' && 'text-right'
                 )}
               >
-                <slot name="cell" {row} {column} value={row[column.key]}>
-                  {row[column.key] ?? ''}
+                <slot name="cell" {row} {column} value={getValue(row, column.key)}>
+                  {getValue(row, column.key) ?? ''}
                 </slot>
               </td>
             {/each}
@@ -110,5 +131,14 @@
         {/each}
       {/if}
     </tbody>
+    {/if}
   </table>
 </div>
+
+<style>
+  /* Match the header padding for rows rendered by the caller. :where keeps this easy to override. */
+  :where(.custom-rows) :global(:where(tbody td)) {
+    padding: 1rem 1.5rem;
+    font-size: 0.875rem;
+  }
+</style>

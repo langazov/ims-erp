@@ -3,218 +3,169 @@
   import BarChart from '$lib/shared/components/display/charts/BarChart.svelte';
   import LineChart from '$lib/shared/components/display/charts/LineChart.svelte';
   import DonutChart from '$lib/shared/components/display/charts/DonutChart.svelte';
+  import Alert from '$lib/shared/components/display/Alert.svelte';
   import Card from '$lib/shared/components/layout/Card.svelte';
+  import { errorMessage } from '$lib/shared/api';
+  import { getRevenueTimeSeries, getSales, type RevenueTimeSeries, type SalesReport } from '$lib/shared/api/analytics';
 
-  // Sales data
-  const salesData = [
-    { label: 'Jan', value: 45000 },
-    { label: 'Feb', value: 52000 },
-    { label: 'Mar', value: 48000 },
-    { label: 'Apr', value: 61000 },
-    { label: 'May', value: 58000 },
-    { label: 'Jun', value: 67000 },
-  ];
+  const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
 
-  // Order trends data
-  const orderTrendsData = [
-    {
-      name: 'Orders',
-      data: [
-        { x: 'Mon', y: 45 },
-        { x: 'Tue', y: 52 },
-        { x: 'Wed', y: 48 },
-        { x: 'Thu', y: 61 },
-        { x: 'Fri', y: 58 },
-        { x: 'Sat', y: 42 },
-        { x: 'Sun', y: 35 },
-      ],
-      color: '#3b82f6',
-    },
-    {
-      name: 'Completed',
-      data: [
-        { x: 'Mon', y: 38 },
-        { x: 'Tue', y: 48 },
-        { x: 'Wed', y: 42 },
-        { x: 'Thu', y: 55 },
-        { x: 'Fri', y: 52 },
-        { x: 'Sat', y: 38 },
-        { x: 'Sun', y: 30 },
-      ],
-      color: '#10b981',
-    },
-  ];
-
-  // Revenue by category
-  const revenueByCategory = [
-    { label: 'Electronics', value: 35000, color: '#3b82f6' },
-    { label: 'Clothing', value: 28000, color: '#10b981' },
-    { label: 'Home & Garden', value: 22000, color: '#f59e0b' },
-    { label: 'Sports', value: 15000, color: '#ef4444' },
-  ];
-
-  // Inventory status
-  const inventoryStatus = [
-    { label: 'In Stock', value: 65, color: '#10b981' },
-    { label: 'Low Stock', value: 20, color: '#f59e0b' },
-    { label: 'Out of Stock', value: 10, color: '#ef4444' },
-    { label: 'On Order', value: 5, color: '#3b82f6' },
-  ];
-
-  // Top products
-  const topProducts = [
-    { label: 'Laptop Pro X1', value: 125 },
-    { label: 'Wireless Mouse', value: 98 },
-    { label: 'USB-C Hub', value: 87 },
-    { label: 'Monitor 27"', value: 76 },
-    { label: 'Keyboard K2', value: 65 },
-  ];
-
+  let sales: SalesReport | null = null;
+  let revenue: RevenueTimeSeries | null = null;
+  let months = '6';
   let loading = true;
+  let error = '';
 
-  onMount(() => {
-    // Simulate loading
-    setTimeout(() => {
+  /** Dates come without a time, so they are read as UTC. */
+  const label = (date: string, options: Intl.DateTimeFormatOptions) => new Date(date).toLocaleDateString('en-US', { ...options, timeZone: 'UTC' });
+
+  $: revenueData = (revenue?.current ?? []).slice(-Number(months)).map((point) => ({ label: label(point.date, { month: 'short' }), value: point.value }));
+  $: orderSeries = [
+    { name: 'Created', data: (sales?.orders ?? []).map((day) => ({ x: label(day.date, { month: 'short', day: 'numeric' }), y: day.created })), color: '#3b82f6' },
+    { name: 'Delivered', data: (sales?.orders ?? []).map((day) => ({ x: label(day.date, { month: 'short', day: 'numeric' }), y: day.delivered })), color: '#10b981' }
+  ];
+  $: categories = topCategories(sales?.categories ?? []);
+  $: stock = sales && [
+    { label: 'In Stock', value: sales.stock.available, color: '#10b981' },
+    { label: 'Low Stock', value: sales.stock.low, color: '#f59e0b' },
+    { label: 'Out of Stock', value: sales.stock.out, color: '#ef4444' }
+  ].filter((slice) => slice.value > 0);
+  $: products = sales?.products ?? [];
+
+  /** The largest categories, with the rest as one slice. */
+  function topCategories(all: SalesReport['categories']) {
+    const slices = all.filter((c) => c.amount > 0).map((c) => ({ label: c.category, value: c.amount }));
+    const rest = slices.slice(COLORS.length - 1).reduce((sum, slice) => sum + slice.value, 0);
+    const shown = slices.length > COLORS.length ? [...slices.slice(0, COLORS.length - 1), { label: 'All others', value: Math.round(rest * 100) / 100 }] : slices;
+    return shown.map((slice, i) => ({ ...slice, color: COLORS[i] }));
+  }
+
+  onMount(async () => {
+    try {
+      [sales, revenue] = await Promise.all([getSales('month'), getRevenueTimeSeries('monthly')]);
+    } catch (err) {
+      error = errorMessage(err, 'Failed to load the charts');
+    } finally {
       loading = false;
-    }, 500);
+    }
   });
 </script>
 
-<div class="chart-widgets">
+{#if error}
+  <Alert variant="error">{error}</Alert>
+{:else}
   <div class="widgets-grid">
-    <!-- Revenue Trend -->
-    <div class="widget widget-large">
+    <div class="widget widget-full">
       <Card>
         <div class="widget-header">
           <div>
-            <h3 class="widget-title">Revenue Trend</h3>
-            <p class="widget-subtitle">Monthly revenue performance</p>
+            <h3 class="widget-title">Revenue</h3>
+            <p class="widget-subtitle">Payments received per month, less refunds</p>
           </div>
-          <div class="widget-actions">
-            <select class="period-select">
-              <option value="6m">Last 6 months</option>
-              <option value="1y">Last year</option>
-              <option value="all">All time</option>
-            </select>
-          </div>
+          <select class="period-select" bind:value={months} aria-label="Period">
+            <option value="6">Last 6 months</option>
+            <option value="12">Last 12 months</option>
+          </select>
         </div>
         {#if loading}
-          <div class="loading-state">
-            <div class="skeleton-chart"></div>
-          </div>
+          <div class="skeleton-chart"></div>
         {:else}
-          <BarChart data={salesData} height={280} showValues={true} />
+          <BarChart data={revenueData} height={280} showValues={true} />
         {/if}
       </Card>
     </div>
 
-    <!-- Order Trends -->
-    <div class="widget widget-large">
+    <div class="widget widget-full">
       <Card>
         <div class="widget-header">
           <div>
-            <h3 class="widget-title">Order Trends</h3>
-            <p class="widget-subtitle">Daily orders vs completed</p>
-          </div>
-          <div class="widget-badge">
-            <span class="badge positive">+12.5%</span>
+            <h3 class="widget-title">Orders</h3>
+            <p class="widget-subtitle">Created and delivered per day, last two weeks</p>
           </div>
         </div>
         {#if loading}
-          <div class="loading-state">
-            <div class="skeleton-chart"></div>
-          </div>
+          <div class="skeleton-chart"></div>
         {:else}
-          <LineChart series={orderTrendsData} height={280} showGrid={true} />
+          <LineChart series={orderSeries} height={280} showGrid={true} />
         {/if}
       </Card>
     </div>
 
-    <!-- Revenue by Category -->
     <div class="widget">
       <Card>
         <div class="widget-header">
           <div>
-            <h3 class="widget-title">Revenue by Category</h3>
-            <p class="widget-subtitle">Sales distribution</p>
+            <h3 class="widget-title">Sales by Category</h3>
+            <p class="widget-subtitle">Ordered this month</p>
           </div>
         </div>
         {#if loading}
-          <div class="loading-state">
-            <div class="skeleton-chart circular"></div>
-          </div>
+          <div class="skeleton-chart circular"></div>
+        {:else if categories.length}
+          <DonutChart data={categories} size={240} donutWidth={50} />
         {:else}
-          <DonutChart data={revenueByCategory} size={240} donutWidth={50} />
+          <p class="empty">No sales this month</p>
         {/if}
       </Card>
     </div>
 
-    <!-- Inventory Status -->
     <div class="widget">
       <Card>
         <div class="widget-header">
           <div>
             <h3 class="widget-title">Inventory Status</h3>
-            <p class="widget-subtitle">Current stock levels</p>
+            <p class="widget-subtitle">Products by current stock</p>
           </div>
         </div>
         {#if loading}
-          <div class="loading-state">
-            <div class="skeleton-chart circular"></div>
-          </div>
+          <div class="skeleton-chart circular"></div>
+        {:else if stock?.length}
+          <DonutChart data={stock} size={240} donutWidth={50} />
         {:else}
-          <DonutChart data={inventoryStatus} size={240} donutWidth={50} />
+          <p class="empty">No products with tracked stock</p>
         {/if}
       </Card>
     </div>
 
-    <!-- Top Products -->
     <div class="widget widget-full">
       <Card>
         <div class="widget-header">
           <div>
             <h3 class="widget-title">Top Products</h3>
-            <p class="widget-subtitle">Best selling items this month</p>
+            <p class="widget-subtitle">Most ordered this month</p>
           </div>
           <a href="/products" class="view-all-link">View all →</a>
         </div>
         {#if loading}
-          <div class="loading-state">
-            <div class="skeleton-list">
-              {#each Array(5) as _}
-                <div class="skeleton-item"></div>
-              {/each}
-            </div>
+          <div class="skeleton-list">
+            {#each Array(5) as _}
+              <div class="skeleton-item"></div>
+            {/each}
           </div>
         {:else}
           <div class="top-products-list">
-            {#each topProducts as product, index}
+            {#each products as product, index}
               <div class="product-item">
                 <div class="product-rank">#{index + 1}</div>
                 <div class="product-info">
-                  <span class="product-name">{product.label}</span>
+                  <span class="product-name">{product.name}</span>
                   <div class="product-bar">
-                    <div
-                      class="product-progress"
-                      style="width: {(product.value / topProducts[0].value) * 100}%"
-                    ></div>
+                    <div class="product-progress" style="width: {(product.quantity / products[0].quantity) * 100}%"></div>
                   </div>
                 </div>
-                <span class="product-value">{product.value} sold</span>
+                <span class="product-value">{product.quantity} sold</span>
               </div>
+            {:else}
+              <p class="empty">No sales this month</p>
             {/each}
           </div>
         {/if}
       </Card>
     </div>
   </div>
-</div>
+{/if}
 
 <style>
-  .chart-widgets {
-    width: 100%;
-  }
-
   .widgets-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
@@ -223,10 +174,6 @@
 
   .widget {
     min-width: 0;
-  }
-
-  .widget-large {
-    grid-column: span 2;
   }
 
   .widget-full {
@@ -253,12 +200,6 @@
     margin: 0.25rem 0 0 0;
   }
 
-  .widget-actions {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
   .period-select {
     padding: 0.375rem 0.75rem;
     border: 1px solid #d1d5db;
@@ -275,25 +216,6 @@
     box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
   }
 
-  .widget-badge {
-    display: flex;
-    align-items: center;
-  }
-
-  .badge {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.25rem 0.625rem;
-    border-radius: 9999px;
-    font-size: 0.75rem;
-    font-weight: 600;
-  }
-
-  .badge.positive {
-    background: #d1fae5;
-    color: #065f46;
-  }
-
   .view-all-link {
     font-size: 0.875rem;
     font-weight: 500;
@@ -305,9 +227,10 @@
     text-decoration: underline;
   }
 
-  /* Loading states */
-  .loading-state {
-    padding: 1rem 0;
+  .empty {
+    padding: 2rem 0;
+    text-align: center;
+    color: #6b7280;
   }
 
   .skeleton-chart {
@@ -440,7 +363,7 @@
       grid-template-columns: 1fr;
     }
 
-    .widget-large {
+    .widget-full {
       grid-column: span 1;
     }
 

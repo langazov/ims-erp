@@ -259,13 +259,6 @@ const dashboardPlugin: PluginDefinition = {
       'widget:refresh': {
         handle: async (message) => {
           const { widgetId } = message.payload as { widgetId: string };
-          console.log(`[Dashboard] Refreshing widget: ${widgetId}`);
-          
-          // Simulate refresh
-          isLoading.set(true);
-          await new Promise(resolve => setTimeout(resolve, 500));
-          isLoading.set(false);
-          
           return { refreshed: true, widgetId, timestamp: Date.now() };
         },
         priority: 10

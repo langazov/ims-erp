@@ -1,0 +1,310 @@
+# Default values. values-staging.yaml and values-production.yaml change some of them.
+
+global:
+  imagePullSecrets: []
+
+config:
+  environment: "production"
+  logLevel: "info"
+  logFormat: "json"
+  # Where users open the application; used in links and for CORS
+  publicURL: "https://erp.example.com"
+  mongodbDatabase: "erp_system"
+  # MONGODB_URI is not here because it can hold a password: see existingSecret
+  redisAddresses: "erp-system-redis-master:6379"
+  natsURLs: "nats://erp-system-nats:4222"
+  minioEndpoint: "" # empty: documents are stored in MongoDB
+
+# A secret that you create before the first install. Its keys become environment variables:
+#   ERP_AUTH_JWT_SECRET   required, a random value of at least 32 characters
+#   ERP_MONGODB_URI       required, e.g. mongodb://user:password@host:27017/?authSource=admin
+#   ERP_REDIS_PASSWORD, ERP_NATS_TOKEN, ERP_MINIO_ACCESS_KEY, ERP_MINIO_SECRET_KEY,
+#   ERP_SMTP_HOST, ERP_SMTP_USERNAME, ERP_SMTP_PASSWORD, ERP_SMTP_FROM,
+#   ERP_PAYMENTS_STRIPE_SECRET_KEY, ERP_PAYMENTS_STRIPE_WEBHOOK_SECRET   optional
+existingSecret: erp-system-secrets
+
+apiGateway:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: ghcr.io/ims-erp/system-api-gateway
+    tag: latest
+    pullPolicy: Always
+  service:
+    type: ClusterIP
+  resources:
+    requests:
+      memory: "128Mi"
+      cpu: "100m"
+    limits:
+      memory: "512Mi"
+      cpu: "500m"
+  autoscaling:
+    enabled: false
+
+authService:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: ghcr.io/ims-erp/system-auth-service
+    tag: latest
+    pullPolicy: Always
+  service:
+    type: ClusterIP
+  resources:
+    requests:
+      memory: "128Mi"
+      cpu: "100m"
+    limits:
+      memory: "512Mi"
+      cpu: "500m"
+  autoscaling:
+    enabled: false
+
+clientQueryService:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: ghcr.io/ims-erp/system-client-query-service
+    tag: latest
+    pullPolicy: Always
+  service:
+    type: ClusterIP
+  resources:
+    requests:
+      memory: "128Mi"
+      cpu: "100m"
+    limits:
+      memory: "512Mi"
+      cpu: "500m"
+  autoscaling:
+    enabled: false
+
+clientCommandService:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: ghcr.io/ims-erp/system-client-command-service
+    tag: latest
+    pullPolicy: Always
+  service:
+    type: ClusterIP
+  resources:
+    requests:
+      memory: "128Mi"
+      cpu: "100m"
+    limits:
+      memory: "512Mi"
+      cpu: "500m"
+  autoscaling:
+    enabled: false
+
+inventoryService:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: ghcr.io/ims-erp/system-inventory-service
+    tag: latest
+    pullPolicy: Always
+  service:
+    type: ClusterIP
+  resources:
+    requests:
+      memory: "128Mi"
+      cpu: "100m"
+    limits:
+      memory: "512Mi"
+      cpu: "500m"
+  autoscaling:
+    enabled: false
+
+productService:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: ghcr.io/ims-erp/system-product-service
+    tag: latest
+    pullPolicy: Always
+  service:
+    type: ClusterIP
+  resources:
+    requests:
+      memory: "128Mi"
+      cpu: "100m"
+    limits:
+      memory: "512Mi"
+      cpu: "500m"
+  autoscaling:
+    enabled: false
+
+orderService:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: ghcr.io/ims-erp/system-order-service
+    tag: latest
+    pullPolicy: Always
+  service:
+    type: ClusterIP
+  resources:
+    requests:
+      memory: "128Mi"
+      cpu: "100m"
+    limits:
+      memory: "512Mi"
+      cpu: "500m"
+  autoscaling:
+    enabled: false
+
+warehouseService:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: ghcr.io/ims-erp/system-warehouse-service
+    tag: latest
+    pullPolicy: Always
+  service:
+    type: ClusterIP
+  resources:
+    requests:
+      memory: "128Mi"
+      cpu: "100m"
+    limits:
+      memory: "512Mi"
+      cpu: "500m"
+  autoscaling:
+    enabled: false
+
+paymentService:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: ghcr.io/ims-erp/system-payment-service
+    tag: latest
+    pullPolicy: Always
+  service:
+    type: ClusterIP
+  resources:
+    requests:
+      memory: "128Mi"
+      cpu: "100m"
+    limits:
+      memory: "512Mi"
+      cpu: "500m"
+  autoscaling:
+    enabled: false
+
+invoiceService:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: ghcr.io/ims-erp/system-invoice-service
+    tag: latest
+    pullPolicy: Always
+  service:
+    type: ClusterIP
+  resources:
+    requests:
+      memory: "128Mi"
+      cpu: "100m"
+    limits:
+      memory: "512Mi"
+      cpu: "500m"
+  autoscaling:
+    enabled: false
+
+analyticsService:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: ghcr.io/ims-erp/system-analytics-service
+    tag: latest
+    pullPolicy: Always
+  service:
+    type: ClusterIP
+  resources:
+    requests:
+      memory: "128Mi"
+      cpu: "100m"
+    limits:
+      memory: "512Mi"
+      cpu: "500m"
+  autoscaling:
+    enabled: false
+
+documentService:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: ghcr.io/ims-erp/system-document-service
+    tag: latest
+    pullPolicy: Always
+  service:
+    type: ClusterIP
+  resources:
+    requests:
+      memory: "128Mi"
+      cpu: "100m"
+    limits:
+      memory: "512Mi"
+      cpu: "500m"
+  autoscaling:
+    enabled: false
+
+frontend:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: ghcr.io/ims-erp/system-frontend
+    tag: latest
+    pullPolicy: Always
+  service:
+    type: ClusterIP
+  resources:
+    requests:
+      memory: "128Mi"
+      cpu: "100m"
+    limits:
+      memory: "512Mi"
+      cpu: "500m"
+  autoscaling:
+    enabled: false
+
+ingress:
+  enabled: false
+  className: nginx
+  annotations: {}
+  hosts:
+    - host: erp.example.com
+  tls: []
+
+security:
+  rbac:
+    create: true
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+  containerSecurityContext:
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop:
+        - ALL
+
+podDisruptionBudgets:
+  enabled: false
+  maxUnavailable: 1
+
+# Bundled databases, for trying the chart out
+mongodb:
+  enabled: false
+redis:
+  enabled: false
+nats:
+  enabled: false
+minio:
+  enabled: false
+elasticsearch:
+  enabled: false

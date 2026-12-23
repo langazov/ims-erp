@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { createEventDispatcher } from 'svelte';
   import { cn } from '$lib/shared/utils/helpers';
 
   export let variant: 'primary' | 'secondary' | 'danger' | 'ghost' | 'link' = 'primary';
@@ -10,11 +9,10 @@
   export let fullWidth = false;
   export let href: string | undefined = undefined;
 
-  const dispatch = createEventDispatcher();
-
-  function handleClick(event: MouseEvent) {
-    if (!disabled && !loading) {
-      dispatch('click', event);
+  function ignoreWhenDisabled(event: MouseEvent) {
+    if (disabled || loading) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
     }
   }
 
@@ -53,7 +51,8 @@
     {href}
     class={cn(baseClasses, $$props.class)}
     class:pointer-events-none={disabled || loading}
-    on:click={handleClick}
+    on:click={ignoreWhenDisabled}
+    on:click
   >
     {#if loading}
       <svg
@@ -86,9 +85,10 @@
 {:else}
   <button
     {type}
-    {disabled}
+    disabled={disabled || loading}
     class={cn(baseClasses, $$props.class)}
-    on:click={handleClick}
+    on:click={ignoreWhenDisabled}
+    on:click
   >
     {#if loading}
       <svg

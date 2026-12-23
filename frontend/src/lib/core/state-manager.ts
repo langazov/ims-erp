@@ -1,7 +1,7 @@
 // src/lib/core/state-manager.ts
 
 import { writable, get, type Readable, type Writable } from 'svelte/store';
-import type { StateManagerAPI, Unsubscribe } from './types';
+import type { StateManagerAPI } from './types';
 
 export interface StateManager extends StateManagerAPI {
   /** Get all state keys */

@@ -4,9 +4,10 @@
 app:
   name: "client-command-service"
   host: "0.0.0.0"
-  port: 8080
+  port: 8080 # see DEVELOPMENT.md for the port of each service
   environment: "development"
   version: "1.0.0"
+  public_url: "http://localhost:5173" # where users open the frontend, used in links
   shutdown_timeout: 30s
   read_timeout: 30s
   write_timeout: 30s
@@ -51,8 +52,9 @@ nats:
     domain: ""
     stream_prefix: ""
 
+# Optional: without an endpoint documents are stored in MongoDB
 minio:
-  endpoint: "localhost:9000"
+  endpoint: ""
   access_key: ""
   secret_key: ""
   use_ssl: false
@@ -71,7 +73,8 @@ elasticsearch:
   index_prefix: "erp"
 
 auth:
-  jwt_secret: "your-secret-key-change-in-production"
+  # The same random value for all services, at least 32 characters in production
+  jwt_secret: "dev-secret-key-change-in-production"
   jwt_issuer: "erp-system"
   access_token_expiry: 15m
   refresh_token_expiry: 168h
@@ -92,7 +95,7 @@ security:
   rate_limit_requests: 1000
   rate_limit_window: 1m
   cors_domain:
-    - "http://localhost:3000"
+    - "http://localhost:5173"
   allowed_headers:
     - "Content-Type"
     - "Authorization"
@@ -104,8 +107,21 @@ security:
     - "DELETE"
   max_request_body_size: 10485760
 
+# Optional: without a host no mail is sent and links are shown to the administrator
+smtp:
+  host: ""
+  port: 587
+  username: ""
+  password: ""
+  from: ""
+
+# Optional: without keys online payments are not offered
+payments:
+  stripe_secret_key: ""
+  stripe_webhook_secret: ""
+
 tracing:
-  enabled: true
+  enabled: false
   service_name: "client-command-service"
   exporter_type: "stdout"
   endpoint: ""

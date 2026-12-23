@@ -87,13 +87,10 @@ func (r *MongoInvoiceRepository) Update(ctx context.Context, invoice *domain.Inv
 		"version": invoice.Version,
 	}
 
-	update := bson.M{
-		"$set": invoice,
-		"$inc": bson.M{"version": 1},
-	}
-
-	result, err := r.collection.UpdateOne(ctx, filter, update)
+	invoice.Version++
+	result, err := r.collection.ReplaceOne(ctx, filter, invoice)
 	if err != nil {
+		invoice.Version--
 		span.RecordError(err)
 		r.logger.New(ctx).Error("Failed to update invoice",
 			"invoice_id", invoice.ID,
@@ -103,12 +100,11 @@ func (r *MongoInvoiceRepository) Update(ctx context.Context, invoice *domain.Inv
 	}
 
 	if result.MatchedCount == 0 {
+		invoice.Version--
 		err := fmt.Errorf("invoice not found or version mismatch: %s", invoice.ID)
 		span.RecordError(err)
 		return err
 	}
-
-	invoice.Version++
 
 	r.logger.New(ctx).Info("Invoice updated",
 		"invoice_id", invoice.ID,

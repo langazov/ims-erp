@@ -2,7 +2,7 @@
   import { createEventDispatcher } from 'svelte';
   import { fly, scale } from 'svelte/transition';
   import { clickOutside } from '$lib/shared/utils/helpers';
-  import { goto } from '$app/navigation';
+  import { goto } from '$lib/router';
 
   interface QuickAction {
     id: string;
@@ -18,7 +18,7 @@
     { id: 'invoice', label: 'New Invoice', icon: '📄', href: '/invoices/new', category: 'finance' },
     { id: 'product', label: 'New Product', icon: '🏷️', href: '/products/new', category: 'inventory' },
     { id: 'payment', label: 'Record Payment', icon: '💳', href: '/payments/new', category: 'finance' },
-    { id: 'warehouse', label: 'Warehouse Operation', icon: '🏭', href: '/warehouse/operations/new', category: 'inventory' },
+    { id: 'warehouse', label: 'Warehouse Operation', icon: '🏭', href: '/warehouse', category: 'inventory' },
   ];
 
   const dispatch = createEventDispatcher();

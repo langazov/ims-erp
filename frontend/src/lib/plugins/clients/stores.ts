@@ -2,6 +2,7 @@ import { writable, derived } from 'svelte/store';
 import type { PluginStores } from '$lib/core/types';
 import type { Client, ClientFilter, ClientListResponse } from '$lib/shared/api/clients';
 import * as api from '$lib/shared/api/clients';
+import { latest } from '$lib/shared/utils/latest';
 
 interface ClientsState {
   clients: Client[];
@@ -32,16 +33,18 @@ const initialState: ClientsState = {
 };
 
 function createClientsStore() {
+  const newest = latest();
   const { subscribe, set, update } = writable<ClientsState>(initialState);
 
   return {
     subscribe,
+    update,
 
     async loadClients(filter?: ClientFilter) {
       update(state => ({ ...state, loading: true, error: null }));
 
       try {
-        const response = await api.getClients(filter);
+        const response = await newest(api.getClients(filter));
         update(state => ({
           ...state,
           clients: response.data,
@@ -184,8 +187,8 @@ export const stores: PluginStores = {
   writable: {
     clients: {
       subscribe: (run) => clientsStore.subscribe(state => run(state.clients)),
-      set: (value) => clientsStore.update(state => ({ ...state, clients: value })),
-      update: (fn) => clientsStore.update(state => ({ ...state, clients: fn(state.clients) }))
+      set: (value: unknown) => clientsStore.update(state => ({ ...state, clients: value as Client[] })),
+      update: (fn) => clientsStore.update(state => ({ ...state, clients: fn(state.clients) as Client[] }))
     }
   }
 };

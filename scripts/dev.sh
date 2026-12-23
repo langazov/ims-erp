@@ -6,6 +6,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 INFRA_COMPOSE_FILE="$PROJECT_ROOT/docker-compose.integration.yml"
 FRONTEND_DIR="$PROJECT_ROOT/frontend"
+BIN_DIR="/tmp/erp-bin"
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -15,9 +16,15 @@ NC='\033[0m'
 BACKEND_SERVICES=(
     "auth-service"
     "client-query-service"
+    "client-command-service"
     "inventory-service"
-    "order-service"
     "product-service"
+    "order-service"
+    "warehouse-service"
+    "payment-service"
+    "invoice-service"
+    "analytics-service"
+    "document-service"
     "api-gateway"
 )
 
@@ -36,18 +43,25 @@ log_error() {
 usage() {
     cat <<EOF
 Usage: $0 <start|stop|restart|status|check|logs> [target]
+       $0 seed    Create the first admin account
 
 Targets:
   environment|all       Full local environment (infra + backend + frontend)
   infra                 Infrastructure only (MongoDB + Redis + NATS via Docker)
   backend               All backend services
   frontend              Frontend dev server
+  api-gateway
   auth-service
   client-query-service
+  client-command-service
   inventory-service
-  order-service
   product-service
-  api-gateway
+  order-service
+  warehouse-service
+  payment-service
+  invoice-service
+  analytics-service
+  document-service
 
 Examples:
   $0 start
@@ -60,32 +74,31 @@ EOF
 }
 
 is_backend_service() {
-    case "$1" in
-        auth-service|client-query-service|inventory-service|order-service|product-service|api-gateway) return 0 ;;
-        *) return 1 ;;
-    esac
+    local service
+    for service in "${BACKEND_SERVICES[@]}"; do
+        [ "$service" = "$1" ] && return 0
+    done
+    return 1
 }
 
 service_dir() {
-    case "$1" in
-        auth-service) echo "$PROJECT_ROOT/cmd/auth-service" ;;
-        client-query-service) echo "$PROJECT_ROOT/cmd/client-query-service" ;;
-        inventory-service) echo "$PROJECT_ROOT/cmd/inventory-service" ;;
-        order-service) echo "$PROJECT_ROOT/cmd/order-service" ;;
-        product-service) echo "$PROJECT_ROOT/cmd/product-service" ;;
-        api-gateway) echo "$PROJECT_ROOT/cmd/api-gateway" ;;
-        *) return 1 ;;
-    esac
+    echo "$PROJECT_ROOT/cmd/$1"
 }
 
 service_port() {
     case "$1" in
+        api-gateway) echo "8080" ;;
         auth-service) echo "8081" ;;
         client-query-service) echo "8082" ;;
+        client-command-service) echo "8083" ;;
         inventory-service) echo "8084" ;;
-        order-service) echo "8086" ;;
         product-service) echo "8085" ;;
-        api-gateway) echo "8080" ;;
+        order-service) echo "8086" ;;
+        warehouse-service) echo "8087" ;;
+        payment-service) echo "8088" ;;
+        invoice-service) echo "8089" ;;
+        analytics-service) echo "8090" ;;
+        document-service) echo "8091" ;;
         frontend) echo "5173" ;;
         *) return 1 ;;
     esac
@@ -210,7 +223,9 @@ start_backend_service() {
     log_info "Starting $service on port $port..."
     (
         cd "$dir"
-        nohup go run main.go >"$file" 2>&1 &
+        # A built program, because stopping "go run" would leave the service running
+        go build -o "$BIN_DIR/$service" . || exit 1
+        nohup "$BIN_DIR/$service" >"$file" 2>&1 &
         echo $! >"$pidpath"
     )
 
@@ -358,7 +373,7 @@ start_target() {
         infra) start_infra ;;
         backend) start_backend ;;
         frontend) start_frontend ;;
-        auth-service|client-query-service|inventory-service|order-service|product-service|api-gateway)
+        *-service|api-gateway)
             start_backend_service "$target"
             ;;
         *)
@@ -380,7 +395,7 @@ stop_target() {
         infra) stop_infra ;;
         backend) stop_backend ;;
         frontend) stop_frontend ;;
-        auth-service|client-query-service|inventory-service|order-service|product-service|api-gateway)
+        *-service|api-gateway)
             stop_backend_service "$target"
             ;;
         *)
@@ -402,7 +417,7 @@ status_target() {
         infra) status_infra ;;
         backend) status_backend ;;
         frontend) status_frontend ;;
-        auth-service|client-query-service|inventory-service|order-service|product-service|api-gateway)
+        *-service|api-gateway)
             status_backend | grep "$target" || true
             ;;
         *)
@@ -419,7 +434,7 @@ show_logs() {
         infra)
             run_infra_compose logs -f
             ;;
-        frontend|auth-service|client-query-service|inventory-service|order-service|product-service|api-gateway)
+        frontend|*-service|api-gateway)
             local file
             file="$(log_file "$target")"
             if [ ! -f "$file" ]; then
@@ -453,6 +468,7 @@ case "$ACTION" in
         ;;
     status) status_target "$TARGET" ;;
     check) check_infrastructure ;;
+    seed) (cd "$PROJECT_ROOT" && go run ./scripts/seed-admin) ;;
     logs) show_logs "${2:-api-gateway}" ;;
     help|-h|--help) usage ;;
     *)

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { page } from '$app/stores';
+  import { page } from '$lib/router';
   import { derived } from 'svelte/store';
 
   interface BreadcrumbItem {

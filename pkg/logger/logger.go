@@ -247,7 +247,8 @@ func GetRequestID(ctx context.Context) string {
 	return ""
 }
 
-func (l *Logger) New(ctx context.Context) *zap.SugaredLogger {
+// New returns a logger that adds the ids found in the context to every line.
+func (l *Logger) New(ctx context.Context) *Logger {
 	fields := make([]interface{}, 0)
 
 	if traceID := GetTraceID(ctx); traceID != "" {
@@ -263,10 +264,10 @@ func (l *Logger) New(ctx context.Context) *zap.SugaredLogger {
 		fields = append(fields, "request_id", requestID)
 	}
 
-	if len(fields) > 0 {
-		return l.sugar.With(fields...)
+	if len(fields) == 0 {
+		return l
 	}
-	return l.sugar
+	return &Logger{Logger: l.Logger, sugar: l.sugar.With(fields...), config: l.config}
 }
 
 func (l *Logger) Log(level zapcore.Level, msg string, fields map[string]interface{}) {

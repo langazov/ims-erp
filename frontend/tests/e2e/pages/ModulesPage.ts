@@ -20,6 +20,7 @@ export class ModulesPage {
   }
 
   async clickModule(moduleName: string): Promise<void> {
+    await this.expandAll();
     await this.page.locator('.module-card', { hasText: moduleName }).click();
   }
 

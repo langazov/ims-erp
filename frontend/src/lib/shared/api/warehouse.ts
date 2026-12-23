@@ -3,7 +3,8 @@ import api from './index';
 
 export type WarehouseType = 'main' | 'distribution' | 'retail' | 'virtual';
 export type WarehouseStatus = 'active' | 'inactive';
-export type OperationType = 'receipt' | 'issue' | 'transfer' | 'adjustment' | 'count';
+export type OperationType = 'receipt' | 'issue' | 'transfer' | 'return' | 'adjustment' | 'count';
+export type LocationType = 'zone' | 'aisle' | 'rack' | 'shelf' | 'bin';
 export type OperationStatus = 'pending' | 'in_progress' | 'completed' | 'cancelled';
 
 export interface Warehouse {
@@ -23,6 +24,7 @@ export interface Warehouse {
   capacity: number;
   utilizedCapacity: number;
   locationCount: number;
+  operationCount: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -32,6 +34,7 @@ export interface WarehouseLocation {
   warehouseId: string;
   code: string;
   name: string;
+  type: LocationType;
   zone: string;
   aisle: string;
   rack: string;
@@ -48,6 +51,10 @@ export interface WarehouseOperation {
   status: OperationStatus;
   referenceType: string;
   referenceId: string;
+  reference: string;
+  toWarehouseId: string | null;
+  toWarehouseName: string;
+  createdByName: string;
   items: OperationItem[];
   notes: string;
   startedAt: string | null;
@@ -107,7 +114,7 @@ export async function createWarehouse(data: CreateWarehouseRequest): Promise<War
   return api.post(`${BASE_PATH}`, data);
 }
 
-export async function updateWarehouse(id: string, data: Partial<CreateWarehouseRequest>): Promise<Warehouse> {
+export async function updateWarehouse(id: string, data: Partial<CreateWarehouseRequest & { status: WarehouseStatus }>): Promise<Warehouse> {
   return api.patch(`${BASE_PATH}/${id}`, data);
 }
 
@@ -135,7 +142,13 @@ export async function getOperations(warehouseId: string): Promise<WarehouseOpera
   return api.get(`${BASE_PATH}/${warehouseId}/operations`);
 }
 
-export async function createOperation(warehouseId: string, data: Partial<WarehouseOperation>): Promise<WarehouseOperation> {
+export async function createOperation(warehouseId: string, data: {
+  type: OperationType;
+  referenceType?: string;
+  toWarehouseId?: string;
+  notes?: string;
+  items: { productId: string; locationId?: string; expectedQty: number }[];
+}): Promise<WarehouseOperation> {
   return api.post(`${BASE_PATH}/${warehouseId}/operations`, data);
 }
 
@@ -143,6 +156,15 @@ export async function startOperation(warehouseId: string, operationId: string): 
   return api.post(`${BASE_PATH}/${warehouseId}/operations/${operationId}/start`, {});
 }
 
-export async function completeOperation(warehouseId: string, operationId: string): Promise<WarehouseOperation> {
-  return api.post(`${BASE_PATH}/${warehouseId}/operations/${operationId}/complete`, {});
+/** Changes the stock. Quantities that are left out count as fully handled. */
+export async function completeOperation(warehouseId: string, operationId: string, items: { id: string; actualQty: number }[] = []): Promise<WarehouseOperation> {
+  return api.post(`${BASE_PATH}/${warehouseId}/operations/${operationId}/complete`, { items });
+}
+
+export async function getOperation(warehouseId: string, operationId: string): Promise<WarehouseOperation> {
+  return api.get(`${BASE_PATH}/${warehouseId}/operations/${operationId}`);
+}
+
+export async function cancelOperation(warehouseId: string, operationId: string): Promise<WarehouseOperation> {
+  return api.post(`${BASE_PATH}/${warehouseId}/operations/${operationId}/cancel`);
 }

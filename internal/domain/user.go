@@ -26,24 +26,24 @@ func (s UserStatus) IsValid() bool {
 }
 
 type User struct {
-	ID            uuid.UUID
-	TenantID      uuid.UUID
-	Email         string
-	PasswordHash  string
-	FirstName     string
-	LastName      string
-	Phone         string
-	Role          string
-	Status        UserStatus
-	TenantRole    string
-	Permissions   []string
-	MFAEnabled    bool
-	MFASecret     string
-	LastLoginAt   *time.Time
-	LoginAttempts int
-	LockedUntil   *time.Time
-	CreatedAt     time.Time
-	UpdatedAt     time.Time
+	ID            uuid.UUID  `json:"id"`
+	TenantID      uuid.UUID  `json:"tenantId"`
+	Email         string     `json:"email"`
+	PasswordHash  string     `json:"-"`
+	FirstName     string     `json:"firstName"`
+	LastName      string     `json:"lastName"`
+	Phone         string     `json:"phone"`
+	Role          string     `json:"role"`
+	Status        UserStatus `json:"status"`
+	TenantRole    string     `json:"tenantRole"`
+	Permissions   []string   `json:"permissions"`
+	MFAEnabled    bool       `json:"mfaEnabled"`
+	MFASecret     string     `json:"-"`
+	LastLoginAt   *time.Time `json:"lastLoginAt"`
+	LoginAttempts int        `json:"-"`
+	LockedUntil   *time.Time `json:"lockedUntil"`
+	CreatedAt     time.Time  `json:"createdAt"`
+	UpdatedAt     time.Time  `json:"updatedAt"`
 }
 
 func NewUser(tenantID uuid.UUID, email, password, firstName, lastName string) (*User, error) {

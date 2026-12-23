@@ -98,7 +98,7 @@ export interface PluginAPI {
   docs?: APIDocumentation;
 }
 
-export interface PluginMethod<TInput = unknown, TOutput = unknown> {
+export interface PluginMethod<TInput = any, TOutput = unknown> {
   handler: (input: TInput, context: MethodContext) => Promise<TOutput> | TOutput;
   inputSchema?: JSONSchema;
   outputSchema?: JSONSchema;
@@ -205,7 +205,7 @@ export interface MessageSchema {
   expectsResponse?: boolean;
 }
 
-export interface MessageHandler<TPayload = unknown, TResponse = void> {
+export interface MessageHandler<TPayload = any, TResponse = unknown> {
   handle: (message: Message<TPayload>) => Promise<TResponse> | TResponse;
   filter?: (message: Message<TPayload>) => boolean;
   priority?: number;
@@ -288,7 +288,7 @@ export interface PluginRegistryAPI {
 }
 
 export interface RouteManagerAPI {
-  register(routes: RouteDefinition[]): void;
+  register(routes: RouteDefinition[], basePath?: string, pluginId?: string): void;
   unregister(paths: string[]): void;
   navigate(path: string, options?: NavigateOptions): Promise<void>;
   getCurrentRoute(): RouteInfo;

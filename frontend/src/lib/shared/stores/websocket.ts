@@ -1,5 +1,5 @@
 import { writable, derived, get } from 'svelte/store';
-import { browser } from '$app/environment';
+const browser = typeof window !== 'undefined';
 import { auth } from './auth';
 
 export type WSStatus = 'disconnected' | 'connecting' | 'connected' | 'error';

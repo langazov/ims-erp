@@ -119,8 +119,8 @@ func NewInvoice(
 }
 
 func (i *Invoice) AddLine(line InvoiceLine) {
-	line.Total = line.Quantity.Mul(line.UnitPrice).Sub(line.Discount)
-	line.TaxAmount = line.Total.Mul(line.TaxRate).Div(decimal.NewFromInt(100))
+	line.Total = line.Quantity.Mul(line.UnitPrice).Sub(line.Discount).Round(2)
+	line.TaxAmount = line.Total.Mul(line.TaxRate).Div(decimal.NewFromInt(100)).Round(2)
 	line.ID = uuid.New()
 	i.Lines = append(i.Lines, line)
 	i.recalculate()
@@ -161,7 +161,7 @@ func (i *Invoice) recalculate() {
 	i.Subtotal = subtotal
 	i.TaxTotal = taxTotal
 	i.DiscountTotal = discountTotal
-	i.Total = subtotal.Add(taxTotal).Sub(discountTotal)
+	i.Total = subtotal.Add(taxTotal) // line totals are already net of discount
 	i.AmountDue = i.Total.Sub(i.AmountPaid)
 	i.UpdatedAt = time.Now().UTC()
 }

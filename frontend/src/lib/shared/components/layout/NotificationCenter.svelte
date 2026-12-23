@@ -1,80 +1,38 @@
 <script lang="ts">
-  import { createEventDispatcher, onMount, onDestroy } from 'svelte';
-  import { fly, fade } from 'svelte/transition';
+  import { onDestroy, onMount } from 'svelte';
+  import { fly } from 'svelte/transition';
   import { clickOutside } from '$lib/shared/utils/helpers';
   import { formatDistanceToNow } from 'date-fns';
+  import { errorMessage } from '$lib/shared/api';
+  import { getNotifications, markNotificationsRead, type Notification } from '$lib/shared/api/activity';
 
   export let collapsed = false;
 
-  interface Notification {
-    id: string;
-    type: 'info' | 'success' | 'warning' | 'error';
-    title: string;
-    message: string;
-    timestamp: Date;
-    read: boolean;
-    action?: {
-      label: string;
-      href: string;
-    };
-  }
-
-  const dispatch = createEventDispatcher();
+  const REFRESH_EVERY = 60_000;
 
   let isOpen = false;
   let notifications: Notification[] = [];
   let activeTab: 'all' | 'unread' = 'all';
 
-  // Demo notifications for initial state
-  const demoNotifications: Notification[] = [
-    {
-      id: '1',
-      type: 'success',
-      title: 'Order Completed',
-      message: 'Order #1234 has been successfully processed and shipped.',
-      timestamp: new Date(Date.now() - 1000 * 60 * 5),
-      read: false,
-      action: { label: 'View Order', href: '/orders/1234' },
-    },
-    {
-      id: '2',
-      type: 'warning',
-      title: 'Low Stock Alert',
-      message: 'Product "Wireless Mouse" is running low on stock (5 units remaining).',
-      timestamp: new Date(Date.now() - 1000 * 60 * 30),
-      read: false,
-      action: { label: 'View Product', href: '/products/wireless-mouse' },
-    },
-    {
-      id: '3',
-      type: 'info',
-      title: 'New Client Registered',
-      message: 'Acme Corporation has been added as a new client.',
-      timestamp: new Date(Date.now() - 1000 * 60 * 60 * 2),
-      read: true,
-    },
-    {
-      id: '4',
-      type: 'error',
-      title: 'Payment Failed',
-      message: 'Invoice #567 payment processing failed. Please review.',
-      timestamp: new Date(Date.now() - 1000 * 60 * 60 * 4),
-      read: true,
-      action: { label: 'View Invoice', href: '/invoices/567' },
-    },
-    {
-      id: '5',
-      type: 'success',
-      title: 'Backup Completed',
-      message: 'Daily system backup completed successfully.',
-      timestamp: new Date(Date.now() - 1000 * 60 * 60 * 24),
-      read: true,
-    },
-  ];
+  let error = '';
+  let timer: ReturnType<typeof setInterval>;
+
+  async function load() {
+    try {
+      notifications = await getNotifications();
+      error = '';
+    } catch (err) {
+      error = errorMessage(err, 'Failed to load notifications');
+    }
+  }
 
   onMount(() => {
-    notifications = demoNotifications;
+    load();
+    timer = setInterval(() => {
+      if (!document.hidden) load();
+    }, REFRESH_EVERY);
   });
+  onDestroy(() => clearInterval(timer));
 
   $: unreadCount = notifications.filter((n) => !n.read).length;
   $: filteredNotifications = activeTab === 'unread' 
@@ -83,33 +41,35 @@
 
   function toggleDropdown() {
     isOpen = !isOpen;
+    if (isOpen) load();
   }
 
   function closeDropdown() {
     isOpen = false;
   }
 
+  /** Shows the change at once and takes it back if the server refuses. */
+  async function markRead(ids: string[]) {
+    const before = notifications;
+    notifications = notifications.map((n) => (ids.includes(n.id) ? { ...n, read: true } : n));
+    try {
+      await markNotificationsRead(ids);
+    } catch (err) {
+      notifications = before;
+      error = errorMessage(err, 'Failed to mark as read');
+    }
+  }
+
   function markAsRead(id: string) {
-    notifications = notifications.map((n) =>
-      n.id === id ? { ...n, read: true } : n
-    );
+    if (notifications.some((n) => n.id === id && !n.read)) markRead([id]);
   }
 
   function markAllAsRead() {
-    notifications = notifications.map((n) => ({ ...n, read: true }));
-  }
-
-  function deleteNotification(id: string) {
-    notifications = notifications.filter((n) => n.id !== id);
-  }
-
-  function clearAll() {
-    notifications = [];
+    markRead(notifications.filter((n) => !n.read).map((n) => n.id));
   }
 
   function getIconForType(type: Notification['type']): string {
     const icons = {
-      success: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z',
       error: 'M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
       warning: 'M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z',
       info: 'M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
@@ -119,7 +79,6 @@
 
   function getColorForType(type: Notification['type']): string {
     const colors = {
-      success: 'text-green-500 bg-green-50',
       error: 'text-red-500 bg-red-50',
       warning: 'text-yellow-500 bg-yellow-50',
       info: 'text-blue-500 bg-blue-50',
@@ -127,8 +86,8 @@
     return colors[type];
   }
 
-  function formatTime(date: Date): string {
-    return formatDistanceToNow(date, { addSuffix: true });
+  function formatTime(date: string): string {
+    return formatDistanceToNow(new Date(date), { addSuffix: true });
   }
 </script>
 
@@ -182,16 +141,6 @@
               </svg>
             </button>
           {/if}
-          <button class="action-btn" on:click={clearAll} title="Clear all">
-            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-              />
-            </svg>
-          </button>
         </div>
       </div>
 
@@ -215,6 +164,9 @@
       </div>
 
       <div class="notifications-list">
+        {#if error}
+          <p class="notification-error" role="alert">{error}</p>
+        {/if}
         {#if filteredNotifications.length === 0}
           <div class="empty-state">
             <svg class="empty-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -252,13 +204,13 @@
                   <span class="notification-time">{formatTime(notification.timestamp)}</span>
                 </div>
                 <p class="notification-message">{notification.message}</p>
-                {#if notification.action}
+                {#if notification.url}
                   <a
-                    href={notification.action.href}
+                    href={notification.url}
                     class="notification-action"
-                    on:click={() => markAsRead(notification.id)}
+                    on:click={() => { markAsRead(notification.id); closeDropdown(); }}
                   >
-                    {notification.action.label} →
+                    View →
                   </a>
                 {/if}
               </div>
@@ -279,30 +231,10 @@
                     </svg>
                   </button>
                 {/if}
-                <button
-                  class="action-btn small"
-                  on:click={() => deleteNotification(notification.id)}
-                  title="Delete"
-                >
-                  <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="2"
-                      d="M6 18L18 6M6 6l12 12"
-                    />
-                  </svg>
-                </button>
               </div>
             </div>
           {/each}
         {/if}
-      </div>
-
-      <div class="dropdown-footer">
-        <a href="/notifications" class="view-all-link" on:click={closeDropdown}>
-          View all notifications
-        </a>
       </div>
     </div>
   {/if}
@@ -530,6 +462,13 @@
     margin: 0;
   }
 
+  .notification-error {
+    padding: 0.75rem 1rem;
+    margin: 0;
+    font-size: 0.8125rem;
+    color: #dc2626;
+  }
+
   .notification-item {
     display: flex;
     gap: 0.75rem;
@@ -619,24 +558,6 @@
 
   .notification-item:hover .notification-actions {
     opacity: 1;
-  }
-
-  .dropdown-footer {
-    padding: 0.75rem 1rem;
-    border-top: 1px solid #e5e7eb;
-    background: #f9fafb;
-    text-align: center;
-  }
-
-  .view-all-link {
-    font-size: 0.875rem;
-    font-weight: 500;
-    color: #3b82f6;
-    text-decoration: none;
-  }
-
-  .view-all-link:hover {
-    text-decoration: underline;
   }
 
   @media (max-width: 768px) {

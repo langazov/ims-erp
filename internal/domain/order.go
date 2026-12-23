@@ -247,7 +247,7 @@ func NewOrder(
 func (o *Order) AddLine(line OrderLine) {
 	line.ID = uuid.New()
 	line.Position = len(o.Lines) + 1
-	line.RowTotal = line.UnitPrice.Mul(decimal.NewFromInt(int64(line.Quantity))).Sub(line.Discount)
+	line.RowTotal = line.UnitPrice.Mul(decimal.NewFromInt(int64(line.Quantity))).Sub(line.Discount).Round(2)
 	line.RowCost = line.UnitCost.Mul(decimal.NewFromInt(int64(line.Quantity)))
 	o.Lines = append(o.Lines, line)
 	o.recalculate()

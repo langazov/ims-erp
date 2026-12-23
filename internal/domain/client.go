@@ -37,22 +37,23 @@ func (a Address) IsEmpty() bool {
 }
 
 type Client struct {
-	ID                uuid.UUID
-	TenantID          uuid.UUID
-	Code              string
-	Name              string
-	Email             string
-	Phone             string
-	Status            ClientStatus
-	CreditLimit       decimal.Decimal
-	CurrentBalance    decimal.Decimal
-	BillingAddress    Address
-	ShippingAddresses []Address
-	Tags              []string
-	CustomFields      map[string]interface{}
-	Version           int64
-	CreatedAt         time.Time
-	UpdatedAt         time.Time
+	ID                uuid.UUID              `json:"id" bson:"_id"`
+	TenantID          uuid.UUID              `json:"tenantId" bson:"tenantId"`
+	Code              string                 `json:"code" bson:"code"`
+	Name              string                 `json:"name" bson:"name"`
+	Email             string                 `json:"email" bson:"email"`
+	Phone             string                 `json:"phone" bson:"phone"`
+	Status            ClientStatus           `json:"status" bson:"status"`
+	CreditLimit       decimal.Decimal        `json:"creditLimit" bson:"creditLimit"`
+	CurrentBalance    decimal.Decimal        `json:"currentBalance" bson:"-"` // sum of open invoices
+	BillingAddress    Address                `json:"billingAddress" bson:"billingAddress"`
+	ShippingAddresses []Address              `json:"shippingAddresses" bson:"shippingAddresses"`
+	Tags              []string               `json:"tags" bson:"tags"`
+	CustomFields      map[string]interface{} `json:"customFields" bson:"customFields"`
+	MergedInto        *uuid.UUID             `json:"mergedInto" bson:"mergedInto"`
+	Version           int64                  `json:"version" bson:"version"`
+	CreatedAt         time.Time              `json:"createdAt" bson:"createdAt"`
+	UpdatedAt         time.Time              `json:"updatedAt" bson:"updatedAt"`
 }
 
 func NewClient(tenantID uuid.UUID, name, email string) *Client {

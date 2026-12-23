@@ -94,7 +94,7 @@ func TestInvoiceRecalculate(t *testing.T) {
 	assert.False(t, invoice.Subtotal.IsZero())
 	assert.False(t, invoice.TaxTotal.IsZero())
 	assert.False(t, invoice.Total.IsZero())
-	assert.True(t, invoice.Total.Equal(invoice.Subtotal.Add(invoice.TaxTotal).Sub(invoice.DiscountTotal)))
+	assert.True(t, invoice.Total.Equal(decimal.NewFromInt(209)), "2*50-10 plus 100, with 10%% tax: got %s", invoice.Total)
 }
 
 func TestInvoiceSend(t *testing.T) {

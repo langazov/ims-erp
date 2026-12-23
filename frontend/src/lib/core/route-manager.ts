@@ -1,6 +1,7 @@
 // src/lib/core/route-manager.ts
 
 import { writable, get, type Readable } from 'svelte/store';
+import { goto } from '$lib/router';
 import type {
   RouteDefinition,
   RouteManagerAPI,
@@ -146,27 +147,15 @@ export function createRouteManager(): RouteManager {
     },
 
     async navigate(path: string, options?: NavigateOptions): Promise<void> {
-      // In a real SvelteKit app, use goto from $app/navigation
-      // This is a fallback for non-SvelteKit contexts or SSR
-      if (typeof window !== 'undefined') {
-        const url = new URL(path, window.location.origin);
-        
-        if (options?.replace) {
-          window.history.replaceState(options?.state ?? null, '', url);
-        } else {
-          window.history.pushState(options?.state ?? null, '', url);
-        }
-        
-        // Update current route
-        currentRoute = {
-          path: url.pathname,
-          params: {},
-          query: Object.fromEntries(url.searchParams)
-        };
-        
-        // Notify handlers
-        routeChangeHandlers.forEach(handler => handler(currentRoute));
-      }
+      await goto(path, { replaceState: options?.replace });
+
+      const url = new URL(window.location.href);
+      currentRoute = {
+        path: url.pathname,
+        params: {},
+        query: Object.fromEntries(url.searchParams)
+      };
+      routeChangeHandlers.forEach(handler => handler(currentRoute));
     },
 
     getCurrentRoute(): RouteInfo {

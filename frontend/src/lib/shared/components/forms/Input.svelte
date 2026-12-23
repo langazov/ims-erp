@@ -1,12 +1,13 @@
 <script lang="ts">
   import { createEventDispatcher } from 'svelte';
+  import type { FullAutoFill } from 'svelte/elements';
   import { cn } from '$lib/shared/utils/helpers';
 
-  export let id: string;
-  export let label: string;
+  export let id: string | undefined = undefined;
+  export let label = '';
   export let type: 'text' | 'email' | 'password' | 'number' | 'tel' | 'url' | 'search' | 'date' =
     'text';
-  export let value = '';
+  export let value: string | number = '';
   export let placeholder = '';
   export let error = '';
   export let helpText = '';
@@ -14,7 +15,7 @@
   export let disabled = false;
   export let readonly = false;
   export let name: string | undefined = undefined;
-  export let autocomplete: string | undefined = undefined;
+  export let autocomplete: FullAutoFill | undefined = undefined;
   export let maxlength: number | undefined = undefined;
   export let minlength: number | undefined = undefined;
   export let pattern: string | undefined = undefined;
@@ -39,10 +40,6 @@
 
   function handleFocus(event: FocusEvent) {
     dispatch('focus', event);
-  }
-
-  function handleKeydown(event: KeyboardEvent) {
-    dispatch('keydown', event);
   }
 
   $: inputClasses = cn(
@@ -75,6 +72,7 @@
   {/if}
 
   <input
+    {...$$restProps}
     {id}
     {name}
     {type}
@@ -93,7 +91,7 @@
     on:change={handleChange}
     on:blur={handleBlur}
     on:focus={handleFocus}
-    on:keydown={handleKeydown}
+    on:keydown
     aria-invalid={error ? 'true' : undefined}
     aria-describedby={error ? `${id}-error` : helpText ? `${id}-help` : undefined}
   />

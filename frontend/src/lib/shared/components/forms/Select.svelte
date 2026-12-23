@@ -2,10 +2,10 @@
   import { createEventDispatcher } from 'svelte';
   import { cn } from '$lib/shared/utils/helpers';
 
-  export let id: string;
-  export let label: string;
-  export let value: string | number = '';
-  export let options: { value: string | number; label: string; disabled?: boolean }[] = [];
+  export let id: string | undefined = undefined;
+  export let label = '';
+  export let value: any = '';
+  export let options: { value: string | number | boolean | null; label: string; disabled?: boolean }[] = [];
   export let placeholder = 'Select an option';
   export let error = '';
   export let helpText = '';
@@ -31,24 +31,29 @@
     }
   }
 
+  let box: HTMLDivElement;
+
   function handleKeydown(event: KeyboardEvent) {
+    if (!isOpen) return;
     if (event.key === 'Escape') {
       isOpen = false;
+      box.querySelector('button')?.focus();
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const buttons = [...box.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')];
+      const next = buttons.indexOf(document.activeElement as HTMLButtonElement) + (event.key === 'ArrowDown' ? 1 : -1);
+      buttons[Math.min(Math.max(next, 0), buttons.length - 1)].focus();
     }
   }
 
-  function handleBlur() {
-    setTimeout(() => {
-      isOpen = false;
-    }, 200);
+  function handleFocusOut(event: FocusEvent) {
+    if (!box.contains(event.relatedTarget as Node | null)) isOpen = false;
   }
 
   $: selectedOption = options.find((opt) => opt.value === value);
   $: displayValue = selectedOption?.label ?? placeholder;
   $: isPlaceholder = !selectedOption;
 </script>
-
-<svelte:window on:keydown={handleKeydown} />
 
 <div class="space-y-1">
   {#if label}
@@ -60,7 +65,8 @@
     </label>
   {/if}
 
-  <div class="relative">
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <div class="relative" bind:this={box} on:keydown={handleKeydown} on:focusout={handleFocusOut}>
     <button
       type="button"
       {id}
@@ -79,8 +85,6 @@
       )}
       class:text-gray-500={isPlaceholder}
       on:click={handleToggle}
-      on:focus={() => (isOpen = true)}
-      on:blur={handleBlur}
       aria-expanded={isOpen}
       aria-haspopup="listbox"
     >
@@ -108,11 +112,15 @@
       <div
         class="absolute z-50 w-full mt-1 bg-white dark:bg-gray-800 rounded-lg border border-gray-300 dark:border-gray-600 shadow-lg max-h-60 overflow-auto"
         role="listbox"
+        tabindex="-1"
+        on:mousedown|preventDefault
       >
         {#if placeholder && !required}
           <button
             type="button"
             class="w-full px-4 py-2 text-left text-sm text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700"
+            role="option"
+            aria-selected={isPlaceholder}
             on:click={() => handleSelect({ value: '', label: placeholder })}
           >
             {placeholder}

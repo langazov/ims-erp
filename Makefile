@@ -1,10 +1,13 @@
-.PHONY: all build test clean run lint vet fmt generate generate-swagger test-coverage test-integration deps
+.PHONY: all build test clean run lint vet fmt generate generate-swagger test-coverage test-integration deps seed-admin docker-build docker-push help version
 
 # Variables
 BINARY_NAME=erp-system
 VERSION=$(shell git describe --tags --always --dirty 2>/dev/null || echo "dev")
 BUILD_DATE=$(shell date -u +"%Y-%m-%dT%H:%M:%SZ")
 GIT_COMMIT=$(shell git rev-parse --short HEAD 2>/dev/null || echo "unknown")
+
+# Services
+SERVICES=api-gateway auth-service client-query-service client-command-service inventory-service product-service order-service warehouse-service payment-service invoice-service analytics-service document-service
 
 # Go parameters
 GO?=go
@@ -39,10 +42,7 @@ deps:
 # Build all services
 build: deps
 	@echo "Building all services..."
-	$(GOBUILD) -o $(BIN_DIR)/client-command-service ./cmd/client-command-service
-	$(GOBUILD) -o $(BIN_DIR)/auth-service ./cmd/auth-service
-	$(GOBUILD) -o $(BIN_DIR)/client-query-service ./cmd/client-query-service
-	$(GOBUILD) -o $(BIN_DIR)/api-gateway ./cmd/api-gateway
+	$(GOBUILD) -o $(BIN_DIR)/ $(addprefix ./cmd/,$(SERVICES))
 	@echo "Build complete. Binaries in $(BIN_DIR)/"
 
 # Build specific service
@@ -66,7 +66,10 @@ test-coverage: deps
 # Run integration tests
 test-integration: deps
 	@echo "Running integration tests..."
-	$(GOTEST) -v -tags=integration ./...
+	ERP_TEST_MONGODB_URI=$${ERP_TEST_MONGODB_URI:-mongodb://localhost:27017} \
+	ERP_TEST_REDIS_ADDRESS=$${ERP_TEST_REDIS_ADDRESS:-localhost:6379} \
+	ERP_TEST_NATS_URL=$${ERP_TEST_NATS_URL:-nats://localhost:4222} \
+	$(GOTEST) ./internal/...
 
 # Run linter
 lint: deps
@@ -99,6 +102,10 @@ clean:
 	rm -rf $(BUILD_DIR)/*
 	rm -rf $(COVERAGE_DIR)/*
 	@echo "Clean complete!"
+
+# Create the first admin account
+seed-admin:
+	$(GO) run ./scripts/seed-admin
 
 # Run the client-command-service
 run-client-command:
@@ -141,17 +148,19 @@ stop-services:
 # Build Docker images
 docker-build:
 	@echo "Building Docker images..."
-	@for service in client-command-service auth-service client-query-service api-gateway; do \
-		docker build -t ims-erp/$$service:$(VERSION) -t ims-erp/$$service:latest ./cmd/$$service; \
+	@for service in $(SERVICES); do \
+		docker build -t ims-erp/$$service:$(VERSION) -t ims-erp/$$service:latest --build-arg SERVICE=$$service . || exit 1; \
 	done
+	docker build -t ims-erp/frontend:$(VERSION) -t ims-erp/frontend:latest ./frontend
 	@echo "Docker images built!"
 
 # Push Docker images
 docker-push:
 	@echo "Pushing Docker images..."
-	@for service in client-command-service auth-service client-query-service api-gateway; do \
-		docker push ims-erp/$$service:$(VERSION); \
+	@for service in $(SERVICES); do \
+		docker push ims-erp/$$service:$(VERSION) || exit 1; \
 	done
+	docker push ims-erp/frontend:$(VERSION)
 	@echo "Docker images pushed!"
 
 # Show help
@@ -166,6 +175,7 @@ help:
 	@echo "  test             - Run all tests"
 	@echo "  test-coverage    - Run tests with coverage"
 	@echo "  test-integration - Run integration tests"
+	@echo "  seed-admin       - Create the first admin account"
 	@echo "  lint             - Run linter"
 	@echo "  vet              - Run go vet"
 	@echo "  fmt              - Format Go code"

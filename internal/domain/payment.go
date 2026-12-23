@@ -21,6 +21,7 @@ const (
 type PaymentMethod string
 
 const (
+	PaymentMethodCard         PaymentMethod = "card"
 	PaymentMethodCreditCard   PaymentMethod = "credit_card"
 	PaymentMethodDebitCard    PaymentMethod = "debit_card"
 	PaymentMethodBankTransfer PaymentMethod = "bank_transfer"
@@ -50,6 +51,8 @@ type Payment struct {
 	FailureCode    string            `json:"failureCode" bson:"failureCode"`
 	FailureMessage string            `json:"failureMessage" bson:"failureMessage"`
 	ProcessedAt    *time.Time        `json:"processedAt" bson:"processedAt"`
+	RefundedAmount decimal.Decimal   `json:"refundedAmount" bson:"refundedAmount"`
+	PaymentNumber  string            `json:"paymentNumber" bson:"paymentNumber"`
 	CreatedAt      time.Time         `json:"createdAt" bson:"createdAt"`
 	UpdatedAt      time.Time         `json:"updatedAt" bson:"updatedAt"`
 }

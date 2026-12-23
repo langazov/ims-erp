@@ -2,13 +2,13 @@
 import api from './index';
 
 export interface DashboardKPIs {
-  revenueToday: string;
-  revenueThisMonth: string;
+  revenueToday: number;
+  revenueThisMonth: number;
   revenueGrowthPct: number;
   activeOrders: number;
   pendingOrders: number;
   overdueInvoices: number;
-  overdueAmount: string;
+  overdueAmount: number;
   lowStockItems: number;
   totalClients: number;
   newClientsThisMonth: number;
@@ -28,24 +28,24 @@ export interface RevenueTimeSeries {
 export interface TopClient {
   clientId: string;
   clientName: string;
-  totalRevenue: string;
+  totalRevenue: number;
   invoiceCount: number;
   lastActivity: string;
 }
 
 export interface InvoiceAging {
-  current: string;
-  days1_30: string;
-  days31_60: string;
-  days61_90: string;
-  over90: string;
-  totalOutstanding: string;
+  current: number;
+  days1_30: number;
+  days31_60: number;
+  days61_90: number;
+  over90: number;
+  totalOutstanding: number;
 }
 
 export interface PaymentMethodBreakdown {
   method: string;
   count: number;
-  amount: string;
+  amount: number;
   percentage: number;
 }
 
@@ -66,6 +66,19 @@ export async function getDashboardKPIs(period?: DatePeriod): Promise<DashboardKP
 
 export async function getRevenueTimeSeries(period: 'daily' | 'weekly' | 'monthly', dateFrom?: string, dateTo?: string): Promise<RevenueTimeSeries> {
   return api.get('/analytics/revenue', { period, dateFrom, dateTo });
+}
+
+export interface SalesReport {
+  /** The last two weeks */
+  orders: { date: string; created: number; delivered: number }[];
+  products: { productId: string; name: string; quantity: number; amount: number }[];
+  categories: { category: string; amount: number }[];
+  /** Products by the state of their stock now */
+  stock: { available: number; low: number; out: number };
+}
+
+export async function getSales(period?: DatePeriod): Promise<SalesReport> {
+  return api.get('/analytics/sales', { period });
 }
 
 export async function getTopClients(limit = 10, period?: DatePeriod): Promise<TopClient[]> {

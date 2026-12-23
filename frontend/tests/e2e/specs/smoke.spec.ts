@@ -1,0 +1,198 @@
+import { test, expect, type Page } from '@playwright/test';
+
+// Opens every page against a stubbed API, so it needs no backend.
+
+const PAGES = [
+  '/dashboard',
+  '/modules',
+  '/modules/clients',
+  '/clients',
+  '/clients/new',
+  '/clients/bulk',
+  '/clients/import',
+  '/clients/merge',
+  '/clients/1',
+  '/clients/1/edit',
+  '/clients/1/addresses',
+  '/clients/1/credit',
+  '/users',
+  '/users/new',
+  '/users/roles',
+  '/users/permissions',
+  '/users/1',
+  '/users/1/edit',
+  '/products',
+  '/products/new',
+  '/products/categories',
+  '/products/1',
+  '/products/1/edit',
+  '/products/1/pricing',
+  '/products/1/variants',
+  '/inventory',
+  '/inventory/items',
+  '/inventory/items/1',
+  '/inventory/adjustments',
+  '/inventory/adjustments/new',
+  '/inventory/reservations',
+  '/inventory/reservations/new',
+  '/inventory/transactions',
+  '/inventory/cycle-counts',
+  '/warehouse',
+  '/warehouse/new',
+  '/warehouse/1',
+  '/warehouse/1/edit',
+  '/warehouse/1/locations',
+  '/warehouse/1/operations',
+  '/warehouse/1/operations/new',
+  '/warehouse/1/operations/1',
+  '/orders',
+  '/orders/new',
+  '/orders/1',
+  '/invoices',
+  '/invoices/new',
+  '/invoices/1',
+  '/invoices/1/edit',
+  '/payments',
+  '/payments/new',
+  '/payments/reconcile',
+  '/payments/1',
+  '/documents',
+  '/documents/upload',
+  '/documents/search',
+  '/documents/1',
+  '/settings'
+];
+
+const address = { street: '1 Main St', city: 'Sofia', state: '', postalCode: '1000', country: 'BG' };
+const now = '2026-01-15T10:00:00Z';
+
+const record = {
+  id: '1', tenantId: 't1', code: 'CODE-1', sku: 'SKU-1', name: 'Smoke Record', originalName: 'smoke.pdf',
+  description: '', category: 'finished_good', email: 'smoke@example.com', phone: '', status: 'active', type: 'main',
+  role: 'admin', avatar: null, lastLogin: now, creditLimit: 1000, currentBalance: 0, price: 10, cost: 5,
+  billingAddress: address, shippingAddresses: [], shippingAddress: address, address, tags: [], images: [], items: [],
+  lineItems: [], payments: [], stockQuantity: 5, lowStockThreshold: 1, unit: 'pcs', productId: '1', productName: 'P',
+  warehouseId: '1', warehouseName: 'W', quantity: 5, reservedQuantity: 0, availableQuantity: 5, location: 'A1',
+  lastCountDate: null, capacity: 10, utilizedCapacity: 1, locationCount: 0, orderNumber: 'ORD-1', clientId: '1',
+  clientName: 'C', invoiceNumber: 'INV-1', invoiceId: '1', paymentNumber: 'PAY-1', subtotal: 10, tax: 0,
+  total: 10, amount: 10, amountPaid: 0, amountDue: 10, currency: 'USD', method: 'card', notes: '',
+  mimeType: 'application/pdf', size: 1, url: '', thumbnailUrl: null, ocrText: null, entityType: null, entityId: null,
+  uploadedBy: 'U', movementType: 'receipt', reference: 'REC-1', toWarehouseId: null, createdByName: 'U', operationCount: 0, sortOrder: 0, salePrice: null, trackStock: true, permissions: ['*'], userCount: 1, isSystem: true, unitCost: 5, totalValue: 25, module: 'order', action: 'created', entityName: 'ORD-1', detail: '', userEmail: 'u@example.com', zone: '', aisle: '', rack: '', bin: '', isActive: true, variants: [], slug: 'code-1', parentId: null, terms: '', taxRate: 0, refundedAmount: 0, paidAt: now, ocrConfidence: 0, processingNote: '', issueDate: now, dueDate: now, createdAt: now, updatedAt: now
+};
+
+async function signIn(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const user = {
+      id: '1', tenantId: 't1', email: 'admin@example.com', firstName: 'Ada', lastName: 'Min',
+      role: 'admin', tenantRole: 'admin', permissions: [], status: 'active'
+    };
+    const tokens = { accessToken: 'test', refreshToken: 'test', tokenType: 'Bearer' };
+    localStorage.setItem('auth_state', JSON.stringify({ user, tokens, sessionId: 's1', isAuthenticated: true }));
+  });
+}
+
+async function stubApi(page: Page): Promise<void> {
+  const headers = {
+    'access-control-allow-origin': 'http://localhost:5173',
+    'access-control-allow-credentials': 'true',
+    'access-control-allow-headers': 'content-type,authorization',
+    'access-control-allow-methods': '*'
+  };
+  await page.route(/\/api\/(v1\/)?/, async (route) => {
+    const request = route.request();
+    if (request.resourceType() === 'script') return route.fallback();
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    const path = new URL(request.url()).pathname.replace(/^\/api\/(v1\/)?/, '');
+    const parts = path.split('/').filter(Boolean);
+
+    let json: unknown = { data: [record], total: 1, page: 1, pageSize: 20, totalPages: 1 };
+    if (path === 'roles/permissions') json = { modules: ['client', 'user'], actions: ['read', 'write', 'delete'] };
+    else if (/^(warehouses\/1\/(locations|operations)|analytics\/(top-clients|payment-methods)|search|notifications|products\/categories|products\/1\/variants|inventory\/low-stock)$/.test(path)) json = [];
+    else if (path === 'roles') json = [record];
+    else if (path === 'analytics/revenue') json = { current: [{ date: '2026-01-01', value: 5 }], previous: [], period: 'monthly' };
+    else if (path === 'analytics/sales') json = { orders: [{ date: '2026-01-01', created: 1, delivered: 0 }], products: [], categories: [], stock: { available: 1, low: 0, out: 0 } };
+    else if (path === 'analytics/dashboard') json = { revenueToday: 123, revenueThisMonth: 456, revenueGrowthPct: 5, activeOrders: 1, overdueInvoices: 0, lowStockItems: 0 };
+    else if (parts[0] === 'analytics' || parts.includes('stats') || parts.includes('report')) json = {};
+    else if (path === 'inventory/reports/stock') json = { items: [record] };
+    else if (parts.at(-1) === '1') json = record;
+    await route.fulfill({ json, headers });
+  });
+}
+
+test.beforeEach(async ({ page }) => {
+  await stubApi(page);
+});
+
+for (const path of PAGES) {
+  test(`renders ${path}`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await signIn(page);
+    await page.goto(path);
+    await expect(page.locator('aside.sidebar')).toBeVisible();
+    await expect(page.locator('.page-loading')).toHaveCount(0);
+    await expect(page.locator('.page-content')).not.toBeEmpty();
+    await expect(page.locator('.error-page')).toHaveCount(0);
+    await page.waitForLoadState('networkidle');
+    expect(errors).toEqual([]);
+  });
+}
+
+test('lists show rows returned by the API', async ({ page }) => {
+  await signIn(page);
+  for (const path of ['/clients', '/products', '/users', '/warehouse', '/orders', '/invoices', '/payments', '/documents', '/inventory/items']) {
+    await page.goto(path);
+    await expect(page.locator('tbody tr').first(), path).toBeVisible();
+    await expect(page.getByText('No data available'), path).toHaveCount(0);
+  }
+});
+
+test('the profile menu shows the signed-in user', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/dashboard');
+  await expect(page.locator('.user-profile-dropdown')).toContainText('Ada Min');
+});
+
+test('signed-out visitors go to login', async ({ page }) => {
+  await page.goto('/clients');
+  await expect(page).toHaveURL('/login');
+});
+
+test('signing in opens the dashboard with plugins loaded', async ({ page }) => {
+  await page.route(/\/auth\/login/, (route) =>
+    route.request().method() === 'OPTIONS'
+      ? route.fallback()
+      : route.fulfill({
+          headers: { 'access-control-allow-origin': 'http://localhost:5173', 'access-control-allow-credentials': 'true' },
+          json: {
+            user: { id: '1', email: 'a@example.com', firstName: 'A', lastName: 'B', role: 'admin', permissions: [] },
+            tokens: { accessToken: 't', refreshToken: 'r', tokenType: 'Bearer' },
+            sessionId: 's'
+          }
+        })
+  );
+  await page.goto('/login');
+  await page.locator('input[type="email"]').fill('a@example.com');
+  await page.locator('input[type="password"]').fill('password123');
+  await page.locator('button[type="submit"]').click();
+  await expect(page).toHaveURL('/dashboard');
+  await expect(page.locator('aside.sidebar')).toBeVisible();
+});
+
+test('navigates without reloading, including back', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/dashboard');
+  await expect(page.locator('aside.sidebar')).toBeVisible();
+  await page.evaluate(() => ((window as any).sameDocument = true));
+  await page.locator('aside.sidebar button[title]', { hasText: /clients/i }).click();
+  await expect(page).toHaveURL('/clients');
+  await page.goBack();
+  await expect(page).toHaveURL('/dashboard');
+  expect(await page.evaluate(() => (window as any).sameDocument)).toBe(true);
+});
+
+test('unknown URLs show the 404 page', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/nope');
+  await expect(page.locator('.error-code')).toHaveText('404');
+});

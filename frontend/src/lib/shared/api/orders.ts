@@ -1,5 +1,6 @@
 // Orders API
 import api from './index';
+import type { Invoice } from './invoices';
 
 export interface Order {
   id: string;
@@ -9,10 +10,14 @@ export interface Order {
   clientName: string;
   status: OrderStatus;
   items: OrderItem[];
-  subtotal: string;
-  tax: string;
-  total: string;
-  shippingAddress: Address;
+  subtotal: number;
+  tax: number;
+  total: number;
+  currency: string;
+  shippingAddress: Address | null;
+  trackingNumber: string;
+  carrier: string;
+  invoiceId: string | null;
   notes: string;
   createdAt: string;
   updatedAt: string;
@@ -24,8 +29,8 @@ export interface OrderItem {
   productId: string;
   productName: string;
   quantity: number;
-  unitPrice: string;
-  total: string;
+  unitPrice: number;
+  total: number;
 }
 
 export interface Address {
@@ -67,15 +72,23 @@ export async function getOrderById(id: string): Promise<Order> {
 
 export async function createOrder(data: {
   clientId: string;
-  items: OrderItem[];
+  /** Free-text lines have no productId. A product without a unitPrice gets its current price */
+  items: { productId?: string; productName?: string; quantity: number; unitPrice?: number }[];
   shippingAddress?: Address;
+  /** Percent */
+  taxRate?: number;
   notes?: string;
 }): Promise<Order> {
   return api.post(`${BASE_PATH}`, data);
 }
 
-export async function updateOrderStatus(id: string, status: OrderStatus): Promise<Order> {
-  return api.patch(`${BASE_PATH}/${id}`, { status });
+export async function updateOrderStatus(id: string, status: OrderStatus, trackingNumber?: string): Promise<Order> {
+  return api.patch(`${BASE_PATH}/${id}`, { status, trackingNumber: trackingNumber || undefined });
+}
+
+/** Creates a draft invoice with the lines of an order. */
+export async function invoiceOrder(id: string): Promise<Invoice> {
+  return api.post(`${BASE_PATH}/${id}/invoice`);
 }
 
 export async function deleteOrder(id: string): Promise<void> {
@@ -89,16 +102,5 @@ export async function getOrderStats(): Promise<{
   delivered: number;
   total: number;
 }> {
-  try {
-    const response = await api.get<any>('/orders/report/summary');
-    return {
-      pending: response.pending || 0,
-      processing: response.processing || 0,
-      shipped: response.shipped || 0,
-      delivered: response.delivered || 0,
-      total: response.total || 0
-    };
-  } catch {
-    return { pending: 0, processing: 0, shipped: 0, delivered: 0, total: 0 };
-  }
+  return api.get('/orders/report/summary');
 }

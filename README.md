@@ -5,39 +5,25 @@ A comprehensive Enterprise Resource Planning (ERP) system built with Go microser
 ## Architecture Overview
 
 ```
-                                    ┌─────────────────┐
-                                    │   API Gateway   │
-                                    │    (Port 8080)  │
-                                    └────────┬────────┘
-                                             │
-          ┌──────────────┬──────────────┬──────┴──────┬──────────────┐
-          │              │              │              │              │
-          ▼              ▼              ▼              ▼              ▼
-    ┌──────────┐  ┌──────────────┐  ┌──────────┐  ┌──────────┐  ┌──────────────┐
-    │  Auth    │  │  Client      │  │ Invoice  │  │ Payment  │  │  Product    │
-    │ Service  │  │  Services    │  │ Service  │  │ Service  │  │  Service    │
-    │ (8081)   │  │  (8082)      │  │ (8083)   │  │ (8084)   │  │  (8085)     │
-    └──────────┘  └──────────────┘  └──────────┘  └──────────┘  └──────────────┘
-          │              │              │              │              │
-          └──────────────┴──────┬──────┴──────────────┴──────────────┘
-                                 │
-          ┌──────────────────────┴──────────────────────┐
-          │                                              │
-          ▼                                              ▼
-    ┌──────────────┐                            ┌──────────────┐
-    │  Order       │                            │  Inventory  │
-    │  Service     │                            │  Service    │
-    │  (8086)      │                            │  (8087)      │
-    └──────────────┘                            └──────────────┘
+Browser (Svelte 5 single-page app)
+  └── API Gateway :8080
+        ├── auth 8081            ├── warehouse 8087
+        ├── client-query 8082    ├── payment 8088
+        ├── client-command 8083  ├── invoice 8089
+        ├── inventory 8084       ├── analytics 8090
+        ├── product 8085         └── document 8091
+        └── order 8086
+              └── MongoDB · Redis · NATS
 ```
 
 ## Technology Stack
 
-- **Language**: Go 1.25.6
-- **Database**: MongoDB (event store, read models)
-- **Cache**: Redis (caching, rate limiting, sessions)
-- **Messaging**: NATS with JetStream (CQRS events)
-- **Monitoring**: Prometheus metrics, OpenTelemetry tracing
+- **Backend**: Go 1.26
+- **Frontend**: Svelte 5, Vite
+- **Database**: MongoDB
+- **Cache**: Redis (rate limiting, sessions)
+- **Messaging**: NATS (an event for every change)
+- **Monitoring**: health endpoints, OpenTelemetry tracing
 - **API Gateway**: Reverse proxy with authentication
 - **Configuration**: Viper with YAML support
 
@@ -45,65 +31,36 @@ A comprehensive Enterprise Resource Planning (ERP) system built with Go microser
 
 | Service | Port | Description |
 |---------|------|-------------|
-| API Gateway | 8080 | Central entry point, routing, authentication |
-| Auth Service | 8081 | User authentication, JWT tokens, sessions |
-| Client Query Service | 8082 | Client read operations, event projection |
-| Client Command Service | 8080 | Client write operations (CQRS) |
-| Invoice Service | 8083 | Invoice creation, management, PDF generation |
-| Payment Service | 8084 | Payment processing, refunds, webhooks |
-| Product Service | 8085 | Product catalog, variants, pricing |
-| Order Service | 8086 | Order management, fulfillment, shipping |
-| Inventory Service | 8087 | Stock control, warehouses, reservations |
+| API Gateway | 8080 | Entry point for the frontend; forwards to the services |
+| Auth Service | 8081 | Sign-in, users, roles |
+| Client Query Service | 8082 | Reads clients |
+| Client Command Service | 8083 | Changes clients |
+| Inventory Service | 8084 | Stock, movements, adjustments, reservations |
+| Product Service | 8085 | Products, categories, variants, pricing |
+| Order Service | 8086 | Orders from creation to delivery |
+| Warehouse Service | 8087 | Warehouses, locations, operations |
+| Payment Service | 8088 | Payments, refunds, Stripe webhook |
+| Invoice Service | 8089 | Invoices and their PDFs |
+| Analytics Service | 8090 | Dashboard, reports, activity, search, notifications |
+| Document Service | 8091 | Files and their text |
 
 ## Quick Start
 
 ### Prerequisites
 
-- Go 1.25.6+
+- Go 1.26+
+- Node.js 22+
 - MongoDB 7+
 - Redis 7+
 - NATS 2.10+
 
-### Configuration
-
-Copy the example configuration and customize:
-
 ```bash
-cp config.yaml.example config.yaml
+./scripts/dev.sh start    # databases, all services and the frontend
+./scripts/dev.sh seed     # the first administrator, once
 ```
 
-### Build
-
-```bash
-make build
-```
-
-### Run Tests
-
-```bash
-make test
-```
-
-### Run Services
-
-```bash
-# Start infrastructure
-docker-compose -f docker-compose.integration.yml up -d
-
-# Start all services
-make run-services
-
-# Or start individual services
-./bin/auth-service
-./bin/client-command-service
-./bin/client-query-service
-./bin/invoice-service
-./bin/payment-service
-./bin/product-service
-./bin/order-service
-./bin/inventory-service
-./bin/api-gateway
-```
+Then open http://localhost:5173. `docker compose -f docker-compose.dev.yml up` runs everything in
+containers instead. See [DEVELOPMENT.md](DEVELOPMENT.md) for settings, tests and the default account.
 
 ## API Documentation
 
@@ -124,8 +81,7 @@ Authorization: Bearer <your-jwt-token>
 
 ### Rate Limiting
 
-- 1000 requests per minute per tenant
-- Rate limit headers included in responses
+- 1000 requests per minute per client address
 
 ## Project Structure
 
@@ -144,7 +100,12 @@ ims-erp/
 │   ├── order-service/
 │   └── inventory-service/
 ├── internal/               # Application logic
+│   ├── api/               # Endpoints and business rules
 │   ├── auth/              # Authentication
+│   ├── gateway/           # API gateway
+│   ├── httpapi/           # Router, permissions, errors
+│   ├── payments/          # Stripe
+│   ├── service/           # Starts and stops a service
 │   ├── commands/          # Command handlers
 │   ├── config/            # Configuration
 │   ├── domain/            # Domain models
@@ -169,25 +130,18 @@ ims-erp/
 
 ## Key Features
 
-### CQRS Pattern
-- Command and Query Responsibility Segregation
-- Event sourcing for audit trail
-- Read models optimized for queries
+### Reads, Writes and Events
+- Clients are read and changed by separate services
+- Every change is recorded in the activity log and published to NATS
 
 ### Multi-Tenancy
 - Tenant isolation at data level
 - Tenant-scoped RBAC
 - Tenant-specific configurations
 
-### Event-Driven Architecture
-- NATS JetStream for messaging
-- Event projections for read models
-- eventual consistency
-
 ### Monitoring
-- Prometheus metrics endpoints
 - OpenTelemetry distributed tracing
-- Health, readiness, liveness probes
+- `/health` and `/ready` on every service
 
 ### Security
 - JWT-based authentication

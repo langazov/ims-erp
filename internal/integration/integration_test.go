@@ -2,6 +2,7 @@ package integration
 
 import (
 	"context"
+	"os"
 	"testing"
 	"time"
 
@@ -15,13 +16,20 @@ import (
 	"github.com/ims-erp/system/pkg/logger"
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/require"
+	"go.mongodb.org/mongo-driver/bson"
 )
 
 func setupTestEnvironment(t *testing.T) (*repository.MongoDB, *repository.Redis, *messaging.Publisher, *messaging.Subscriber, *repository.Cache, *logger.Logger, func()) {
+	t.Helper()
+	for _, name := range []string{"ERP_TEST_MONGODB_URI", "ERP_TEST_REDIS_ADDRESS", "ERP_TEST_NATS_URL"} {
+		if os.Getenv(name) == "" {
+			t.Skipf("%s is not set", name)
+		}
+	}
 	cfg := &config.Config{
 		MongoDB: config.MongoDBConfig{
-			URI:             "mongodb://localhost:27017",
-			Database:        "erp_system",
+			URI:             os.Getenv("ERP_TEST_MONGODB_URI"),
+			Database:        "erp_integration_test",
 			MaxPoolSize:     10,
 			MinPoolSize:     1,
 			ConnectTimeout:  10 * time.Second,
@@ -29,11 +37,11 @@ func setupTestEnvironment(t *testing.T) (*repository.MongoDB, *repository.Redis,
 		},
 		Redis: config.RedisConfig{
 			Mode:      "standalone",
-			Addresses: []string{"localhost:6379"},
+			Addresses: []string{os.Getenv("ERP_TEST_REDIS_ADDRESS")},
 			PoolSize:  10,
 		},
 		NATS: config.NATSConfig{
-			URLs:           []string{"nats://localhost:4222"},
+			URLs:           []string{os.Getenv("ERP_TEST_NATS_URL")},
 			MaxReconnect:   10,
 			ReconnectWait:  2 * time.Second,
 			ConnectTimeout: 10 * time.Second,
@@ -96,13 +104,14 @@ func TestClientEventProjection(t *testing.T) {
 	eventHandler := events.NewClientEventHandler(readModelStore, cache, log)
 
 	ctx := context.Background()
-	tenantID := "test-tenant-123"
+	tenantID := uuid.NewString()
+	clientID := uuid.NewString()
 
 	t.Run("should project ClientCreated event", func(t *testing.T) {
 		event := &events.EventEnvelope{
 			ID:            "event-1",
 			Type:          "ClientCreated",
-			AggregateID:   "client-1",
+			AggregateID:   clientID,
 			AggregateType: "Client",
 			TenantID:      tenantID,
 			UserID:        "user-1",
@@ -128,23 +137,23 @@ func TestClientEventProjection(t *testing.T) {
 		require.NoError(t, err)
 
 		summary, err := readModelStore.FindOne(ctx, map[string]interface{}{
-			"_id":      "client-1",
+			"_id":      clientID,
 			"tenantId": tenantID,
 		})
 		require.NoError(t, err)
 		require.NotNil(t, summary)
 
-		summaryMap, ok := summary.(events.ClientSummary)
+		found, ok := summary.(bson.M)
 		require.True(t, ok)
-		require.Equal(t, "Test Client", summaryMap.Name)
-		require.Equal(t, "test@example.com", summaryMap.Email)
+		require.Equal(t, "Test Client", found["name"])
+		require.Equal(t, "test@example.com", found["email"])
 	})
 
 	t.Run("should project ClientUpdated event", func(t *testing.T) {
 		event := &events.EventEnvelope{
 			ID:            "event-2",
 			Type:          "ClientUpdated",
-			AggregateID:   "client-1",
+			AggregateID:   clientID,
 			AggregateType: "Client",
 			TenantID:      tenantID,
 			UserID:        "user-1",
@@ -163,7 +172,7 @@ func TestClientEventProjection(t *testing.T) {
 		event := &events.EventEnvelope{
 			ID:            "event-3",
 			Type:          "ClientDeactivated",
-			AggregateID:   "client-1",
+			AggregateID:   clientID,
 			AggregateType: "Client",
 			TenantID:      tenantID,
 			UserID:        "user-1",

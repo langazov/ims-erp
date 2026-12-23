@@ -2466,14 +2466,14 @@ func (r *GeoRouter) GetRegion(tenantID uuid.UUID, requestLocation *Location) Reg
 - [x] **PHASE 2: 95% COMPLETE** ✅ Finalized 2026-02-03
 
 ### Phase 3 - Warehouse & Inventory
-- [ ] Warehouse module functional
-- [ ] Inventory module functional
-- [ ] Order fulfillment saga working
-- [ ] Cross-module integration tested
+- [x] Warehouse module functional
+- [x] Inventory module functional
+- [x] Order fulfillment saga working
+- [x] Cross-module integration tested
 - [ ] Load test: 10K concurrent users
 
 ### Phase 4 - Document Management
-- [ ] Document upload/storage working
+- [x] Document upload/storage working
 - [ ] OCR processing functional
 - [ ] Full-text search working
 - [ ] 90%+ unit test coverage
@@ -2498,7 +2498,35 @@ func (r *GeoRouter) GetRegion(tenantID uuid.UUID, requestLocation *Location) Reg
 
 ---
 
-## Current Implementation Status (2026-02-03)
+## Status on 2026-12-23
+
+This replaces the older status notes in this document, several of which reported parts as
+complete that did not work yet.
+
+| Area | State | Checked by |
+|------|-------|------------|
+| Sign-in, users, roles, permissions | Works | API tests, browser tests |
+| Clients, products, warehouses, inventory | Works | API tests, browser tests |
+| Orders, invoices, recorded payments, refunds | Works | API tests, browser tests |
+| Documents, text search | Works | API tests, browser tests |
+| Dashboard, reports, search, notifications | Works | API tests, browser tests |
+| Stripe payments | Written | Not tried with a real Stripe account |
+| Mail (password links, invitations) | Written | Not tried with a real mail server |
+| Docker images, CI, Helm chart | Written | Two images built and run, chart rendered; not deployed |
+
+Not done:
+
+- PayPal, OAuth and multi-factor sign-in
+- Credit notes and recurring invoices
+- Document versions and sharing
+- Rebuilding state from events: services store the current state and publish events about it
+- MongoDB transactions: a failed step is undone by a compensating step
+- Live updates over WebSocket: notifications are polled every minute
+- Load tests (1K, 5K and 10K users) and multi-region deployment
+
+---
+
+## Earlier Implementation Status (2026-02-03, superseded)
 
 | Phase | Criteria | Status | Progress |
 |-------|----------|--------|----------|

@@ -1,29 +1,21 @@
 <script lang="ts">
-  import { createEventDispatcher, onMount, onDestroy } from 'svelte';
+  import { createEventDispatcher } from 'svelte';
   import { fly, fade } from 'svelte/transition';
   import { clickOutside } from '$lib/shared/utils/helpers';
   import Avatar from '$lib/shared/components/display/Avatar.svelte';
-  import { auth } from '$lib/shared/stores/auth';
-  import type { User } from '$lib/shared/api/auth';
-  import { goto } from '$app/navigation';
+  import { auth, currentUser } from '$lib/shared/stores/auth';
+  import { goto } from '$lib/router';
 
   export let collapsed = false;
 
   const dispatch = createEventDispatcher();
 
   let isOpen = false;
-  let user: User | null = null;
-  let unsubscribe: (() => void) | null = null;
-
-  onMount(() => {
-    unsubscribe = auth.subscribe((state) => {
-      user = state.user;
-    });
-  });
-
-  onDestroy(() => {
-    if (unsubscribe) unsubscribe();
-  });
+  $: user = $currentUser;
+  $: fullName = user ? `${user.firstName} ${user.lastName}`.trim() || user.email : '';
+  $: displayName = fullName || 'User';
+  $: initials = fullName || 'U';
+  $: role = user ? user.role || user.tenantRole || 'User' : '';
 
   function toggleDropdown() {
     isOpen = !isOpen;
@@ -35,7 +27,7 @@
 
   function handleProfile() {
     closeDropdown();
-    goto('/users/profile');
+    if ($currentUser) goto(`/users/${$currentUser.id}`);
   }
 
   function handleSettings() {
@@ -46,22 +38,6 @@
   function handleLogout() {
     closeDropdown();
     auth.logout();
-  }
-
-  function getUserDisplayName(): string {
-    if (!user) return 'User';
-    return `${user.firstName} ${user.lastName}`.trim() || user.email;
-  }
-
-  function getUserRole(): string {
-    if (!user) return '';
-    return user.role || user.tenantRole || 'User';
-  }
-
-  function getInitials(): string {
-    if (!user) return 'U';
-    const name = `${user.firstName} ${user.lastName}`.trim();
-    return name || user.email;
   }
 </script>
 
@@ -74,14 +50,14 @@
     aria-haspopup="true"
   >
     <Avatar
-      fallback={getInitials()}
+      fallback={initials}
       size={collapsed ? 'sm' : 'md'}
       shape="circle"
     />
     {#if !collapsed}
       <div class="user-info">
-        <span class="user-name">{getUserDisplayName()}</span>
-        <span class="user-role">{getUserRole()}</span>
+        <span class="user-name">{displayName}</span>
+        <span class="user-role">{role}</span>
       </div>
       <svg
         class="dropdown-arrow"
@@ -107,11 +83,11 @@
       transition:fly={{ y: -10, duration: 200 }}
     >
       <div class="dropdown-header">
-        <Avatar fallback={getInitials()} size="lg" shape="circle" />
+        <Avatar fallback={initials} size="lg" shape="circle" />
         <div class="header-info">
-          <span class="header-name">{getUserDisplayName()}</span>
+          <span class="header-name">{displayName}</span>
           <span class="header-email">{user?.email || ''}</span>
-          <span class="header-role">{getUserRole()}</span>
+          <span class="header-role">{role}</span>
         </div>
       </div>
 

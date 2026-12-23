@@ -1,5 +1,8 @@
 <script lang="ts">
-  import { createEventDispatcher } from 'svelte';
+  import { goto } from '$lib/router';
+  import { createEventDispatcher, onDestroy } from 'svelte';
+  import { errorMessage } from '$lib/shared/api';
+  import { searchEverything, type SearchResult } from '$lib/shared/api/activity';
   import { cn } from '$lib/shared/utils/helpers';
   import { fade, fly } from 'svelte/transition';
   import { clickOutside } from '$lib/shared/utils/helpers';
@@ -9,14 +12,8 @@
 
   const dispatch = createEventDispatcher();
 
-  interface SearchResult {
-    id: string;
-    type: 'client' | 'product' | 'order' | 'invoice' | 'user' | 'document';
-    title: string;
-    subtitle?: string;
-    url: string;
-    icon?: string;
-  }
+  const RECENT_KEY = 'recent_searches';
+  const icons: Record<SearchResult['type'], string> = { client: '👤', product: '📦', order: '🛒', invoice: '📄', user: '👥', document: '📁' };
 
   let searchQuery = '';
   let isLoading = false;
@@ -24,41 +21,53 @@
   let selectedIndex = 0;
   let inputRef: HTMLInputElement;
 
-  // Mock search data
-  const mockData: SearchResult[] = [
-    { id: '1', type: 'client', title: 'Acme Corporation', subtitle: 'Client', url: '/clients/1', icon: '👤' },
-    { id: '2', type: 'client', title: 'TechStart Inc', subtitle: 'Client', url: '/clients/2', icon: '👤' },
-    { id: '3', type: 'product', title: 'Wireless Bluetooth Headphones', subtitle: 'Product - PROD-001', url: '/products/1', icon: '📦' },
-    { id: '4', type: 'product', title: 'Cotton T-Shirt', subtitle: 'Product - PROD-002', url: '/products/2', icon: '📦' },
-    { id: '5', type: 'order', title: 'Order #ORD-2024-001', subtitle: 'Acme Corporation - $12,500.00', url: '/orders/1', icon: '🛒' },
-    { id: '6', type: 'order', title: 'Order #ORD-2024-002', subtitle: 'TechStart Inc - $8,750.00', url: '/orders/2', icon: '🛒' },
-    { id: '7', type: 'invoice', title: 'Invoice #INV-2024-001', subtitle: 'Acme Corporation - $5,400.00', url: '/invoices/1', icon: '📄' },
-    { id: '8', type: 'invoice', title: 'Invoice #INV-2024-002', subtitle: 'TechStart Inc - $3,780.00', url: '/invoices/2', icon: '📄' },
-    { id: '9', type: 'user', title: 'John Doe', subtitle: 'Admin - john.doe@example.com', url: '/users/1', icon: '👨‍💼' },
-    { id: '10', type: 'user', title: 'Jane Smith', subtitle: 'Manager - jane.smith@example.com', url: '/users/2', icon: '👩‍💼' },
-    { id: '11', type: 'document', title: 'Invoice_2024_001.pdf', subtitle: 'Document - Invoice', url: '/documents/1', icon: '📎' },
-    { id: '12', type: 'document', title: 'Purchase_Order_12345.pdf', subtitle: 'Document - PO', url: '/documents/2', icon: '📎' }
-  ];
+  let error = '';
+  let recent: string[] = loadRecent();
+  let timer: ReturnType<typeof setTimeout>;
+  let latest = 0;
 
+  function loadRecent(): string[] {
+    try {
+      const saved = JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]');
+      return Array.isArray(saved) ? saved.filter((term) => typeof term === 'string') : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function remember(term: string) {
+    recent = [term, ...recent.filter((other) => other !== term)].slice(0, 5);
+    localStorage.setItem(RECENT_KEY, JSON.stringify(recent));
+  }
+
+  /** Waits until typing stops. Answers to older searches are dropped. */
   function performSearch() {
-    if (!searchQuery.trim()) {
+    clearTimeout(timer);
+    const query = searchQuery.trim();
+    const request = ++latest;
+    error = '';
+    if (query.length < 2) {
       results = [];
+      isLoading = false;
       return;
     }
-
     isLoading = true;
-    
-    // Simulate API delay
-    setTimeout(() => {
-      const query = searchQuery.toLowerCase();
-      results = mockData.filter(item => 
-        item.title.toLowerCase().includes(query) ||
-        (item.subtitle && item.subtitle.toLowerCase().includes(query))
-      );
-      selectedIndex = 0;
+    timer = setTimeout(async () => {
+      try {
+        const found = await searchEverything(query);
+        if (request !== latest) return;
+        results = found;
+        selectedIndex = 0;
+      } catch (err) {
+        if (request !== latest) return;
+        results = [];
+        error = errorMessage(err, 'The search failed');
+      }
       isLoading = false;
-    }, 200);
+    }, 250);
   }
+
+  onDestroy(() => clearTimeout(timer));
 
   function handleKeydown(event: KeyboardEvent) {
     switch (event.key) {
@@ -84,14 +93,19 @@
   }
 
   function selectResult(result: SearchResult) {
-    window.location.href = result.url;
+    remember(searchQuery.trim());
+    goto(result.url);
     close();
   }
 
   function close() {
+    clearTimeout(timer);
+    latest++;
     isOpen = false;
+    isLoading = false;
     searchQuery = '';
     results = [];
+    error = '';
     dispatch('close');
   }
 
@@ -129,8 +143,7 @@
     <div
       class="relative w-full max-w-2xl mx-4 bg-white dark:bg-gray-900 rounded-xl shadow-2xl overflow-hidden"
       transition:fly={{ y: -20, duration: 300 }}
-      use:clickOutside
-      on:click_outside={close}
+      use:clickOutside={close}
     >
       <!-- Search Input -->
       <div class="flex items-center border-b border-gray-200 dark:border-gray-700 px-4">
@@ -156,7 +169,7 @@
         {:else if searchQuery}
           <button
             class="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800"
-            on:click={() => { searchQuery = ''; results = []; inputRef.focus(); }}
+            on:click={() => { searchQuery = ''; performSearch(); inputRef.focus(); }}
             aria-label="Clear search"
           >
             <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -188,7 +201,7 @@
                 on:click={() => selectResult(result)}
                 on:mouseenter={() => selectedIndex = index}
               >
-                <span class="text-2xl">{result.icon}</span>
+                <span class="text-2xl">{icons[result.type]}</span>
                 
                 <div class="flex-1 min-w-0">
                   <div class="font-medium text-gray-900 dark:text-gray-100 truncate">
@@ -210,7 +223,9 @@
               </button>
             {/each}
           </div>
-        {:else if searchQuery && !isLoading}
+        {:else if error}
+          <div class="py-12 text-center text-red-600" role="alert">{error}</div>
+        {:else if searchQuery.trim().length >= 2 && !isLoading}
           <div class="py-12 text-center text-gray-500">
             <svg class="w-12 h-12 mx-auto mb-3 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -219,11 +234,12 @@
           </div>
         {:else}
           <div class="py-6 px-4">
+            {#if recent.length}
             <div class="text-xs font-medium text-gray-500 uppercase tracking-wider mb-3">
               Recent searches
             </div>
             <div class="flex flex-wrap gap-2">
-              {#each ['Acme', 'Invoice 001', 'Headphones', 'John Doe'] as term}
+              {#each recent as term}
                 <button
                   class="px-3 py-1.5 text-sm bg-gray-100 dark:bg-gray-800 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
                   on:click={() => { searchQuery = term; performSearch(); }}
@@ -232,6 +248,7 @@
                 </button>
               {/each}
             </div>
+            {/if}
 
             <div class="mt-6 text-xs font-medium text-gray-500 uppercase tracking-wider mb-3">
               Keyboard shortcuts

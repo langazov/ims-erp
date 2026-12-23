@@ -14,8 +14,9 @@ export interface User {
   updatedAt: string;
 }
 
-export type UserRole = 'admin' | 'manager' | 'user' | 'viewer';
-export type UserStatus = 'active' | 'inactive' | 'suspended';
+/** A built-in role (admin, manager, user, viewer) or the name of one you made. */
+export type UserRole = string;
+export type UserStatus = 'active' | 'inactive' | 'suspended' | 'pending' | 'locked';
 
 export interface UserFilter {
   role?: UserRole;
@@ -38,12 +39,7 @@ export interface UserListResponse {
 const BASE_PATH = '/users';
 
 export async function getUsers(filter?: UserFilter): Promise<UserListResponse> {
-  try {
-    const params = filter as Record<string, string | number | boolean | undefined>;
-    return await api.get(`${BASE_PATH}`, params);
-  } catch {
-    return { data: [], total: 0, page: 1, pageSize: filter?.pageSize || 20, totalPages: 0 };
-  }
+  return api.get(`${BASE_PATH}`, filter as Record<string, string | number | boolean | undefined>);
 }
 
 export async function getUserById(id: string): Promise<User> {
@@ -54,7 +50,9 @@ export async function createUser(data: {
   email: string;
   name: string;
   role: UserRole;
-}): Promise<User> {
+  /** Without a password the user chooses one through the returned link */
+  password?: string;
+}): Promise<User & { inviteUrl?: string }> {
   return api.post(`${BASE_PATH}`, data);
 }
 
@@ -77,4 +75,34 @@ export async function getUserStats(): Promise<{
   admin: number;
 }> {
   return api.get(`${BASE_PATH}/stats`);
+}
+
+export interface Role {
+  /** The name, for a built-in role */
+  id: string;
+  name: string;
+  description: string;
+  permissions: string[];
+  userCount: number;
+  isSystem: boolean;
+}
+
+export async function getRoles(): Promise<Role[]> {
+  return api.get('/roles');
+}
+
+export async function getPermissionList(): Promise<{ modules: string[]; actions: string[] }> {
+  return api.get('/roles/permissions');
+}
+
+export async function createRole(data: Pick<Role, 'name' | 'description' | 'permissions'>): Promise<Role> {
+  return api.post('/roles', data);
+}
+
+export async function updateRole(id: string, data: Partial<Pick<Role, 'name' | 'description' | 'permissions'>>): Promise<Role> {
+  return api.patch(`/roles/${id}`, data);
+}
+
+export async function deleteRole(id: string): Promise<void> {
+  return api.delete(`/roles/${id}`);
 }

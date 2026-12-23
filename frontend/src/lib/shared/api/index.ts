@@ -1,6 +1,32 @@
 // API Client Base
 const API_BASE = import.meta.env.VITE_API_URL || '/api';
 
+/** An error response. The status tells a missing record from a refused change. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
+/** The text to show for anything that was thrown. */
+export function errorMessage(error: unknown, fallback = 'Something went wrong, try again'): string {
+  return error instanceof Error && error.message ? error.message : fallback;
+}
+
+export type Params = Record<string, string | number | boolean | undefined>;
+
+export interface Page<T> {
+  data: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
@@ -11,6 +37,10 @@ interface RequestOptions {
 class ApiClient {
   private baseUrl: string;
   private defaultHeaders: Record<string, string>;
+  private renewing: Promise<boolean> | null = null;
+
+  /** Gets a new access token. Set by the auth store; returns false if the user must sign in. */
+  renewToken: (() => Promise<boolean>) | null = null;
 
   constructor(baseUrl = API_BASE) {
     this.baseUrl = baseUrl;
@@ -26,7 +56,7 @@ class ApiClient {
     } else {
       const baseUrl = this.baseUrl.endsWith('/') ? this.baseUrl.slice(0, -1) : this.baseUrl;
       const normalizedEndpoint = endpoint.startsWith('/') ? endpoint.slice(1) : endpoint;
-      url = new URL(`${baseUrl}/${normalizedEndpoint}`, 'http://localhost');
+      url = new URL(`${baseUrl}/${normalizedEndpoint}`, window.location.origin);
     }
     if (params) {
       Object.entries(params).forEach(([key, value]) => {
@@ -39,26 +69,53 @@ class ApiClient {
   }
 
   private async request<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
-    const { method = 'GET', body, headers = {}, params } = options;
-    const url = this.buildUrl(endpoint, params);
-
-    const response = await fetch(url, {
-      method,
-      headers: { ...this.defaultHeaders, ...headers },
-      body: body ? JSON.stringify(body) : undefined,
-      credentials: 'include',
-    });
-
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({ message: 'An error occurred' }));
-      throw new Error(error.message || `HTTP error! status: ${response.status}`);
-    }
+    const response = await this.send(endpoint, options);
 
     if (response.status === 204) {
       return undefined as T;
     }
 
     return response.json();
+  }
+
+  /** Sends a request. If the access token has expired it is renewed and the request repeated once. */
+  private async send(endpoint: string, options: RequestOptions, retry = true): Promise<Response> {
+    const { method = 'GET', body, headers = {}, params } = options;
+    const requestHeaders = { ...this.defaultHeaders, ...headers };
+    const isForm = body instanceof FormData;
+    if (isForm) delete requestHeaders['Content-Type']; // the browser adds it with the boundary
+
+    let response: Response;
+    try {
+      response = await fetch(this.buildUrl(endpoint, params), {
+        method,
+        headers: requestHeaders,
+        body: isForm ? body : body !== undefined ? JSON.stringify(body) : undefined,
+        credentials: 'include',
+      });
+    } catch {
+      throw new ApiError('The server cannot be reached, check your connection', 0);
+    }
+    if (response.ok) return response;
+
+    const signsIn = /^\/auth\/(login|refresh|forgot-password|reset-password)/.test(endpoint);
+    if (response.status === 401 && retry && !signsIn && this.renewToken) {
+      // Several requests can fail at once; they all wait for the same new token
+      this.renewing ??= this.renewToken().finally(() => (this.renewing = null));
+      if (await this.renewing) return this.send(endpoint, options, false);
+    }
+    const error = await response.json().catch(() => ({}));
+    throw new ApiError(error.message || `The request failed (${response.status})`, response.status);
+  }
+
+  /** Downloads a file that needs the access token. */
+  async download(endpoint: string): Promise<Blob> {
+    return (await this.send(endpoint, {})).blob();
+  }
+
+  /** Turns a path sent by the server, such as a document link, into a full address. */
+  resolve(path: string): string {
+    return new URL(path, new URL(this.baseUrl, window.location.origin)).toString();
   }
 
   get<T>(endpoint: string, params?: Record<string, string | number | boolean | undefined>): Promise<T> {

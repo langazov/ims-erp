@@ -1,8 +1,8 @@
 # ERP System UI Design Guide
 
-## Professional SvelteKit UI Design Best Practices
+## Professional Svelte UI Design Best Practices
 
-This guide establishes design standards for creating a clean, professional, and accessible user interface for the ERP system using SvelteKit.
+This guide establishes design standards for creating a clean, professional, and accessible user interface for the ERP system using Svelte 5.
 
 ---
 
@@ -105,7 +105,7 @@ This guide establishes design standards for creating a clean, professional, and 
 ### 2.3 Dark Mode Support
 ```svelte
 <script>
-  import { browser } from '$app/environment';
+  const browser = typeof window !== 'undefined';
   
   let isDark = false;
   
@@ -327,9 +327,9 @@ This guide establishes design standards for creating a clean, professional, and 
 
 ### 5.1 App Shell Layout
 ```svelte
-<!-- src/routes/+layout.svelte -->
+<!-- src/App.svelte -->
 <script>
-  import { page } from '$app/stores';
+  import { page } from '$lib/router';
   import Sidebar from '$lib/shared/components/layout/Sidebar.svelte';
   import Navbar from '$lib/shared/components/layout/Navbar.svelte';
 </script>
@@ -988,8 +988,7 @@ frontend/src/
 │       │       └── ...
 │       └── ...
 │
-└── routes/
-    └── +layout.svelte
+└── App.svelte
 ```
 
 ---
