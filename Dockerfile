@@ -1,7 +1,9 @@
 # Builds one backend service: docker build --build-arg SERVICE=auth-service .
-FROM golang:1.26-alpine AS builder
+FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS builder
 
 ARG SERVICE
+ARG TARGETOS
+ARG TARGETARCH
 WORKDIR /app
 
 COPY go.mod go.sum ./
@@ -11,8 +13,9 @@ COPY cmd ./cmd
 COPY internal ./internal
 COPY pkg ./pkg
 COPY scripts ./scripts
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/service "./cmd/${SERVICE}" \
- && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/seed-admin ./scripts/seed-admin
+RUN --mount=type=cache,target=/root/.cache/go-build \
+    CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /out/service "./cmd/${SERVICE}" \
+ && CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /out/seed-admin ./scripts/seed-admin
 
 FROM alpine:3.22
 
