@@ -9,6 +9,8 @@ const icons: Record<string, string> = {
   invoice: '📄',
   payment: '💳',
   document: '📁',
+  bill: '📥',
+  supplier: '🚚',
   user: '👥'
 };
 
@@ -19,7 +21,9 @@ const pages: Record<string, string> = {
   order: '/orders/',
   invoice: '/invoices/',
   payment: '/payments/',
-  document: '/documents/'
+  document: '/documents/',
+  bill: '/bills/',
+  supplier: '/suppliers/'
 };
 
 /** Actions on something else than the module's own records. Their name does not lead to a page. */

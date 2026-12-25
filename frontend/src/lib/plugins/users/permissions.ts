@@ -21,15 +21,17 @@ const names: Record<string, string> = {
   order: 'Orders',
   invoice: 'Invoices',
   payment: 'Payments',
+  purchase: 'Bills and suppliers',
   document: 'Documents',
   analytics: 'Reports',
-  user: 'Users and roles'
+  user: 'Users and roles',
+  company: 'Company details'
 };
 
 const actionNames: Record<string, string> = { read: 'View', write: 'Create and edit', delete: 'Delete' };
 
 /** Actions that mean something else than their name says. */
-const special: Record<string, string> = { 'payment:delete': 'Refund and cancel' };
+const special: Record<string, string> = { 'payment:delete': 'Refund and cancel', 'purchase:delete': 'Approve, pay and delete' };
 
 /** Builds the rows of the permission lists from what the server knows. */
 export function permissionModules(list: { modules: string[]; actions: string[] }): PermissionModule[] {

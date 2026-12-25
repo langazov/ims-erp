@@ -120,6 +120,13 @@ payments:
   stripe_secret_key: ""
   stripe_webhook_secret: ""
 
+# The service that exchanges e-invoices, see DEVELOPMENT.md. Without a url they are
+# downloaded and uploaded by hand.
+einvoicing:
+  url: ""
+  api_key: ""
+  webhook_secret: ""
+
 tracing:
   enabled: false
   service_name: "client-command-service"

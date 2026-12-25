@@ -17,14 +17,28 @@ describe('invoice form', () => {
 
   it('sends discounts as amounts and leaves unfinished lines out', () => {
     const lines = [{ ...newLine(), description: ' Work ', quantity: 3, unitPrice: 33.33, discount: 10, taxRate: 20 }, newLine()];
-    expect(toItems(lines)).toEqual([{ description: 'Work', quantity: 3, unitPrice: 33.33, discount: 10, taxRate: 20, productId: null }]);
+    expect(toItems(lines)).toEqual([{ description: 'Work', quantity: 3, unitPrice: 33.33, discount: 10, taxRate: 20, productId: null, unitCode: 'C62', vatCategory: 'S', vatReason: '' }]);
     expect(totals(lines).total).toBeCloseTo(107.99);
   });
 
   it('keeps discount, tax and product when an invoice is opened and saved', () => {
-    const item = { description: 'Bolt', quantity: 7, unitPrice: 3.19, discount: 1.37, taxRate: 9, productId: 'p1', total: 20.96 };
-    const { total, ...input } = item;
+    const item = { id: 'l1', description: 'Bolt', quantity: 7, unitPrice: 3.19, discount: 1.37, taxRate: 9, productId: 'p1', unitCode: 'KGM', vatCategory: 'S' as const, vatReason: '', creditedQuantity: 0, total: 20.96 };
+    const { id, total, creditedQuantity, ...input } = item;
     expect(toItems(fromItems([item]))).toEqual([input]);
+  });
+
+  it('rounds VAT once per rate, like the server', () => {
+    const pen = () => ({ ...newLine(), description: 'Pen', unitPrice: 0.33, taxRate: 20 });
+    const sum = totals([pen(), pen(), pen(), pen(), { ...newLine(), description: 'Book', unitPrice: 10, taxRate: 9 }]);
+    expect(sum.tax).toBeCloseTo(1.16);
+    expect(sum.total).toBeCloseTo(12.48);
+  });
+
+  it('keeps the reason for no VAT only while there is no VAT', () => {
+    const line = { ...newLine(), description: 'Care', vatCategory: 'E' as const, vatReason: 'Article 132' };
+    expect(toItems([line])[0]).toMatchObject({ vatCategory: 'E', vatReason: 'Article 132' });
+    expect(toItems([{ ...line, taxRate: 20 }])[0]).toMatchObject({ vatCategory: 'S', vatReason: '' });
+    expect(toItems([{ ...line, vatCategory: 'AE' }])[0]).toMatchObject({ vatCategory: 'AE', vatReason: '' });
   });
 
   it('treats an emptied number field as zero', () => {

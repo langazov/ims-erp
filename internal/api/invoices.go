@@ -17,56 +17,83 @@ import (
 )
 
 type invoiceItemView struct {
-	Description string          `json:"description"`
-	Quantity    float64         `json:"quantity"`
-	UnitPrice   decimal.Decimal `json:"unitPrice"`
-	Discount    decimal.Decimal `json:"discount"`
-	TaxRate     decimal.Decimal `json:"taxRate"`
-	Total       decimal.Decimal `json:"total"`
-	ProductID   *uuid.UUID      `json:"productId"`
+	ID               uuid.UUID          `json:"id"`
+	Description      string             `json:"description"`
+	Quantity         float64            `json:"quantity"`
+	UnitPrice        decimal.Decimal    `json:"unitPrice"`
+	Discount         decimal.Decimal    `json:"discount"`
+	TaxRate          decimal.Decimal    `json:"taxRate"`
+	Total            decimal.Decimal    `json:"total"`
+	ProductID        *uuid.UUID         `json:"productId"`
+	UnitCode         string             `json:"unitCode"`
+	VATCategory      domain.VATCategory `json:"vatCategory"`
+	VATReason        string             `json:"vatReason"`
+	CreditedQuantity float64            `json:"creditedQuantity"`
 }
 
 type invoiceView struct {
-	ID            uuid.UUID            `json:"id"`
-	TenantID      uuid.UUID            `json:"tenantId"`
-	InvoiceNumber string               `json:"invoiceNumber"`
-	ClientID      uuid.UUID            `json:"clientId"`
-	ClientName    string               `json:"clientName"`
-	Status        domain.InvoiceStatus `json:"status"`
-	Items         []invoiceItemView    `json:"items"`
-	Subtotal      decimal.Decimal      `json:"subtotal"`
-	Discount      decimal.Decimal      `json:"discount"`
-	Tax           decimal.Decimal      `json:"tax"`
-	Total         decimal.Decimal      `json:"total"`
-	AmountPaid    decimal.Decimal      `json:"amountPaid"`
-	AmountDue     decimal.Decimal      `json:"amountDue"`
-	Currency      string               `json:"currency"`
-	IssueDate     time.Time            `json:"issueDate"`
-	DueDate       *time.Time           `json:"dueDate"`
-	PaidDate      *time.Time           `json:"paidDate"`
-	Notes         string               `json:"notes"`
-	Terms         string               `json:"terms"`
-	CreatedAt     time.Time            `json:"createdAt"`
-	UpdatedAt     time.Time            `json:"updatedAt"`
+	ID             uuid.UUID            `json:"id"`
+	TenantID       uuid.UUID            `json:"tenantId"`
+	InvoiceNumber  string               `json:"invoiceNumber"`
+	ClientID       uuid.UUID            `json:"clientId"`
+	ClientName     string               `json:"clientName"`
+	Status         domain.InvoiceStatus `json:"status"`
+	Items          []invoiceItemView    `json:"items"`
+	Subtotal       decimal.Decimal      `json:"subtotal"`
+	Discount       decimal.Decimal      `json:"discount"`
+	Tax            decimal.Decimal      `json:"tax"`
+	Total          decimal.Decimal      `json:"total"`
+	AmountPaid     decimal.Decimal      `json:"amountPaid"`
+	AmountDue      decimal.Decimal      `json:"amountDue"`
+	Currency       string               `json:"currency"`
+	IssueDate      time.Time            `json:"issueDate"`
+	DueDate        *time.Time           `json:"dueDate"`
+	PaidDate       *time.Time           `json:"paidDate"`
+	Notes          string               `json:"notes"`
+	Terms          string               `json:"terms"`
+	Type           domain.InvoiceType   `json:"type"`
+	SupplyDate     *time.Time           `json:"supplyDate"`
+	BuyerReference string               `json:"buyerReference"`
+	PurchaseOrder  string               `json:"purchaseOrder"`
+	ExchangeRate   decimal.Decimal      `json:"exchangeRate"`
+	TaxCurrency    string               `json:"taxCurrency"`
+	TaxTotalLocal  decimal.Decimal      `json:"taxTotalLocal"`
+	VATBreakdown   []domain.VATSubtotal `json:"vatBreakdown"`
+	Seller         *domain.InvoiceParty `json:"seller"`
+	Buyer          *domain.InvoiceParty `json:"buyer"`
+	CreditedTotal  decimal.Decimal      `json:"creditedTotal"`
+	CorrectsID     *uuid.UUID           `json:"correctsId"`
+	CorrectsNumber string               `json:"correctsNumber"`
+	CreditReason   string               `json:"creditReason"`
+	Delivery       *domain.Delivery     `json:"delivery"`
+	CreatedAt      time.Time            `json:"createdAt"`
+	UpdatedAt      time.Time            `json:"updatedAt"`
 }
 
 type invoiceInput struct {
 	ClientID *uuid.UUID `json:"clientId"`
 	Items    *[]struct {
-		Description string          `json:"description"`
-		Quantity    decimal.Decimal `json:"quantity"`
-		UnitPrice   decimal.Decimal `json:"unitPrice"`
-		Discount    decimal.Decimal `json:"discount"` // amount, not percent
-		TaxRate     decimal.Decimal `json:"taxRate"`  // percent
-		ProductID   *uuid.UUID      `json:"productId"`
+		Description string             `json:"description"`
+		Quantity    decimal.Decimal    `json:"quantity"`
+		UnitPrice   decimal.Decimal    `json:"unitPrice"`
+		Discount    decimal.Decimal    `json:"discount"` // amount, not percent
+		TaxRate     decimal.Decimal    `json:"taxRate"`  // percent
+		ProductID   *uuid.UUID         `json:"productId"`
+		UnitCode    string             `json:"unitCode"`
+		VATCategory domain.VATCategory `json:"vatCategory"` // needed when tax is 0
+		VATReason   string             `json:"vatReason"`
 	} `json:"items"`
 	Currency *string `json:"currency"`
 	// IssueDate is today when it is left out.
-	IssueDate *string               `json:"issueDate"`
-	DueDate   *string               `json:"dueDate"`
-	Notes     *string               `json:"notes"`
-	Terms     *string               `json:"terms"`
-	Status    *domain.InvoiceStatus `json:"status"`
+	IssueDate      *string               `json:"issueDate"`
+	DueDate        *string               `json:"dueDate"`
+	Notes          *string               `json:"notes"`
+	Terms          *string               `json:"terms"`
+	SupplyDate     *string               `json:"supplyDate"`
+	BuyerReference *string               `json:"buyerReference"`
+	PurchaseOrder  *string               `json:"purchaseOrder"`
+	ExchangeRate   *decimal.Decimal      `json:"exchangeRate"`
+	Status         *domain.InvoiceStatus `json:"status"`
 }
 
 func invoiceVersion(i *domain.Invoice) *int64 { return &i.Version }
@@ -77,6 +104,11 @@ func (a *API) RegisterInvoices(rt *httpapi.Router) {
 	rt.Handle("GET "+invoices, "invoice:read", a.listInvoices)
 	rt.Handle("POST "+invoices, "invoice:write", a.createInvoice)
 	rt.Handle("GET "+invoices+"/stats", "invoice:read", a.invoiceStats)
+	rt.Handle("GET "+invoices+"/company", "invoice:read", a.getCompany)
+	rt.Handle("PUT "+invoices+"/company", "company:write", a.updateCompany)
+	rt.Handle("POST "+invoices+"/{id}/credit-note", "invoice:write", a.createCreditNote)
+	rt.Handle("POST "+invoices+"/{id}/deliver", "invoice:write", a.deliverInvoice)
+	rt.Handle("GET "+invoices+"/{id}/xml", "invoice:read", a.invoiceXML)
 	rt.Handle("GET "+invoices+"/{id}", "invoice:read", a.getInvoice)
 	rt.Handle("PATCH "+invoices+"/{id}", "invoice:write", a.updateInvoice)
 	rt.Handle("DELETE "+invoices+"/{id}", "invoice:delete", a.deleteInvoice)
@@ -105,8 +137,11 @@ func (a *API) invoiceViews(ctx context.Context, tenantID string, invoices []doma
 			Status: invoiceStatus(&i), Subtotal: i.Subtotal, Discount: i.DiscountTotal, Tax: i.TaxTotal, Total: i.Total,
 			AmountPaid: i.AmountPaid, AmountDue: i.AmountDue, Currency: i.Currency, IssueDate: i.IssueDate, DueDate: i.DueDate,
 			PaidDate: i.PaidDate, Notes: i.Notes, Terms: i.Terms, CreatedAt: i.CreatedAt, UpdatedAt: i.UpdatedAt,
+			Type: i.Type, SupplyDate: i.SupplyDate, BuyerReference: i.BuyerReference, PurchaseOrder: i.PurchaseOrder, ExchangeRate: i.ExchangeRate,
+			TaxCurrency: i.TaxCurrency, TaxTotalLocal: i.TaxTotalLocal, VATBreakdown: i.VATBreakdown, Seller: i.Seller, Buyer: i.Buyer,
+			CreditedTotal: i.CreditedTotal, CorrectsID: i.CorrectsID, CorrectsNumber: i.CorrectsNumber, CreditReason: i.CreditReason, Delivery: i.Delivery,
 			Items: mapSlice(i.Lines, func(l domain.InvoiceLine) invoiceItemView {
-				return invoiceItemView{l.Description, l.Quantity.InexactFloat64(), l.UnitPrice, l.Discount, l.TaxRate, l.Total, l.ProductID}
+				return invoiceItemView{l.ID, l.Description, l.Quantity.InexactFloat64(), l.UnitPrice, l.Discount, l.TaxRate, l.Total, l.ProductID, l.UnitCode, l.VATCategory, l.VATReason, l.CreditedQuantity.InexactFloat64()}
 			}),
 		}
 	}), nil
@@ -127,6 +162,11 @@ func (a *API) listInvoices(r *httpapi.Request) (interface{}, error) {
 	}
 	if client := r.Query("clientId"); client != "" {
 		filter["clientId"] = client
+	}
+	for _, field := range []string{"type", "correctsId"} {
+		if value := r.Query(field); value != "" {
+			filter[field] = value
+		}
 	}
 	switch status := domain.InvoiceStatus(r.Query("status")); status {
 	case "":
@@ -170,10 +210,19 @@ func (a *API) getInvoice(r *httpapi.Request) (interface{}, error) {
 	return a.invoiceView(r.Context(), invoice)
 }
 
-var currencyCode = regexp.MustCompile(`^[A-Z]{3}$`)
+var (
+	currencyCode = regexp.MustCompile(`^[A-Z]{3}$`)
+	unitCode     = regexp.MustCompile(`^[A-Z0-9]{2,3}$`) // UN/ECE Recommendation 20
+)
+
+// lockedChange reports whether the input changes what is printed on an invoice.
+func (in *invoiceInput) lockedChange() bool {
+	return in.Items != nil || in.ClientID != nil || in.Currency != nil || in.IssueDate != nil || in.DueDate != nil || in.Notes != nil || in.Terms != nil ||
+		in.SupplyDate != nil || in.BuyerReference != nil || in.PurchaseOrder != nil || in.ExchangeRate != nil
+}
 
 func (in *invoiceInput) apply(i *domain.Invoice) error {
-	if i.Status != domain.InvoiceStatusDraft && (in.Items != nil || in.ClientID != nil || in.Currency != nil || in.IssueDate != nil || in.DueDate != nil || in.Terms != nil) {
+	if i.Status != domain.InvoiceStatusDraft && in.lockedChange() {
 		return apperr.Conflict("only a draft invoice can be edited")
 	}
 	set(&i.ClientID, in.ClientID)
@@ -222,6 +271,28 @@ func (in *invoiceInput) apply(i *domain.Invoice) error {
 			return apperr.InvalidArgument("the due date cannot be before the issue date")
 		}
 	}
+	if in.SupplyDate != nil {
+		supplied, err := parseDate("supply date", *in.SupplyDate)
+		if err != nil {
+			return err
+		}
+		i.SupplyDate = supplied
+	}
+	for field, change := range map[string]struct{ target, value *string }{"buyer reference": {&i.BuyerReference, in.BuyerReference}, "purchase order": {&i.PurchaseOrder, in.PurchaseOrder}} {
+		if change.value == nil {
+			continue
+		}
+		*change.target = strings.TrimSpace(*change.value)
+		if err := checkText(field, *change.target, false); err != nil {
+			return err
+		}
+	}
+	if in.ExchangeRate != nil {
+		if err := checkAmount("exchange rate", *in.ExchangeRate); err != nil {
+			return err
+		}
+		i.ExchangeRate = *in.ExchangeRate
+	}
 	if in.Items == nil {
 		return nil
 	}
@@ -243,7 +314,22 @@ func (in *invoiceInput) apply(i *domain.Invoice) error {
 		if item.TaxRate.IsNegative() || item.TaxRate.GreaterThan(hundred) {
 			return apperr.InvalidArgument("item %d: tax must be between 0 and 100%%", n+1)
 		}
-		i.AddLine(domain.InvoiceLine{Description: strings.TrimSpace(item.Description), Quantity: item.Quantity, UnitPrice: item.UnitPrice,
+		if item.TaxRate.IsPositive() {
+			item.VATCategory = cmp.Or(item.VATCategory, domain.VATStandard)
+		}
+		if item.VATCategory != "" && (!item.VATCategory.IsValid() || (item.VATCategory == domain.VATStandard) != item.TaxRate.IsPositive()) {
+			return apperr.InvalidArgument("item %d: the VAT rate does not fit its category", n+1)
+		}
+		if item.VATCategory != domain.VATExempt {
+			item.VATReason = ""
+		}
+		if err := checkText("the reason for the exemption", item.VATReason, false); err != nil {
+			return apperr.InvalidArgument("item %d: %s", n+1, err)
+		}
+		if item.UnitCode != "" && !unitCode.MatchString(item.UnitCode) {
+			return apperr.InvalidArgument("item %d: the unit is not valid", n+1)
+		}
+		i.AddLine(domain.InvoiceLine{UnitCode: item.UnitCode, VATCategory: item.VATCategory, VATReason: strings.TrimSpace(item.VATReason), Description: strings.TrimSpace(item.Description), Quantity: item.Quantity, UnitPrice: item.UnitPrice,
 			Discount: item.Discount.Round(2), TaxRate: item.TaxRate, ProductID: item.ProductID, SortOrder: n + 1})
 	}
 	return nil
@@ -262,11 +348,12 @@ func (a *API) newInvoice(r *httpapi.Request, clientID uuid.UUID, currency string
 }
 
 func (a *API) insertInvoice(r *httpapi.Request, invoice *domain.Invoice) error {
-	number, err := a.counter.Next(r.Context(), r.TenantID(), fmt.Sprintf("invoice-%d", now().Year()))
+	// The real number is given when the invoice is sent, so that deleted drafts leave no gaps
+	number, err := a.counter.Next(r.Context(), r.TenantID(), "invoice-draft")
 	if err != nil {
 		return err
 	}
-	invoice.SetInvoiceNumber(fmt.Sprintf("INV-%d-%05d", now().Year(), number))
+	invoice.SetInvoiceNumber(fmt.Sprintf("DRAFT-%05d", number))
 	if err := a.invoices.Insert(r.Context(), invoice); err != nil {
 		return err
 	}
@@ -282,12 +369,19 @@ func (a *API) createInvoice(r *httpapi.Request) (interface{}, error) {
 	if in.ClientID == nil || in.Items == nil {
 		return nil, apperr.InvalidArgument("client and items are required")
 	}
-	invoice, err := a.newInvoice(r, *in.ClientID, "USD")
+	company, err := a.company(r)
+	if err != nil {
+		return nil, err
+	}
+	invoice, err := a.newInvoice(r, *in.ClientID, newCompanyView(company).Currency)
 	if err != nil {
 		return nil, err
 	}
 	if err := in.apply(invoice); err != nil {
 		return nil, err
+	}
+	if in.DueDate == nil {
+		invoice.SetDueDate(invoice.CalculateDueDate())
 	}
 	if err := a.insertInvoice(r, invoice); err != nil {
 		return nil, err
@@ -312,7 +406,7 @@ func (a *API) invoiceOrder(r *httpapi.Request) (interface{}, error) {
 	}
 	if order.InvoiceID != nil {
 		existing, err := a.invoices.Get(r.Context(), r.TenantID(), order.InvoiceID.String())
-		if err == nil && existing.Status != domain.InvoiceStatusCancelled {
+		if err == nil && existing.Status != domain.InvoiceStatusCancelled && existing.Status != domain.InvoiceStatusCredited {
 			return nil, apperr.Conflict("this order already has invoice %s", existing.InvoiceNumber)
 		}
 		if err != nil && !apperr.Is(err, apperr.CodeNotFound) {
@@ -335,6 +429,9 @@ func (a *API) invoiceOrder(r *httpapi.Request) (interface{}, error) {
 		invoice.AddLine(invoiceLine)
 	}
 	invoice.Notes = "Order " + order.OrderNumber
+	if invoice.SupplyDate = order.DeliveredDate; invoice.SupplyDate == nil {
+		invoice.SupplyDate = order.ShippedDate
+	}
 
 	previous := order.InvoiceID
 	// Claim the order first, so that two requests cannot both invoice it.
@@ -368,7 +465,7 @@ func (a *API) updateInvoice(r *httpapi.Request) (interface{}, error) {
 		}
 	}
 	action := "updated"
-	invoice, err := mutate(r.Context(), a.invoices, r.TenantID(), id, invoiceVersion, func(i *domain.Invoice) error {
+	change := func(i *domain.Invoice) error {
 		if err := in.apply(i); err != nil {
 			return err
 		}
@@ -380,23 +477,15 @@ func (a *API) updateInvoice(r *httpapi.Request) (interface{}, error) {
 			if i.Status != domain.InvoiceStatusDraft {
 				return apperr.Conflict("this invoice is already %s", invoiceStatus(i))
 			}
-			i.Send()
+			if err := a.issueInvoice(r, i); err != nil {
+				return err
+			}
 			if i.Total.IsZero() { // nothing to collect
 				i.MarkAsPaid(decimal.Zero)
 			}
 		case domain.InvoiceStatusCancelled:
-			if i.Status != domain.InvoiceStatusDraft && i.Status != domain.InvoiceStatusSent {
-				return apperr.Conflict("an invoice that is %s cannot be cancelled", i.Status)
-			}
-			if i.AmountPaid.IsPositive() {
-				return apperr.Conflict("refund the payments of this invoice first")
-			}
-			open, err := a.payments.Count(r.Context(), r.TenantID(), bson.M{"invoiceId": i.ID, "status": domain.PaymentStatusProcessing})
-			if err != nil {
-				return err
-			}
-			if open > 0 {
-				return apperr.Conflict("cancel the open payment of this invoice first")
+			if i.Status != domain.InvoiceStatusDraft {
+				return apperr.Conflict("an invoice that was sent cannot be cancelled, create a credit note instead")
 			}
 			i.SetStatus(domain.InvoiceStatusCancelled)
 		default:
@@ -404,6 +493,9 @@ func (a *API) updateInvoice(r *httpapi.Request) (interface{}, error) {
 		}
 		action = string(*in.Status)
 		return nil
+	}
+	invoice, err := retryNumber(func() (*domain.Invoice, error) {
+		return mutate(r.Context(), a.invoices, r.TenantID(), id, invoiceVersion, change)
 	})
 	if err != nil {
 		return nil, err
@@ -458,16 +550,18 @@ func (a *API) payInvoice(r *httpapi.Request) (interface{}, error) {
 
 func (a *API) invoiceStats(r *httpapi.Request) (interface{}, error) {
 	var rows []struct {
-		Status  domain.InvoiceStatus `bson:"_id"`
-		Count   int                  `bson:"count"`
-		Overdue int                  `bson:"overdue"`
-		Total   decimal.Decimal      `bson:"total"`
-		Paid    decimal.Decimal      `bson:"paid"`
-		Due     decimal.Decimal      `bson:"due"`
+		Status   domain.InvoiceStatus `bson:"_id"`
+		Count    int                  `bson:"count"`
+		Overdue  int                  `bson:"overdue"`
+		Total    decimal.Decimal      `bson:"total"`
+		Credited decimal.Decimal      `bson:"credited"`
+		Paid     decimal.Decimal      `bson:"paid"`
+		Due      decimal.Decimal      `bson:"due"`
 	}
 	late := bson.M{"$and": bson.A{bson.M{"$ne": bson.A{"$dueDate", nil}}, bson.M{"$lt": bson.A{"$dueDate", today()}}}}
-	err := a.invoices.Aggregate(r.Context(), r.TenantID(), []bson.M{{"$group": bson.M{
-		"_id": "$status", "count": bson.M{"$sum": 1}, "overdue": bson.M{"$sum": bson.M{"$cond": bson.A{late, 1, 0}}},
+	err := a.invoices.Aggregate(r.Context(), r.TenantID(), []bson.M{{"$match": bson.M{"type": bson.M{"$ne": domain.InvoiceTypeCreditNote}}}, {"$group": bson.M{
+		"credited": bson.M{"$sum": "$creditedTotal"},
+		"_id":      "$status", "count": bson.M{"$sum": 1}, "overdue": bson.M{"$sum": bson.M{"$cond": bson.A{late, 1, 0}}},
 		"total": bson.M{"$sum": "$total"}, "paid": bson.M{"$sum": "$amountPaid"}, "due": bson.M{"$sum": "$amountDue"},
 	}}}, &rows)
 	if err != nil {
@@ -482,14 +576,14 @@ func (a *API) invoiceStats(r *httpapi.Request) (interface{}, error) {
 		if row.Status == domain.InvoiceStatusCancelled {
 			continue
 		}
-		total, paid = total.Add(row.Total), paid.Add(row.Paid)
+		total, paid = total.Add(row.Total).Sub(row.Credited), paid.Add(row.Paid)
 		if row.Status == domain.InvoiceStatusSent {
 			overdue, due = row.Overdue, row.Due
 		}
 	}
 	return map[string]interface{}{
 		"total": count, "draft": counts[domain.InvoiceStatusDraft], "sent": counts[domain.InvoiceStatusSent] - overdue,
-		"paid": counts[domain.InvoiceStatusPaid], "overdue": overdue, "cancelled": counts[domain.InvoiceStatusCancelled],
+		"paid": counts[domain.InvoiceStatusPaid], "overdue": overdue, "cancelled": counts[domain.InvoiceStatusCancelled], "credited": counts[domain.InvoiceStatusCredited],
 		"totalAmount": total, "paidAmount": paid, "outstandingAmount": due,
 	}, nil
 }
@@ -499,11 +593,14 @@ func (a *API) invoiceFile(r *httpapi.Request) (interface{}, error) {
 	if err != nil {
 		return nil, err
 	}
-	client, err := a.clients.Get(r.Context(), r.TenantID(), invoice.ClientID.String())
+	company, err := a.company(r)
 	if err != nil {
 		return nil, err
 	}
-	data, err := renderInvoice(invoice, client)
+	if err := a.fillParties(r, invoice, company); err != nil {
+		return nil, err
+	}
+	data, err := renderInvoice(invoice)
 	if err != nil {
 		return nil, err
 	}

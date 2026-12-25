@@ -72,8 +72,10 @@ func TestTokenIsRequired(t *testing.T) {
 	assert.Equal(t, 401, call(handler, "GET", "/api/v1/clients", "anything").Code)
 	assert.Equal(t, 401, call(handler, "GET", "/api/v1/auth/me", "").Code)
 	assert.Equal(t, 401, call(handler, "GET", "/api/v1/documents/1", "").Code)
+	assert.Equal(t, 401, call(handler, "GET", "/api/v1/bills/incoming", "").Code)
+	assert.Equal(t, 401, call(handler, "POST", "/api/v1/bills/import", "").Code)
 	assert.Equal(t, 401, call(handler, "DELETE", "/api/v1/documents/1/content", "").Code)
-	for _, path := range []string{"auth/login", "auth/refresh", "auth/forgot-password", "auth/reset-password", "payments/webhooks/stripe"} {
+	for _, path := range []string{"auth/login", "auth/refresh", "auth/forgot-password", "auth/reset-password", "payments/webhooks/stripe", "bills/incoming"} {
 		assert.Equal(t, 200, call(handler, "POST", "/api/v1/"+path, "").Code, path)
 	}
 	assert.Equal(t, 200, call(handler, "GET", "/api/v1/documents/1/content", "").Code, "protected by its link")

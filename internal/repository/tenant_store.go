@@ -269,6 +269,18 @@ func NewCounter(db *MongoDB) *Counter {
 	return &Counter{collection: db.Collection("counters")}
 }
 
+// Current returns the last number that was handed out, or 0.
+func (c *Counter) Current(ctx context.Context, tenantID, key string) (int64, error) {
+	var doc struct {
+		Sequence int64 `bson:"sequence"`
+	}
+	err := c.collection.FindOne(ctx, bson.M{"_id": tenantID + ":" + key}).Decode(&doc)
+	if err != nil && !errors.Is(err, mongo.ErrNoDocuments) {
+		return 0, fmt.Errorf("failed to read the %s number: %w", key, err)
+	}
+	return doc.Sequence, nil
+}
+
 // Next returns the next number for a tenant and key, starting at 1.
 func (c *Counter) Next(ctx context.Context, tenantID, key string) (int64, error) {
 	var doc struct {

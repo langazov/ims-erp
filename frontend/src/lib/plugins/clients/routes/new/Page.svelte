@@ -13,6 +13,9 @@
   let name = '';
   let email = '';
   let phone = '';
+  let vatNumber = '';
+  let registrationNumber = '';
+  let electronicAddress = '';
   let creditLimit = '';
   let billingStreet = '';
   let billingCity = '';
@@ -53,6 +56,9 @@
       name,
       email,
       phone: phone || undefined,
+      vatNumber,
+      registrationNumber,
+      electronicAddress,
       creditLimit: creditLimit ? parseFloat(creditLimit) : undefined,
       billingAddress
     };
@@ -132,6 +138,15 @@
               step="0.01"
             />
           </div>
+          <div class="form-item">
+            <Input id="vatNumber" label="VAT Number" placeholder="BG123456789" bind:value={vatNumber} helpText="With its country code" />
+          </div>
+          <div class="form-item">
+            <Input id="registrationNumber" label="Registration Number" bind:value={registrationNumber} />
+          </div>
+          <div class="form-item">
+            <Input id="electronicAddress" label="Peppol Address" placeholder="9926:BG123456789" bind:value={electronicAddress} helpText="Only if the client is registered" />
+          </div>
         </div>
       </div>
 
@@ -180,6 +195,7 @@
               label="Country"
               type="text"
               placeholder="Enter country"
+              helpText="A two-letter code, e.g. BG"
               bind:value={billingCountry}
             />
           </div>

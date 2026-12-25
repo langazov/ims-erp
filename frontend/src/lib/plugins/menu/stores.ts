@@ -33,7 +33,7 @@ const initialState: MenuState = {
 const categoryOf: Record<string, string> = {
   dashboard: 'Core', menu: 'Core',
   clients: 'Management', users: 'Management', products: 'Management',
-  inventory: 'Operations', warehouse: 'Operations', orders: 'Operations', invoices: 'Operations', payments: 'Operations',
+  inventory: 'Operations', warehouse: 'Operations', orders: 'Operations', invoices: 'Operations', payments: 'Operations', bills: 'Operations', suppliers: 'Operations',
   settings: 'Settings', documents: 'Settings'
 };
 

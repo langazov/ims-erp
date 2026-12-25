@@ -1,4 +1,6 @@
 <script lang="ts">
+  import CompanyForm from '../components/CompanyForm.svelte';
+  import { grants } from '$lib/plugins/users/permissions';
   import Alert from '$lib/shared/components/display/Alert.svelte';
   import Button from '$lib/shared/components/forms/Button.svelte';
   import Input from '$lib/shared/components/forms/Input.svelte';
@@ -62,6 +64,12 @@
       {/each}
     </fieldset>
   </Card>
+
+  {#if $currentUser && grants($currentUser.permissions ?? [], 'invoice:read')}
+    <Card>
+      <CompanyForm readonly={!grants($currentUser.permissions ?? [], 'company:write')} />
+    </Card>
+  {/if}
 
   {#if $currentUser}
     <Card>

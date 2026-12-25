@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 
 // The main workflow against the real services, without stubs. Start them and seed the
@@ -19,6 +20,7 @@ async function choose(select: string, option: string) {
 test.describe.configure({ mode: 'serial' });
 
 const problems: string[] = [];
+let eInvoice = '';
 
 test.beforeAll(async ({ browser }) => {
   page = await browser.newPage();
@@ -39,6 +41,21 @@ test.afterEach(() => {
 });
 
 test.afterAll(() => page.close());
+
+test('saves the details of the seller', async () => {
+  await page.goto('/settings');
+  await page.locator('#companyName').fill('Seller Ltd');
+  await page.locator('#companyVat').fill('BG 123456789');
+  await page.locator('#companyRegistration').fill('123456789');
+  await page.locator('#companyStreet').fill('1 Vitosha Blvd');
+  await page.locator('#companyCity').fill('Sofia');
+  await page.locator('#companyPostalCode').fill('1000');
+  await page.locator('#companyCountry').fill('Bulgaria');
+  await page.locator('#companyIban').fill('BG80 BNBG 9661 1020 3456 78');
+  await page.getByRole('button', { name: 'Save Company Details' }).click();
+  await expect(page.locator('#companyVat')).toHaveValue('BG123456789');
+  await expect(page.locator('#companyCountry')).toHaveValue('BG');
+});
 
 test('creates a client, a product and a warehouse', async () => {
   await page.goto('/clients/new');
@@ -99,9 +116,28 @@ test('takes an order through delivery and invoices it', async () => {
   await expect(main(page)).toContainText('$102.00');
 });
 
-test('sends the invoice, takes the payment and shows it on the dashboard', async () => {
-  const invoice = (await main(page).textContent())!.match(/INV-[\d-]+/)![0];
+test('adds the VAT and sends the invoice', async () => {
+  await expect(main(page)).toContainText(/DRAFT-\d+/);
+  await main(page).getByRole('button', { name: 'Edit' }).click();
+  await expect(main(page).getByLabel('Why no VAT?')).toBeVisible();
+  await main(page).locator('td.col-tax input').fill('20');
+  await expect(main(page).getByLabel('Why no VAT?')).toHaveCount(0);
+  await page.locator('#exchangeRate').fill('0.85');
+  await main(page).getByRole('button', { name: 'Save Changes' }).first().click();
+  await expect(main(page)).toContainText('$122.40');
   await main(page).getByRole('button', { name: /^send/i }).click();
+  await expect(main(page)).toContainText('VAT number BG123456789');
+  await expect(main(page)).toContainText('17.34 EUR');
+  const download = page.waitForEvent('download');
+  await main(page).getByRole('button', { name: 'Download E-Invoice' }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/^INV-[\d-]+\.xml$/);
+  eInvoice = (await readFile(await file.path())).toString();
+});
+
+test('takes the payment and shows it on the dashboard', async () => {
+  const address = page.url();
+  const invoice = (await main(page).textContent())!.match(/INV-[\d-]+/)![0];
   await main(page).getByRole('button', { name: /record payment/i }).click();
   await page.getByRole('dialog').getByRole('button', { name: /record/i }).click();
   await expect(main(page)).toContainText(/paid/i);
@@ -112,7 +148,64 @@ test('sends the invoice, takes the payment and shows it on the dashboard', async
   await page.goto('/products');
   await expect(main(page).locator('tr', { hasText: product })).toContainText('16');
   await page.goto('/payments');
-  await expect(main(page)).toContainText('$102.00');
+  await expect(main(page)).toContainText('$122.40');
+  await page.goto(address);
+});
+
+test('credits part of the invoice', async () => {
+  await main(page).getByRole('button', { name: 'Create Credit Note' }).click();
+  await page.locator('#creditReason').fill('One was damaged');
+  await page.getByRole('dialog').locator('input[type="number"]').fill('1');
+  await page.getByRole('dialog').getByRole('button', { name: 'Create Credit Note' }).click();
+  await expect(main(page).locator('h1')).toContainText(/CN-\d{4}-\d+/);
+  await expect(main(page)).toContainText('$30.60');
+  await main(page).getByRole('link', { name: /^INV-/ }).click();
+  await expect(main(page).locator('h1')).toContainText('INV-');
+  await expect(main(page)).toContainText('−$30.60');
+});
+
+test('receives an e-invoice, approves and pays it', async () => {
+  // The supplier is new in every run
+  const vat = `RO${Date.now().toString().slice(-9)}`;
+  await page.goto('/bills');
+  await page.getByLabel('E-invoice file').setInputFiles({
+    name: 'bill.xml', mimeType: 'application/xml',
+    buffer: Buffer.from(eInvoice.replace('BG123456789</cbc:CompanyID>', `${vat}</cbc:CompanyID>`).replace('Seller Ltd', `Supplier ${run}`))
+  });
+  await expect(main(page).locator('h1')).toContainText('Bill INV-');
+  await expect(main(page)).toContainText('first bill with a bank account');
+  await main(page).getByRole('button', { name: 'Approve' }).click();
+  await page.locator('#billExchangeRate').fill('0.85');
+  await page.locator('#confirmWarnings').check();
+  await page.getByRole('dialog').getByRole('button', { name: 'Approve Bill' }).click();
+  await expect(main(page)).toContainText('all VAT deductible');
+  await main(page).getByRole('button', { name: 'Mark as Paid' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Save Payment' }).click();
+  await expect(main(page).locator('h1')).toContainText('paid');
+  await page.goto('/bills/vat-ledger');
+  await expect(main(page).locator('tr', { hasText: vat })).toContainText('17.34');
+});
+
+test('enters a supplier and a bill by hand', async () => {
+  await page.goto('/suppliers/new');
+  await page.locator('#supplierName').fill(`Farm ${run}`);
+  await page.locator('#supplierIban').fill('BG80 BNBG 9661 1020 3456 78');
+  await page.getByRole('button', { name: 'Save Supplier' }).click();
+  await main(page).getByRole('button', { name: 'New Bill' }).click();
+  await expect(page.locator('#billIban')).toHaveValue('BG80BNBG96611020345678');
+  await page.locator('#billNumber').fill('77');
+  await main(page).getByLabel('Net amount').fill('50');
+  await expect(main(page)).toContainText('€60.00');
+  await main(page).getByRole('button', { name: 'Save Bill' }).click();
+  await expect(main(page).locator('h1')).toContainText('Bill 77');
+  await main(page).getByRole('button', { name: 'Edit' }).click();
+  await main(page).getByLabel('Net amount').fill('100');
+  await main(page).getByRole('button', { name: 'Save Bill' }).click();
+  await expect(main(page)).toContainText('€120.00');
+  await main(page).getByRole('button', { name: 'Reject' }).click();
+  await page.locator('#rejectReason').fill('Wrong price');
+  await page.getByRole('dialog').getByRole('button', { name: 'Reject Bill' }).click();
+  await expect(main(page)).toContainText('Wrong price');
 });
 
 test('uploads a document and finds it by its text', async () => {
@@ -133,7 +226,7 @@ test('uploads a document and finds it by its text', async () => {
 test('every list and detail page loads with real data', async () => {
   test.setTimeout(90_000);
   for (const path of ['/dashboard', '/clients', '/products', '/inventory', '/inventory/items', '/inventory/transactions', '/inventory/adjustments',
-    '/inventory/reservations', '/warehouse', '/orders', '/invoices', '/payments', '/payments/reconcile', '/documents', '/users', '/users/roles', '/users/permissions', '/settings']) {
+    '/inventory/reservations', '/warehouse', '/orders', '/invoices', '/payments', '/payments/reconcile', '/bills', '/bills/vat-ledger', '/suppliers', '/documents', '/users', '/users/roles', '/users/permissions', '/settings']) {
     await page.goto(path);
     await expect(main(page).locator('h1, h2').first()).toBeVisible();
     await page.waitForLoadState('networkidle');
@@ -142,7 +235,7 @@ test('every list and detail page loads with real data', async () => {
 });
 
 test('signs out', async () => {
-  await page.locator('button[aria-haspopup]').last().click();
+  await page.locator('.user-profile-dropdown button[aria-haspopup]').first().click();
   await page.getByRole('menuitem', { name: /sign out|log ?out/i }).or(page.getByRole('button', { name: /sign out|log ?out/i })).first().click();
   await expect(page).toHaveURL(/\/login/);
 });

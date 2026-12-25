@@ -1,11 +1,20 @@
-// Command invoice-service handles invoices.
+// Command invoice-service handles invoices, suppliers and their bills.
 package main
 
-import "github.com/ims-erp/system/internal/service"
+import (
+	"time"
+
+	"github.com/ims-erp/system/internal/service"
+)
 
 func main() {
 	service.Main("invoice-service", func(env *service.Env) error {
 		env.API.RegisterInvoices(env.Router)
+		env.API.RegisterSuppliers(env.Router)
+		env.API.RegisterBills(env.Router)
+		if env.Config.EInvoicing.URL != "" {
+			env.Every(20*time.Second, "send e-invoices", env.API.SendInvoices)
+		}
 		return nil
 	})
 }

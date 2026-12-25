@@ -21,6 +21,7 @@ type Config struct {
 	Logging       LoggingConfig       `mapstructure:"logging"`
 	SMTP          SMTPConfig          `mapstructure:"smtp"`
 	Payments      PaymentsConfig      `mapstructure:"payments"`
+	EInvoicing    EInvoicingConfig    `mapstructure:"einvoicing"`
 }
 
 // SMTPConfig is the mail server for password links. Without a host no mail is sent.
@@ -37,6 +38,14 @@ type SMTPConfig struct {
 type PaymentsConfig struct {
 	StripeSecretKey     string `mapstructure:"stripe_secret_key"`
 	StripeWebhookSecret string `mapstructure:"stripe_webhook_secret"`
+}
+
+// EInvoicingConfig is the service that exchanges e-invoices, such as a Peppol access
+// point. Without a URL, e-invoices are downloaded and uploaded by hand.
+type EInvoicingConfig struct {
+	URL           string `mapstructure:"url"`
+	APIKey        string `mapstructure:"api_key"`
+	WebhookSecret string `mapstructure:"webhook_secret"` // signs incoming e-invoices
 }
 
 type AppConfig struct {
@@ -196,6 +205,7 @@ var envKeys = []string{
 	"app.public_url",
 	"smtp.host", "smtp.port", "smtp.username", "smtp.password", "smtp.from",
 	"payments.stripe_secret_key", "payments.stripe_webhook_secret",
+	"einvoicing.url", "einvoicing.api_key", "einvoicing.webhook_secret",
 }
 
 func Load(configPath string, configName string) (*Config, error) {

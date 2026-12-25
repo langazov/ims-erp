@@ -1,5 +1,7 @@
 <script lang="ts">
-  import { currencyOptions, dueDateFor, isFilled, lineAmounts, newLine, paymentTermOptions, termFor, toItems, totals, type FormLine } from '../../form';
+  import { currencyOptions, dueDateFor, isFilled, lineAmounts, newLine, noReferences, paymentTermOptions, termFor, toReferenceInput, toItems, totals, type FormLine } from '../../form';
+  import LineVat from '../../components/LineVat.svelte';
+  import InvoiceReferences from '../../components/InvoiceReferences.svelte';
   import { onMount } from 'svelte';
   import { goto } from '$lib/router';
   import Button from '$lib/shared/components/forms/Button.svelte';
@@ -9,7 +11,7 @@
   import Card from '$lib/shared/components/layout/Card.svelte';
   import Spinner from '$lib/shared/components/display/Spinner.svelte';
   import Alert from '$lib/shared/components/display/Alert.svelte';
-  import { createInvoice } from '$lib/shared/api/invoices';
+  import { createInvoice, getCompany } from '$lib/shared/api/invoices';
   import { getClients, type Client } from '$lib/shared/api/clients';
   import { toast } from '$lib/shared/stores/toast';
 
@@ -23,7 +25,9 @@
   let issueDate = new Date().toISOString().split('T')[0];
   let paymentTerm = 'net30';
   let dueDate = dueDateFor(issueDate, paymentTerm) ?? '';
-  let currency = 'USD';
+  let currency = 'EUR';
+  let vatCurrency = '';
+  let references = noReferences();
   let notes = '';
   let terms = '';
   let submitting = false;
@@ -70,7 +74,7 @@
     if (!validate()) return;
     submitting = true;
     try {
-      const invoice = await createInvoice({ clientId, currency, issueDate, dueDate, notes, terms, items: toItems(lineItems) });
+      const invoice = await createInvoice({ clientId, currency, issueDate, dueDate, notes, terms, ...toReferenceInput(references), items: toItems(lineItems) });
       toast.success('Invoice created successfully');
       goto(`/invoices/${invoice.id}`);
     } catch (err) {
@@ -81,6 +85,11 @@
   }
 
   onMount(async () => {
+    // Whether VAT must also be stated in another currency; the server checks it when the invoice is sent
+    getCompany().then((company) => {
+      vatCurrency = company.address.country ? company.currency : '';
+      currency = company.currency;
+    }).catch(() => {});
     loadingClients = true;
     try {
       const res = await getClients({ pageSize: 200 });
@@ -175,6 +184,8 @@
             on:change={() => (paymentTerm = termFor(issueDate, dueDate))}
             helpText="Follows the payment terms until you change it"
           />
+
+          <InvoiceReferences bind:value={references} {currency} {vatCurrency} />
         </div>
       </Card>
 
@@ -193,13 +204,13 @@
                 <th class="col-qty">Qty</th>
                 <th class="col-price">Unit Price</th>
                 <th class="col-disc">Disc %</th>
-                <th class="col-tax">Tax %</th>
+                <th class="col-tax">VAT %</th>
                 <th class="col-total">Total</th>
                 <th class="col-action"></th>
               </tr>
             </thead>
             <tbody>
-              {#each lineItems as item (item.id)}
+              {#each lineItems as item, index (item.id)}
                 <tr class="line-item-row">
                   <td class="col-desc">
                     <input
@@ -262,6 +273,7 @@
                     </button>
                   </td>
                 </tr>
+                <LineVat bind:line={lineItems[index]} columns={7} />
               {/each}
             </tbody>
           </table>
@@ -278,7 +290,7 @@
               <span class="totals-value text-green-600">−{formatCurrency(discountTotal)}</span>
             {/if}
 
-            <span class="totals-label">Tax</span>
+            <span class="totals-label">VAT</span>
             <span class="totals-value">{formatCurrency(taxTotal)}</span>
 
             <span class="totals-label grand-label">Total</span>
@@ -322,7 +334,7 @@
             </div>
           {/if}
           <div class="summary-row">
-            <span>Tax</span><span>{formatCurrency(taxTotal)}</span>
+            <span>VAT</span><span>{formatCurrency(taxTotal)}</span>
           </div>
           <div class="summary-row summary-total-row">
             <span>Total ({currency})</span><span>{formatCurrency(grandTotal)}</span>

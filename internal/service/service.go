@@ -15,6 +15,7 @@ import (
 	"github.com/ims-erp/system/internal/api"
 	"github.com/ims-erp/system/internal/auth"
 	"github.com/ims-erp/system/internal/config"
+	"github.com/ims-erp/system/internal/einvoice"
 	"github.com/ims-erp/system/internal/httpapi"
 	"github.com/ims-erp/system/internal/infrastructure/storage"
 	"github.com/ims-erp/system/internal/messaging"
@@ -106,12 +107,16 @@ func run(name string, setup func(*Env) error) error {
 	if err != nil {
 		return err
 	}
+	provider, err := einvoice.NewProvider(cfg.EInvoicing.URL, cfg.EInvoicing.APIKey, cfg.EInvoicing.WebhookSecret)
+	if err != nil {
+		return err
+	}
 	linkKey := sha256.Sum256([]byte("document-links:" + cfg.Auth.JWT_SECRET))
 	tokens := auth.NewJWTService(&cfg.Auth, log)
 	env := &Env{Config: cfg, Log: log, DB: db, Tokens: tokens, Router: httpapi.NewRouter(tokens, log), ctx: ctx,
 		API: api.New(db, publisher, log, api.Options{
-			Stripe: payments.NewStripe(cfg.Payments.StripeSecretKey, cfg.Payments.StripeWebhookSecret),
-			Files:  files, LinkKey: linkKey[:], PublicURL: cfg.App.PublicURL,
+			Stripe:   payments.NewStripe(cfg.Payments.StripeSecretKey, cfg.Payments.StripeWebhookSecret),
+			Provider: provider, Files: files, LinkKey: linkKey[:], PublicURL: cfg.App.PublicURL,
 		})}
 	if err := env.API.EnsureIndexes(ctx); err != nil {
 		return fmt.Errorf("failed to create indexes: %w", err)

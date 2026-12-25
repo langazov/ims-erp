@@ -1,0 +1,67 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import Alert from '$lib/shared/components/display/Alert.svelte';
+  import Button from '$lib/shared/components/forms/Button.svelte';
+  import Input from '$lib/shared/components/forms/Input.svelte';
+  import Select from '$lib/shared/components/forms/Select.svelte';
+  import { errorMessage } from '$lib/shared/api';
+  import { getCompany, updateCompany, type Company } from '$lib/shared/api/invoices';
+  import { toast } from '$lib/shared/stores/toast';
+
+  let { readonly = false }: { readonly?: boolean } = $props();
+  let company: Company | null = $state(null);
+  let error = $state('');
+  let saving = $state(false);
+
+  const numberings = [
+    { value: 'yearly', label: 'New series each year, INV-2026-00001' },
+    { value: 'continuous', label: 'One 10-digit series, 0000000001' }
+  ];
+
+  onMount(async () => {
+    try {
+      company = await getCompany();
+    } catch (err) {
+      error = errorMessage(err, 'The company details could not be loaded');
+    }
+  });
+
+  async function save(event: Event) {
+    event.preventDefault();
+    if (!company) return;
+    error = '';
+    saving = true;
+    try {
+      company = await updateCompany(company);
+      toast.success('Company details saved');
+    } catch (err) {
+      error = errorMessage(err, 'The company details could not be saved');
+    } finally {
+      saving = false;
+    }
+  }
+</script>
+
+<h2 class="mb-1 text-lg font-semibold text-gray-900 dark:text-white">Company details</h2>
+<p class="mb-4 text-sm text-gray-600 dark:text-gray-400">These appear on your invoices as the seller. Invoices already sent keep the details they were sent with.</p>
+{#if error}<div class="mb-4"><Alert variant="error">{error}</Alert></div>{/if}
+{#if company}
+  <form class="grid gap-4 sm:grid-cols-2" onsubmit={save}>
+    <div class="sm:col-span-2"><Input id="companyName" label="Legal name" bind:value={company.name} required disabled={readonly} /></div>
+    <Input id="companyVat" label="VAT number" bind:value={company.vatNumber} disabled={readonly} helpText="With its country code, e.g. BG123456789" />
+    <Input id="companyRegistration" label="Registration number" bind:value={company.registrationNumber} disabled={readonly} />
+    <div class="sm:col-span-2"><Input id="companyStreet" label="Street" bind:value={company.address.street} required disabled={readonly} /></div>
+    <Input id="companyCity" label="City" bind:value={company.address.city} required disabled={readonly} />
+    <Input id="companyPostalCode" label="Postal code" bind:value={company.address.postalCode} disabled={readonly} />
+    <Input id="companyCountry" label="Country" bind:value={company.address.country} required disabled={readonly} helpText="A two-letter code, e.g. BG" />
+    <Input id="companyEmail" label="Email" type="email" bind:value={company.email} disabled={readonly} />
+    <Input id="companyPhone" label="Phone" type="tel" bind:value={company.phone} disabled={readonly} />
+    <Input id="companyIban" label="IBAN" bind:value={company.iban} disabled={readonly} />
+    <Input id="companyBic" label="BIC" bind:value={company.bic} disabled={readonly} />
+    <Input id="companyElectronicAddress" label="Peppol address" bind:value={company.electronicAddress} disabled={readonly} helpText="Only if you are registered, e.g. 9926:BG123456789" />
+    <div class="sm:col-span-2">
+      <Select id="companyNumbering" label="Invoice numbers" options={numberings} bind:value={company.numbering} required disabled={readonly} helpText="Some countries, such as Bulgaria, require one 10-digit series" />
+    </div>
+    {#if !readonly}<div class="sm:col-span-2"><Button type="submit" loading={saving}>Save Company Details</Button></div>{/if}
+  </form>
+{/if}

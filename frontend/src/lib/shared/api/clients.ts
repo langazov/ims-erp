@@ -7,6 +7,10 @@ export interface Client {
   email: string;
   phone: string;
   status: ClientStatus;
+  vatNumber: string;
+  registrationNumber: string;
+  /** In the Peppol network, "scheme:number" */
+  electronicAddress: string;
   creditLimit: number;
   currentBalance: number;
   billingAddress: Address;
@@ -31,6 +35,9 @@ export interface Address {
 export interface CreateClientRequest {
   name: string;
   email: string;
+  vatNumber?: string;
+  registrationNumber?: string;
+  electronicAddress?: string;
   phone?: string;
   billingAddress?: Address;
   shippingAddresses?: Address[];
@@ -40,6 +47,9 @@ export interface CreateClientRequest {
 }
 
 export interface UpdateClientRequest {
+  vatNumber?: string;
+  registrationNumber?: string;
+  electronicAddress?: string;
   name?: string;
   email?: string;
   phone?: string;

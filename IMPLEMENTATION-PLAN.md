@@ -62,6 +62,9 @@ All tasks from the current implementation session have been completed:
 | **Payment webhooks (Stripe/PayPal)** | ✅ Completed | 2026-02-03 |
 | **BI Reporting service** | ✅ Completed | 2026-02-03 |
 | **Invoice/Payment unit tests (22 tests)** | ✅ Completed | 2026-02-03 |
+| **EU invoicing: VAT Directive content, credit notes, EN 16931 e-invoices** | ✅ Completed | 2026-12-25 |
+| **Suppliers, incoming e-invoices, approval, purchase ledger** | ✅ Completed | 2026-12-25 |
+| **E-invoice provider connector (generic; no provider chosen yet)** | ⚠️ Partial | 2026-12-25 |
 
 ### Test Results Summary (Updated: 2026-02-03)
 - **Unit Tests:** 122+ passing across all modules (22 new Phase 2 tests)

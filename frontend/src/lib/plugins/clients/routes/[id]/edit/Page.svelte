@@ -23,6 +23,9 @@
   let name = '';
   let email = '';
   let phone = '';
+  let vatNumber = '';
+  let registrationNumber = '';
+  let electronicAddress = '';
   let status: ClientStatus = 'active';
   let creditLimit = '';
   
@@ -55,6 +58,9 @@
     name = clientData.name;
     email = clientData.email;
     phone = clientData.phone || '';
+    vatNumber = clientData.vatNumber || '';
+    registrationNumber = clientData.registrationNumber || '';
+    electronicAddress = clientData.electronicAddress || '';
     status = clientData.status;
     creditLimit = String(clientData.creditLimit ?? '');
     
@@ -100,6 +106,9 @@
       name,
       email,
       phone: phone || undefined,
+      vatNumber,
+      registrationNumber,
+      electronicAddress,
       status,
       creditLimit: parseFloat(creditLimit) || 0,
       billingAddress
@@ -201,6 +210,15 @@
                 step="0.01"
               />
             </div>
+            <div class="form-item">
+              <Input id="vatNumber" label="VAT Number" placeholder="BG123456789" bind:value={vatNumber} helpText="With its country code" />
+            </div>
+            <div class="form-item">
+              <Input id="registrationNumber" label="Registration Number" bind:value={registrationNumber} />
+            </div>
+            <div class="form-item">
+              <Input id="electronicAddress" label="Peppol Address" placeholder="9926:BG123456789" bind:value={electronicAddress} helpText="Only if the client is registered" />
+            </div>
           </div>
         </div>
 
@@ -249,7 +267,8 @@
                 label="Country"
                 type="text"
                 placeholder="Enter country"
-                bind:value={billingCountry}
+                helpText="A two-letter code, e.g. BG"
+              bind:value={billingCountry}
               />
             </div>
           </div>

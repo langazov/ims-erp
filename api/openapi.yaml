@@ -47,6 +47,8 @@ tags:
     description: Client/Customer management
   - name: Invoices
     description: Invoice management and billing
+  - name: Purchases
+    description: Suppliers and their bills
   - name: Payments
     description: Payment processing and transactions
   - name: Products
@@ -387,6 +389,556 @@ paths:
       responses:
         '204':
           description: Invoice cancelled successfully
+
+  /invoices/company:
+    get:
+      tags:
+        - Invoices
+      summary: Get the details of the seller
+      responses:
+        '200':
+          description: Company details
+    put:
+      tags:
+        - Invoices
+      summary: Change the details of the seller
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                vatNumber:
+                  type: string
+                registrationNumber:
+                  type: string
+                electronicAddress:
+                  type: string
+                email:
+                  type: string
+                phone:
+                  type: string
+                address:
+                  type: object
+                iban:
+                  type: string
+                bic:
+                  type: string
+                numbering:
+                  type: string
+      responses:
+        '200':
+          description: Company details
+
+  /invoices/{invoiceId}/credit-note:
+    post:
+      tags:
+        - Invoices
+      summary: Credit all or part of a sent invoice
+      parameters:
+        - in: path
+          name: invoiceId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                items:
+                  type: array
+                  items:
+                    type: object
+      responses:
+        '201':
+          description: The credit note
+
+  /invoices/{invoiceId}/xml:
+    get:
+      tags:
+        - Invoices
+      summary: Download the EN 16931 e-invoice (UBL 2.1)
+      parameters:
+        - in: path
+          name: invoiceId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The XML document
+
+  /invoices/{invoiceId}/deliver:
+    post:
+      tags:
+        - Invoices
+      summary: Send the e-invoice through the provider again
+      parameters:
+        - in: path
+          name: invoiceId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The invoice, queued
+
+  /suppliers:
+    get:
+      tags:
+        - Purchases
+      summary: List suppliers
+      parameters:
+        - in: query
+          name: search
+          schema:
+            type: string
+        - in: query
+          name: page
+          schema:
+            type: string
+        - in: query
+          name: pageSize
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List of suppliers
+    post:
+      tags:
+        - Purchases
+      summary: Add a supplier
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                vatNumber:
+                  type: string
+                registrationNumber:
+                  type: string
+                electronicAddress:
+                  type: string
+                email:
+                  type: string
+                phone:
+                  type: string
+                address:
+                  type: object
+                iban:
+                  type: string
+                bic:
+                  type: string
+      responses:
+        '201':
+          description: The supplier
+
+  /suppliers/{supplierId}:
+    get:
+      tags:
+        - Purchases
+      summary: Get a supplier
+      parameters:
+        - in: path
+          name: supplierId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The supplier
+    patch:
+      tags:
+        - Purchases
+      summary: Change a supplier
+      parameters:
+        - in: path
+          name: supplierId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                vatNumber:
+                  type: string
+                registrationNumber:
+                  type: string
+                electronicAddress:
+                  type: string
+                email:
+                  type: string
+                phone:
+                  type: string
+                address:
+                  type: object
+                iban:
+                  type: string
+                bic:
+                  type: string
+      responses:
+        '200':
+          description: The supplier
+    delete:
+      tags:
+        - Purchases
+      summary: Delete a supplier without bills
+      parameters:
+        - in: path
+          name: supplierId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Deleted
+
+  /bills:
+    get:
+      tags:
+        - Purchases
+      summary: List bills
+      parameters:
+        - in: query
+          name: search
+          schema:
+            type: string
+        - in: query
+          name: status
+          schema:
+            type: string
+        - in: query
+          name: supplierId
+          schema:
+            type: string
+        - in: query
+          name: dateFrom
+          schema:
+            type: string
+        - in: query
+          name: dateTo
+          schema:
+            type: string
+        - in: query
+          name: page
+          schema:
+            type: string
+        - in: query
+          name: pageSize
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List of bills
+    post:
+      tags:
+        - Purchases
+      summary: Enter a bill by hand
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                supplierId:
+                  type: string
+                type:
+                  type: string
+                number:
+                  type: string
+                issueDate:
+                  type: string
+                dueDate:
+                  type: string
+                supplyDate:
+                  type: string
+                currency:
+                  type: string
+                iban:
+                  type: string
+                paymentReference:
+                  type: string
+                purchaseOrder:
+                  type: string
+                notes:
+                  type: string
+                vatBreakdown:
+                  type: array
+                  items:
+                    type: object
+      responses:
+        '201':
+          description: The bill
+
+  /bills/import:
+    post:
+      tags:
+        - Purchases
+      summary: Upload an e-invoice (UBL 2.1)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: The bill
+
+  /bills/incoming:
+    post:
+      tags:
+        - Purchases
+      summary: Receive an e-invoice from the provider
+      description: The body is the UBL document. The X-Signature header is explained in DEVELOPMENT.md.
+      security: []
+      responses:
+        '200':
+          description: Received
+
+  /bills/stats:
+    get:
+      tags:
+        - Purchases
+      summary: Count bills and what is to pay
+      responses:
+        '200':
+          description: Totals
+
+  /bills/vat-ledger:
+    get:
+      tags:
+        - Purchases
+      summary: Purchase ledger of a month
+      parameters:
+        - in: query
+          name: period
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Entries and totals
+
+  /bills/{billId}:
+    get:
+      tags:
+        - Purchases
+      summary: Get a bill
+      parameters:
+        - in: path
+          name: billId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The bill
+    patch:
+      tags:
+        - Purchases
+      summary: Change a bill that was entered by hand
+      parameters:
+        - in: path
+          name: billId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                supplierId:
+                  type: string
+                type:
+                  type: string
+                number:
+                  type: string
+                issueDate:
+                  type: string
+                dueDate:
+                  type: string
+                supplyDate:
+                  type: string
+                currency:
+                  type: string
+                iban:
+                  type: string
+                paymentReference:
+                  type: string
+                purchaseOrder:
+                  type: string
+                notes:
+                  type: string
+                vatBreakdown:
+                  type: array
+                  items:
+                    type: object
+      responses:
+        '200':
+          description: The bill
+    delete:
+      tags:
+        - Purchases
+      summary: Delete a bill that was entered by hand
+      parameters:
+        - in: path
+          name: billId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Deleted
+
+  /bills/{billId}/xml:
+    get:
+      tags:
+        - Purchases
+      summary: Download the original e-invoice
+      parameters:
+        - in: path
+          name: billId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The XML document
+
+  /bills/{billId}/approve:
+    post:
+      tags:
+        - Purchases
+      summary: Approve a bill for payment
+      parameters:
+        - in: path
+          name: billId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                vatPeriod:
+                  type: string
+                vatCredit:
+                  type: string
+                exchangeRate:
+                  type: number
+                confirm:
+                  type: boolean
+      responses:
+        '200':
+          description: The bill
+
+  /bills/{billId}/reject:
+    post:
+      tags:
+        - Purchases
+      summary: Reject a bill
+      parameters:
+        - in: path
+          name: billId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+      responses:
+        '200':
+          description: The bill
+
+  /bills/{billId}/pay:
+    post:
+      tags:
+        - Purchases
+      summary: Record that a bill was paid
+      parameters:
+        - in: path
+          name: billId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                paidAt:
+                  type: string
+                note:
+                  type: string
+      responses:
+        '200':
+          description: The bill
+
+  /bills/{billId}/reopen:
+    post:
+      tags:
+        - Purchases
+      summary: Take back the last step
+      parameters:
+        - in: path
+          name: billId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The bill
 
   /invoices/{invoiceId}/send:
     post:

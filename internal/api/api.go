@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/ims-erp/system/internal/auth"
 	"github.com/ims-erp/system/internal/domain"
+	"github.com/ims-erp/system/internal/einvoice"
 	"github.com/ims-erp/system/internal/events"
 	"github.com/ims-erp/system/internal/httpapi"
 	"github.com/ims-erp/system/internal/payments"
@@ -48,6 +49,9 @@ type API struct {
 	operations   *repository.TenantStore[domain.WarehouseOperation]
 	orders       *repository.TenantStore[domain.Order]
 	invoices     *repository.TenantStore[domain.Invoice]
+	companies    *repository.TenantStore[domain.Company]
+	suppliers    *repository.TenantStore[domain.Supplier]
+	bills        *repository.TenantStore[domain.Bill]
 	payments     *repository.TenantStore[domain.Payment]
 	documents    *repository.TenantStore[Document]
 	roles        *repository.TenantStore[StoredRole]
@@ -56,6 +60,7 @@ type API struct {
 	users     *auth.UserRepository
 	auth      *auth.AuthService
 	stripe    *payments.Stripe
+	provider  *einvoice.Provider
 	files     FileStore
 	linkKey   []byte
 	publicURL string
@@ -64,10 +69,11 @@ type API struct {
 
 // Options holds what only some services need.
 type Options struct {
-	Stripe    *payments.Stripe // nil if Stripe is not set up
-	Files     FileStore        // stores uploaded documents
-	LinkKey   []byte           // signs download links
-	PublicURL string           // where users open the frontend
+	Stripe    *payments.Stripe   // nil if Stripe is not set up
+	Provider  *einvoice.Provider // nil if no e-invoice provider is set up
+	Files     FileStore          // stores uploaded documents
+	LinkKey   []byte             // signs download links
+	PublicURL string             // where users open the frontend
 }
 
 func init() { decimal.MarshalJSONWithoutQuotes = true } // amounts are numbers in JSON
@@ -93,12 +99,16 @@ func New(db *repository.MongoDB, publisher events.Publisher, log *logger.Logger,
 		operations:   repository.NewTenantStore[domain.WarehouseOperation](db, "warehouse_operations", "operation"),
 		orders:       repository.NewTenantStore[domain.Order](db, "orders", "order"),
 		invoices:     repository.NewTenantStore[domain.Invoice](db, "invoices", "invoice"),
+		companies:    repository.NewTenantStore[domain.Company](db, "companies", "company"),
+		suppliers:    repository.NewTenantStore[domain.Supplier](db, "suppliers", "supplier"),
+		bills:        repository.NewTenantStore[domain.Bill](db, "bills", "bill"),
 		payments:     repository.NewTenantStore[domain.Payment](db, "payments", "payment"),
 		documents:    repository.NewTenantStore[Document](db, "documents", "document"),
 		roles:        repository.NewTenantStore[StoredRole](db, "roles", "role"),
 		dismissed:    repository.NewTenantStore[Dismissal](db, "dismissed_notifications", "notification"),
 		users:        auth.NewUserRepository(db),
 		stripe:       options.Stripe,
+		provider:     options.Provider,
 		files:        options.Files,
 		linkKey:      options.LinkKey,
 		publicURL:    strings.TrimSuffix(options.PublicURL, "/"),
@@ -124,6 +134,11 @@ func (a *API) EnsureIndexes(ctx context.Context) error {
 		a.orders.EnsureIndex(ctx, true, "orderNumber"),
 		a.invoices.EnsureIndex(ctx, true, "invoiceNumber"),
 		a.invoices.EnsureIndex(ctx, false, "clientId"),
+		a.invoices.EnsureIndex(ctx, false, "numberSeries", "sequence"),
+		a.invoices.EnsureIndex(ctx, false, "correctsId"),
+		a.suppliers.EnsureIndex(ctx, true, "key"),
+		a.bills.EnsureIndex(ctx, true, "supplierId", "numberKey"),
+		a.bills.EnsureIndex(ctx, false, "vatPeriod"),
 		a.payments.EnsureIndex(ctx, false, "invoiceId"),
 		a.documents.EnsureIndex(ctx, false, "createdAt"),
 		a.roles.EnsureIndex(ctx, true, "name"),
@@ -268,6 +283,9 @@ func checkText(field, value string, required bool) error {
 }
 
 func checkAmount(field string, value decimal.Decimal) error {
+	if e := value.Exponent(); e > 20 || e < -40 { // 1e999999999 would take all memory
+		return apperr.InvalidArgument("%s is not a valid amount", field)
+	}
 	if value.IsNegative() {
 		return apperr.InvalidArgument("%s cannot be negative", field)
 	}

@@ -17,6 +17,8 @@ const (
 	InvoiceStatusOverdue   InvoiceStatus = "overdue"
 	InvoiceStatusCancelled InvoiceStatus = "cancelled"
 	InvoiceStatusRefunded  InvoiceStatus = "refunded"
+	InvoiceStatusCredited  InvoiceStatus = "credited" // all of it was taken back by credit notes
+	InvoiceStatusIssued    InvoiceStatus = "issued"   // of a credit note
 )
 
 type InvoiceType string
@@ -63,10 +65,33 @@ type Invoice struct {
 	Terms         string            `json:"terms" bson:"terms"`
 	AttachmentURL string            `json:"attachmentUrl" bson:"attachmentUrl"`
 	Metadata      map[string]string `json:"metadata" bson:"metadata"`
-	CreatedBy     uuid.UUID         `json:"createdBy" bson:"createdBy"`
-	CreatedAt     time.Time         `json:"createdAt" bson:"createdAt"`
-	UpdatedAt     time.Time         `json:"updatedAt" bson:"updatedAt"`
-	Version       int64             `json:"-" bson:"version"`
+
+	// NumberSeries and Sequence make up the number. Only issued invoices have them.
+	NumberSeries string `json:"-" bson:"numberSeries,omitempty"`
+	Sequence     int64  `json:"-" bson:"sequence,omitempty"`
+
+	Seller         *InvoiceParty   `json:"seller" bson:"seller"` // set when the invoice is issued
+	Buyer          *InvoiceParty   `json:"buyer" bson:"buyer"`
+	SupplyDate     *time.Time      `json:"supplyDate" bson:"supplyDate"` // if not the issue date
+	BuyerReference string          `json:"buyerReference" bson:"buyerReference"`
+	PurchaseOrder  string          `json:"purchaseOrder" bson:"purchaseOrder"`
+	VATBreakdown   []VATSubtotal   `json:"vatBreakdown" bson:"vatBreakdown"`
+	ExchangeRate   decimal.Decimal `json:"exchangeRate" bson:"exchangeRate"` // TaxCurrency for one unit of Currency
+	TaxCurrency    string          `json:"taxCurrency" bson:"taxCurrency"`
+	TaxTotalLocal  decimal.Decimal `json:"taxTotalLocal" bson:"taxTotalLocal"` // TaxTotal in TaxCurrency
+
+	CreditedTotal  decimal.Decimal `json:"creditedTotal" bson:"creditedTotal"` // taken back by credit notes
+	CorrectsID     *uuid.UUID      `json:"correctsId" bson:"correctsId"`       // the invoice a credit note is for
+	CorrectsNumber string          `json:"correctsNumber" bson:"correctsNumber"`
+	CorrectsDate   *time.Time      `json:"correctsDate" bson:"correctsDate"`
+	CreditReason   string          `json:"creditReason" bson:"creditReason"`
+
+	Delivery *Delivery `json:"delivery" bson:"delivery"` // nil unless it goes through the e-invoice provider
+
+	CreatedBy uuid.UUID `json:"createdBy" bson:"createdBy"`
+	CreatedAt time.Time `json:"createdAt" bson:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt" bson:"updatedAt"`
+	Version   int64     `json:"-" bson:"version"`
 }
 
 type InvoiceLine struct {
@@ -81,6 +106,13 @@ type InvoiceLine struct {
 	ProductID   *uuid.UUID      `json:"productId" bson:"productId"`
 	ServiceDate *time.Time      `json:"serviceDate" bson:"serviceDate"`
 	SortOrder   int             `json:"sortOrder" bson:"sortOrder"`
+	UnitCode    string          `json:"unitCode" bson:"unitCode"` // UN/ECE Rec 20, e.g. C62 for pieces
+	VATCategory VATCategory     `json:"vatCategory" bson:"vatCategory"`
+	VATReason   string          `json:"vatReason" bson:"vatReason"` // why an exempt line has no VAT
+
+	CreditedQuantity decimal.Decimal `json:"creditedQuantity" bson:"creditedQuantity"`
+	CreditedDiscount decimal.Decimal `json:"-" bson:"creditedDiscount"`
+	CreditsLineID    *uuid.UUID      `json:"-" bson:"creditsLineId"` // on a credit note
 }
 
 func NewInvoice(
@@ -121,6 +153,12 @@ func NewInvoice(
 func (i *Invoice) AddLine(line InvoiceLine) {
 	line.Total = line.Quantity.Mul(line.UnitPrice).Sub(line.Discount).Round(2)
 	line.TaxAmount = line.Total.Mul(line.TaxRate).Div(decimal.NewFromInt(100)).Round(2)
+	if line.VATCategory == "" && line.TaxRate.IsPositive() {
+		line.VATCategory = VATStandard
+	}
+	if line.UnitCode == "" {
+		line.UnitCode = "C62"
+	}
 	line.ID = uuid.New()
 	i.Lines = append(i.Lines, line)
 	i.recalculate()
@@ -149,20 +187,23 @@ func (i *Invoice) UpdateLine(lineID uuid.UUID, update func(*InvoiceLine)) {
 
 func (i *Invoice) recalculate() {
 	subtotal := decimal.Zero
-	taxTotal := decimal.Zero
 	discountTotal := decimal.Zero
 
 	for _, line := range i.Lines {
 		subtotal = subtotal.Add(line.Total)
-		taxTotal = taxTotal.Add(line.TaxAmount)
 		discountTotal = discountTotal.Add(line.Discount)
 	}
 
+	i.VATBreakdown = i.vatBreakdown()
+	taxTotal := decimal.Zero
+	for _, group := range i.VATBreakdown {
+		taxTotal = taxTotal.Add(group.Tax)
+	}
 	i.Subtotal = subtotal
 	i.TaxTotal = taxTotal
 	i.DiscountTotal = discountTotal
 	i.Total = subtotal.Add(taxTotal) // line totals are already net of discount
-	i.AmountDue = i.Total.Sub(i.AmountPaid)
+	i.AmountDue = i.Total.Sub(i.CreditedTotal).Sub(i.AmountPaid)
 	i.UpdatedAt = time.Now().UTC()
 }
 
@@ -206,7 +247,7 @@ func (i *Invoice) SetStatus(status InvoiceStatus) {
 
 func (i *Invoice) MarkAsPaid(amount decimal.Decimal) {
 	i.AmountPaid = i.AmountPaid.Add(amount)
-	i.AmountDue = i.Total.Sub(i.AmountPaid)
+	i.AmountDue = i.Total.Sub(i.CreditedTotal).Sub(i.AmountPaid)
 
 	if i.AmountDue.LessThanOrEqual(decimal.Zero) {
 		i.Status = InvoiceStatusPaid

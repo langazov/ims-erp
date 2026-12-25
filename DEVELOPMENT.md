@@ -71,6 +71,43 @@ go run ./scripts/seed-admin -mongodb "mongodb://localhost:27017" -database erp_s
 - **Tenant ID:** 00000000-0000-0000-0000-000000000001
 - **Role:** admin (full system access)
 
+## Invoicing in the EU
+
+Fill in **Settings > Company details** before sending the first invoice. For a seller in the EU:
+
+- A draft gets its final number when it is sent, so a series has no gaps. An invoice that was sent cannot be changed or cancelled, only credited with a credit note.
+- Sending is refused until the details that Article 226 of the VAT Directive requires are there. Items without VAT need a reason, such as reverse charge.
+- `GET /api/v1/invoices/{id}/xml` returns the e-invoice as UBL 2.1 that follows EN 16931. It uses the Peppol BIS Billing 3.0 profile if both parties have a Peppol address and the invoice has a buyer reference or purchase order.
+- Changing the company details needs the `company:write` permission, which only administrators have by default.
+
+To check the e-invoices against the [official rules](https://github.com/ConnectingEurope/eInvoicing-EN16931), set `ERP_TEST_XML` to a folder when running the tests of `internal/api`. They write one file per VAT category there.
+
+### Bills from suppliers
+
+A bill is typed in, uploaded as a UBL 2.1 e-invoice, or received from a provider. It is then approved or rejected, and
+marked as paid. The system does not make bank transfers.
+
+- E-invoices are checked against the main EN 16931 rules on required content and sums, not against every rule. What is
+  wrong, and a bank account that is new for the supplier, must be confirmed on approval. The original file is kept.
+- Approving, paying and changing the bank account of a supplier need `purchase:delete`, which managers have by default.
+- The purchase ledger lists the approved bills of a month. It is not the file that the tax authority expects, and it does
+  not work out VAT that you must charge yourself (reverse charge and purchases from other EU countries).
+
+### E-invoice provider
+
+Each provider, such as a Peppol access point, has its own API. The invoice service speaks this plain form, so a provider
+needs a small adapter in between, or its own version of `internal/einvoice/provider.go`.
+
+**Sending.** When an invoice or credit note is issued, and both sides have a Peppol address, the service sends within
+half a minute `POST $ERP_EINVOICING_URL` with the UBL document as body and these headers: `Authorization: Bearer <API key>`,
+`X-Sender` and `X-Receiver` (`scheme:number`), `X-Document-Number`, and `Idempotency-Key`, which stays the same when a
+message is repeated. Any 2xx status means accepted; the body may be `{"id": "..."}`. 400, 404, 409 and 422 are final,
+with the reason in `{"message": "..."}`. Anything else is tried up to 10 times.
+
+**Receiving.** The provider sends `POST /api/v1/bills/incoming` with the UBL document as body and the header
+`X-Signature: t=<unix time>,v1=<hex HMAC-SHA256 of "<time>.<body>" with the webhook secret>`. The Peppol address of the
+buyer in the document decides which company gets the bill. Repeating a message changes nothing.
+
 ## Available Commands
 
 ```bash
@@ -100,7 +137,7 @@ go run ./scripts/seed-admin -mongodb "mongodb://localhost:27017" -database erp_s
 | Order Service | 8086 | Orders from creation to delivery |
 | Warehouse Service | 8087 | Warehouses, locations, operations |
 | Payment Service | 8088 | Payments, refunds, Stripe webhook |
-| Invoice Service | 8089 | Invoices and their PDFs |
+| Invoice Service | 8089 | Invoices, suppliers, bills and the purchase ledger |
 | Analytics Service | 8090 | Dashboard, reports, activity, search, notifications |
 | Document Service | 8091 | Files and their text |
 
@@ -154,6 +191,8 @@ named by `ERP_CONFIG`. Environment variables override it: `ERP_MONGODB_URI`, `ER
   refuse to start with the development value or with fewer than 32 characters.
 - `ERP_SMTP_HOST` and the other `ERP_SMTP_*` values make password and invitation links go out by mail.
 - `ERP_PAYMENTS_STRIPE_SECRET_KEY` and `ERP_PAYMENTS_STRIPE_WEBHOOK_SECRET` turn on online payments.
+- `ERP_EINVOICING_URL`, `ERP_EINVOICING_API_KEY` and `ERP_EINVOICING_WEBHOOK_SECRET` of the invoice service connect an
+  e-invoice provider, see below.
 - `ERP_MINIO_ENDPOINT` stores documents in S3 or MinIO. Without it they are stored in MongoDB.
 - `ERP_GATEWAY_<NAME>_URL` tells the gateway where a service is.
 

@@ -462,7 +462,7 @@ type Role struct {
 
 // Modules and Actions make up the permissions, e.g. "client:read".
 var (
-	Modules = []string{"client", "product", "inventory", "warehouse", "order", "invoice", "payment", "document", "analytics", "user"}
+	Modules = []string{"client", "product", "inventory", "warehouse", "order", "invoice", "payment", "purchase", "document", "analytics", "user", "company"}
 	Actions = []string{"read", "write", "delete"}
 )
 
@@ -479,7 +479,7 @@ var BuiltInRoles = []Role{
 func businessPermissions(actions ...string) []string {
 	var permissions []string
 	for _, module := range Modules {
-		if module == "user" || module == "analytics" {
+		if module == "user" || module == "analytics" || module == "company" {
 			continue
 		}
 		for _, action := range actions {

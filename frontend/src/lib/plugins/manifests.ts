@@ -12,6 +12,8 @@ const BUILTIN_PLUGINS = [
   'orders',
   'invoices',
   'payments',
+  'bills',
+  'suppliers',
   'documents',
   'settings'
 ];

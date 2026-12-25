@@ -101,6 +101,7 @@ type system struct {
 	users   *auth.UserRepository
 	mail    mailbox
 	tenant  uuid.UUID
+	db      *repository.MongoDB
 }
 
 // caller sends requests as one user.
@@ -134,7 +135,7 @@ func newSystem(t *testing.T, options ...func(*api.Options)) *system {
 	for _, option := range options {
 		option(&settings)
 	}
-	s := &system{t: t, tokens: auth.NewJWTService(cfg, log), users: auth.NewUserRepository(db), mail: mailbox{make(chan string, 10)}, tenant: uuid.New()}
+	s := &system{t: t, tokens: auth.NewJWTService(cfg, log), users: auth.NewUserRepository(db), mail: mailbox{make(chan string, 10)}, tenant: uuid.New(), db: db}
 	s.api = api.New(db, noEvents{}, log, settings)
 	redis := &memory{values: map[string]string{}}
 	s.api.UseAuth(auth.NewAuthService(s.users, auth.NewTokenService(cfg, redis, log), auth.NewSessionService(redis, log, time.Hour), redis, s.api, s.mail, redis, cfg, log))
@@ -142,7 +143,7 @@ func newSystem(t *testing.T, options ...func(*api.Options)) *system {
 
 	router := httpapi.NewRouter(s.tokens, log)
 	for _, register := range []func(*httpapi.Router){s.api.RegisterAuth, s.api.RegisterClientQueries, s.api.RegisterClientCommands, s.api.RegisterProducts,
-		s.api.RegisterInventory, s.api.RegisterWarehouses, s.api.RegisterOrders, s.api.RegisterInvoices, s.api.RegisterPayments, s.api.RegisterDocuments, s.api.RegisterAnalytics} {
+		s.api.RegisterInventory, s.api.RegisterWarehouses, s.api.RegisterOrders, s.api.RegisterInvoices, s.api.RegisterSuppliers, s.api.RegisterBills, s.api.RegisterPayments, s.api.RegisterDocuments, s.api.RegisterAnalytics} {
 		register(router)
 	}
 	s.handler = router
@@ -163,7 +164,18 @@ func (s *system) as(tenant uuid.UUID, role string, permissions ...string) *calle
 	return &caller{s, token, id.String()}
 }
 
-func (s *system) admin() *caller { return s.as(s.tenant, "admin", "*") }
+// admin returns an administrator of a company that can issue invoices.
+func (s *system) admin() *caller {
+	s.t.Helper()
+	c := s.as(s.tenant, "admin", "*")
+	c.do(200, "PUT", "/invoices/company", testCompany())
+	return c
+}
+
+func testCompany() object {
+	return object{"name": "Продавач ООД", "vatNumber": "BG 123456789", "registrationNumber": "123456789", "email": "office@example.com", "iban": "BG80 BNBG 9661 1020 3456 78", "bic": "BNBGBGSD",
+		"address": object{"street": "1 Vitosha Blvd", "city": "Sofia", "postalCode": "1000", "country": "Bulgaria"}}
+}
 
 func (c *caller) send(method, path string, body interface{}) *httptest.ResponseRecorder {
 	c.t.Helper()
@@ -209,7 +221,8 @@ func (c *caller) list(path string) []interface{} {
 
 func (c *caller) client(name string) string {
 	c.t.Helper()
-	return c.do(201, "POST", "/clients", object{"name": name, "email": strings.ToLower(strings.ReplaceAll(name, " ", ".")) + "@example.com"})["id"].(string)
+	return c.do(201, "POST", "/clients", object{"name": name, "email": strings.ToLower(strings.ReplaceAll(name, " ", ".")) + "@example.com",
+		"billingAddress": object{"street": "5 Main St", "city": "Plovdiv", "postalCode": "4000", "country": "BG"}})["id"].(string)
 }
 
 func (c *caller) product(sku string, price float64, stock int) string {
@@ -219,7 +232,7 @@ func (c *caller) product(sku string, price float64, stock int) string {
 
 func (c *caller) sentInvoice(client string, price float64) string {
 	c.t.Helper()
-	id := c.do(201, "POST", "/invoices", object{"clientId": client, "items": []object{{"description": "Work", "quantity": 1, "unitPrice": price}}})["id"].(string)
+	id := c.do(201, "POST", "/invoices", object{"clientId": client, "items": []object{{"description": "Work", "quantity": 1, "unitPrice": price, "vatCategory": "Z"}}})["id"].(string)
 	c.do(200, "PATCH", "/invoices/"+id, object{"status": "sent"})
 	return id
 }
@@ -342,10 +355,10 @@ func TestInvoicesAndPayments(t *testing.T) {
 	invoice := c.do(201, "POST", "/invoices", object{"clientId": client, "items": []object{{"description": "Работа", "quantity": 2, "unitPrice": 50, "discount": 10, "taxRate": 20}}})
 	id := invoice["id"].(string)
 	assert.EqualValues(t, 108, invoice["total"])
-	assert.Regexp(t, `^INV-\d{4}-00001$`, invoice["invoiceNumber"])
+	assert.Equal(t, "DRAFT-00001", invoice["invoiceNumber"])
 	payment := object{"invoiceId": id, "amount": 40, "method": "cash"}
 	assert.Equal(t, 409, c.send("POST", "/payments", payment).Code, "a draft cannot be paid")
-	c.do(200, "PATCH", "/invoices/"+id, object{"status": "sent"})
+	assert.Regexp(t, `^INV-\d{4}-00001$`, c.do(200, "PATCH", "/invoices/"+id, object{"status": "sent"})["invoiceNumber"])
 	assert.Equal(t, 409, c.send("PATCH", "/invoices/"+id, object{"items": []object{{"description": "X", "quantity": 1, "unitPrice": 1}}}).Code)
 	assert.Equal(t, 409, c.send("DELETE", "/invoices/"+id, nil).Code)
 

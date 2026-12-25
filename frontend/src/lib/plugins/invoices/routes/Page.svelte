@@ -55,7 +55,9 @@
     { value: 'sent', label: 'Sent' },
     { value: 'paid', label: 'Paid' },
     { value: 'overdue', label: 'Overdue' },
-    { value: 'cancelled', label: 'Cancelled' }
+    { value: 'cancelled', label: 'Cancelled' },
+    { value: 'credited', label: 'Credited' },
+    { value: 'issued', label: 'Credit Notes' }
   ];
 
   const columns = [
@@ -79,9 +81,9 @@
     }
   }
 
-  function formatCurrency(value: string | number): string {
+  function formatCurrency(value: string | number, currency = 'EUR'): string {
     const num = typeof value === 'string' ? parseFloat(value) : value;
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(isNaN(num) ? 0 : num);
+    return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(isNaN(num) ? 0 : num);
   }
 
   function formatDate(date: string): string {
@@ -277,14 +279,14 @@
             >
               <td class="font-medium invoice-number">{invoice.invoiceNumber}</td>
               <td>{invoice.clientName}</td>
-              <td>{formatDate(invoice.createdAt)}</td>
+              <td>{formatDate(invoice.issueDate)}</td>
               <td class:text-red-600={invoice.status === 'overdue'} class:font-medium={invoice.status === 'overdue'}>
-                {formatDate(invoice.dueDate)}
+                {invoice.type === 'credit_note' ? '—' : formatDate(invoice.dueDate)}
               </td>
-              <td class="font-medium">{formatCurrency(invoice.total)}</td>
+              <td class="font-medium">{formatCurrency(invoice.type === 'credit_note' ? -invoice.total : invoice.total, invoice.currency)}</td>
               <td>
                 <Badge variant={getStatusVariant(invoice.status)}>
-                  {invoice.status}
+                  {invoice.type === 'credit_note' ? 'credit note' : invoice.status}
                 </Badge>
               </td>
               <td>
@@ -296,10 +298,10 @@
                     <Button variant="ghost" size="sm" on:click={(e) => handleEdit(invoice, e)}>
                       Edit
                     </Button>
-                  {/if}
                   <Button variant="ghost" size="sm" on:click={(e) => handleDeleteClick(invoice, e)}>
                     Delete
                   </Button>
+                  {/if}
                 </div>
               </td>
             </tr>

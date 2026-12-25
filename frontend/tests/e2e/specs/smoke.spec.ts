@@ -56,6 +56,14 @@ const PAGES = [
   '/payments/new',
   '/payments/reconcile',
   '/payments/1',
+  '/suppliers',
+  '/suppliers/new',
+  '/suppliers/1',
+  '/bills',
+  '/bills/new',
+  '/bills/vat-ledger',
+  '/bills/1',
+  '/bills/1/edit',
   '/documents',
   '/documents/upload',
   '/documents/search',
@@ -77,6 +85,7 @@ const record = {
   clientName: 'C', invoiceNumber: 'INV-1', invoiceId: '1', paymentNumber: 'PAY-1', subtotal: 10, tax: 0,
   total: 10, amount: 10, amountPaid: 0, amountDue: 10, currency: 'USD', method: 'card', notes: '',
   mimeType: 'application/pdf', size: 1, url: '', thumbnailUrl: null, ocrText: null, entityType: null, entityId: null,
+  number: 'B-1', supplierId: '1', source: 'manual', payable: 10, warnings: ['Check it'], seller: { name: 'S', vatNumber: '', address }, iban: '', vatPeriod: '', vatCredit: '',
   uploadedBy: 'U', movementType: 'receipt', reference: 'REC-1', toWarehouseId: null, createdByName: 'U', operationCount: 0, sortOrder: 0, salePrice: null, trackStock: true, permissions: ['*'], userCount: 1, isSystem: true, unitCost: 5, totalValue: 25, module: 'order', action: 'created', entityName: 'ORD-1', detail: '', userEmail: 'u@example.com', zone: '', aisle: '', rack: '', bin: '', isActive: true, variants: [], slug: 'code-1', parentId: null, terms: '', taxRate: 0, refundedAmount: 0, paidAt: now, ocrConfidence: 0, processingNote: '', issueDate: now, dueDate: now, createdAt: now, updatedAt: now
 };
 
@@ -108,6 +117,8 @@ async function stubApi(page: Page): Promise<void> {
     let json: unknown = { data: [record], total: 1, page: 1, pageSize: 20, totalPages: 1 };
     if (path === 'roles/permissions') json = { modules: ['client', 'user'], actions: ['read', 'write', 'delete'] };
     else if (/^(warehouses\/1\/(locations|operations)|analytics\/(top-clients|payment-methods)|search|notifications|products\/categories|products\/1\/variants|inventory\/low-stock)$/.test(path)) json = [];
+    else if (path === 'invoices/company') json = { ...record, vatNumber: '', registrationNumber: '', iban: '', bic: '', electronicAddress: '', numbering: 'yearly', currency: 'EUR' };
+    else if (path === 'bills/vat-ledger') json = { period: '2026-01', currency: 'EUR', entries: [], total: { fullBase: 0, fullVat: 0, partialBase: 0, partialVat: 0, noCreditBase: 0, noCreditVat: 0, selfAssessedBase: 0 } };
     else if (path === 'roles') json = [record];
     else if (path === 'analytics/revenue') json = { current: [{ date: '2026-01-01', value: 5 }], previous: [], period: 'monthly' };
     else if (path === 'analytics/sales') json = { orders: [{ date: '2026-01-01', created: 1, delivered: 0 }], products: [], categories: [], stock: { available: 1, low: 0, out: 0 } };

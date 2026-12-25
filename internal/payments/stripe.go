@@ -3,26 +3,22 @@ package payments
 
 import (
 	"context"
-	"crypto/hmac"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
 	"net/url"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 
 	apperr "github.com/ims-erp/system/pkg/errors"
+	"github.com/ims-erp/system/pkg/webhook"
 	"github.com/shopspring/decimal"
 )
 
 const (
 	stripeURL        = "https://api.stripe.com"
-	signatureMaxAge  = 5 * time.Minute
 	maxProviderReply = 1 << 20
 )
 
@@ -166,31 +162,8 @@ func (s *Stripe) ParseEvent(payload []byte, header string, at time.Time) (*Event
 	if s.webhookSecret == "" {
 		return nil, apperr.ServiceUnavailable("the Stripe webhook secret is not configured")
 	}
-	invalid := apperr.InvalidArgument("invalid signature")
-	var timestamp string
-	var signatures []string
-	for part := range strings.SplitSeq(header, ",") {
-		key, value, _ := strings.Cut(strings.TrimSpace(part), "=")
-		switch key {
-		case "t":
-			timestamp = value
-		case "v1":
-			signatures = append(signatures, value)
-		}
-	}
-	seconds, err := strconv.ParseInt(timestamp, 10, 64)
-	if err != nil {
-		return nil, invalid
-	}
-	if age := at.Sub(time.Unix(seconds, 0)); age > signatureMaxAge || age < -signatureMaxAge {
-		return nil, invalid
-	}
-	expected := signature(s.webhookSecret, timestamp, payload)
-	if !slices.ContainsFunc(signatures, func(one string) bool {
-		given, err := hex.DecodeString(one)
-		return err == nil && hmac.Equal(given, expected)
-	}) {
-		return nil, invalid
+	if !webhook.Verify(s.webhookSecret, header, payload, at) {
+		return nil, apperr.InvalidArgument("invalid signature")
 	}
 	var event Event
 	if err := json.Unmarshal(payload, &event); err != nil {
@@ -221,15 +194,7 @@ func minorUnits(amount decimal.Decimal, currency string) (string, error) {
 	return minor.String(), nil
 }
 
-func signature(secret, timestamp string, payload []byte) []byte {
-	mac := hmac.New(sha256.New, []byte(secret))
-	mac.Write([]byte(timestamp + "."))
-	mac.Write(payload)
-	return mac.Sum(nil)
-}
-
 // Sign returns the signature header that Stripe would send. It is used in tests.
 func Sign(secret string, payload []byte, at time.Time) string {
-	timestamp := strconv.FormatInt(at.Unix(), 10)
-	return "t=" + timestamp + ",v1=" + hex.EncodeToString(signature(secret, timestamp, payload))
+	return webhook.Sign(secret, payload, at)
 }

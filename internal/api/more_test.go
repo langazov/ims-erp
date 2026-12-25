@@ -157,9 +157,11 @@ func TestStripeProblems(t *testing.T) {
 	path := "/payments/" + c.list("/payments?status=pending")[0].(object)["id"].(string)
 	works = true
 	assert.Equal(t, "processing", c.do(200, "POST", path+"/process", nil)["status"])
-	assert.Equal(t, 409, c.send("PATCH", "/invoices/"+invoice, object{"status": "cancelled"}).Code, "a payment is open")
+	assert.Equal(t, 409, c.send("PATCH", "/invoices/"+invoice, object{"status": "cancelled"}).Code, "it was sent")
+	assert.Equal(t, 409, c.send("POST", "/invoices/"+invoice+"/credit-note", object{"reason": "Mistake"}).Code, "a payment is open")
 	assert.Equal(t, "cancelled", c.do(200, "POST", path+"/cancel", nil)["status"])
-	c.do(200, "PATCH", "/invoices/"+invoice, object{"status": "cancelled"})
+	c.do(201, "POST", "/invoices/"+invoice+"/credit-note", object{"reason": "Mistake"})
+	assert.Equal(t, "credited", c.do(200, "GET", "/invoices/"+invoice, nil)["status"])
 }
 
 func TestImageDocument(t *testing.T) {
@@ -231,7 +233,7 @@ func TestSalesReport(t *testing.T) {
 func TestInvoiceDatesAndTerms(t *testing.T) {
 	c := newSystem(t).admin()
 	client := c.client("Acme")
-	items := []object{{"description": "Work", "quantity": 1, "unitPrice": 10}}
+	items := []object{{"description": "Work", "quantity": 1, "unitPrice": 10, "taxRate": 20}}
 	invoice := c.do(201, "POST", "/invoices", object{"clientId": client, "items": items, "issueDate": "2026-01-10", "dueDate": "2026-02-01", "terms": "Pay soon"})
 	path := "/invoices/" + invoice["id"].(string)
 	assert.Contains(t, invoice["issueDate"], "2026-01-10")

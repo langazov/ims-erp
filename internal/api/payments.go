@@ -324,32 +324,7 @@ func (a *API) finishPayment(ctx context.Context, payment *domain.Payment, at tim
 // repeated safely.
 func (a *API) settleInvoice(ctx context.Context, tenantID string, invoiceID uuid.UUID, allowOverpaid bool) error {
 	_, err := mutate(ctx, a.invoices, tenantID, invoiceID.String(), invoiceVersion, func(i *domain.Invoice) error {
-		list, err := a.payments.Find(ctx, tenantID, bson.M{"invoiceId": invoiceID, "status": bson.M{"$in": bson.A{domain.PaymentStatusCompleted, domain.PaymentStatusRefunded}}})
-		if err != nil {
-			return err
-		}
-		paid, refunded := decimal.Zero, decimal.Zero
-		var last *time.Time
-		for _, payment := range list {
-			paid = paid.Add(payment.Amount).Sub(payment.RefundedAmount)
-			refunded = refunded.Add(payment.RefundedAmount)
-			if payment.ProcessedAt != nil && (last == nil || payment.ProcessedAt.After(*last)) {
-				last = payment.ProcessedAt
-			}
-		}
-		if paid.GreaterThan(i.Total) && !allowOverpaid {
-			return domain.ErrPaymentExceedsAmount
-		}
-		i.AmountPaid, i.AmountDue, i.PaidDate, i.UpdatedAt = paid, i.Total.Sub(paid), nil, now()
-		switch {
-		case !i.AmountDue.IsPositive():
-			i.Status, i.PaidDate = domain.InvoiceStatusPaid, last
-		case refunded.IsPositive() && !paid.IsPositive():
-			i.Status = domain.InvoiceStatusRefunded
-		case i.Status == domain.InvoiceStatusPaid || i.Status == domain.InvoiceStatusRefunded:
-			i.Status = domain.InvoiceStatusSent
-		}
-		return nil
+		return a.balanceInvoice(ctx, tenantID, i, allowOverpaid)
 	})
 	return err
 }

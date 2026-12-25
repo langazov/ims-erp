@@ -27,14 +27,17 @@ type clientView struct {
 }
 
 type clientInput struct {
-	Name              *string           `json:"name"`
-	Email             *string           `json:"email"`
-	Phone             *string           `json:"phone"`
-	Status            *string           `json:"status"`
-	CreditLimit       *decimal.Decimal  `json:"creditLimit"`
-	BillingAddress    *domain.Address   `json:"billingAddress"`
-	ShippingAddresses *[]domain.Address `json:"shippingAddresses"`
-	Tags              *[]string         `json:"tags"`
+	Name               *string           `json:"name"`
+	Email              *string           `json:"email"`
+	Phone              *string           `json:"phone"`
+	Status             *string           `json:"status"`
+	CreditLimit        *decimal.Decimal  `json:"creditLimit"`
+	BillingAddress     *domain.Address   `json:"billingAddress"`
+	ShippingAddresses  *[]domain.Address `json:"shippingAddresses"`
+	Tags               *[]string         `json:"tags"`
+	VATNumber          *string           `json:"vatNumber"`
+	RegistrationNumber *string           `json:"registrationNumber"`
+	ElectronicAddress  *string           `json:"electronicAddress"`
 }
 
 func clientVersion(c *domain.Client) *int64 { return &c.Version }
@@ -143,6 +146,20 @@ func (in *clientInput) apply(client *domain.Client) error {
 	set(&client.BillingAddress, in.BillingAddress)
 	set(&client.ShippingAddresses, in.ShippingAddresses)
 	set(&client.Tags, in.Tags)
+	if in.BillingAddress != nil {
+		// Invoices need the code; an unknown name is kept and reported when one is sent
+		if country, err := domain.NormalizeCountry(client.BillingAddress.Country); err == nil {
+			client.BillingAddress.Country = country
+		}
+	}
+	set(&client.VATNumber, in.VATNumber)
+	set(&client.RegistrationNumber, in.RegistrationNumber)
+	set(&client.ElectronicAddress, in.ElectronicAddress)
+	client.RegistrationNumber = strings.TrimSpace(client.RegistrationNumber)
+	if err := cmp.Or(checkText("registration number", client.RegistrationNumber, false), normalize(
+		normalized{&client.VATNumber, domain.NormalizeVATNumber}, normalized{&client.ElectronicAddress, domain.NormalizeElectronicAddress})); err != nil {
+		return err
+	}
 	client.Name = strings.TrimSpace(client.Name)
 	if err := checkText("name", client.Name, true); err != nil {
 		return err
@@ -326,7 +343,11 @@ func (a *API) clientCreditHistory(r *httpapi.Request) (interface{}, error) {
 	entries := []creditEntry{}
 	for _, invoice := range invoices {
 		if invoice.Status != domain.InvoiceStatusCancelled {
-			entries = append(entries, creditEntry{invoice.ID.String(), *invoice.SentDate, "invoice", "Invoice " + invoice.InvoiceNumber, invoice.Total, decimal.Zero})
+			entry := creditEntry{invoice.ID.String(), *invoice.SentDate, "invoice", "Invoice " + invoice.InvoiceNumber, invoice.Total, decimal.Zero}
+			if invoice.Type == domain.InvoiceTypeCreditNote {
+				entry.Type, entry.Description, entry.Amount = "credit_note", "Credit note "+invoice.InvoiceNumber, invoice.Total.Neg()
+			}
+			entries = append(entries, entry)
 		}
 	}
 	for _, payment := range payments {

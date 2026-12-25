@@ -41,7 +41,7 @@ var Services = []Service{
 	{"orders", "ERP_GATEWAY_ORDERS_URL", "http://localhost:8086", []string{"orders"}},
 	{"warehouses", "ERP_GATEWAY_WAREHOUSES_URL", "http://localhost:8087", []string{"warehouses", "warehouse"}},
 	{"payments", "ERP_GATEWAY_PAYMENTS_URL", "http://localhost:8088", []string{"payments"}},
-	{"invoices", "ERP_GATEWAY_INVOICES_URL", "http://localhost:8089", []string{"invoices"}},
+	{"invoices", "ERP_GATEWAY_INVOICES_URL", "http://localhost:8089", []string{"invoices", "suppliers", "bills"}},
 	{"analytics", "ERP_GATEWAY_ANALYTICS_URL", "http://localhost:8090", []string{"analytics", "activity", "search", "notifications"}},
 	{"documents", "ERP_GATEWAY_DOCUMENTS_URL", "http://localhost:8091", []string{"documents"}},
 }
@@ -138,7 +138,7 @@ func (g *Gateway) proxy(name string, address *url.URL) *httputil.ReverseProxy {
 // again; document content is protected by a signed link.
 func public(method, path string) bool {
 	if method == http.MethodPost {
-		return slices.Contains([]string{"auth/login", "auth/refresh", "auth/forgot-password", "auth/reset-password", "payments/webhooks/stripe"}, path)
+		return slices.Contains([]string{"auth/login", "auth/refresh", "auth/forgot-password", "auth/reset-password", "payments/webhooks/stripe", "bills/incoming"}, path)
 	}
 	parts := strings.Split(path, "/")
 	return method == http.MethodGet && len(parts) == 3 && parts[0] == "documents" && parts[2] == "content"

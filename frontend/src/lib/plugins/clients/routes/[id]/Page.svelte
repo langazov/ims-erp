@@ -214,6 +214,14 @@
               <dd>{client.phone || '-'}</dd>
             </div>
             <div class="info-item">
+              <dt>VAT Number</dt>
+              <dd>{client.vatNumber || '-'}</dd>
+            </div>
+            <div class="info-item">
+              <dt>Registration Number</dt>
+              <dd>{client.registrationNumber || '-'}</dd>
+            </div>
+            <div class="info-item">
               <dt>Status</dt>
               <dd>
                 <Badge variant={getStatusBadgeVariant(client.status)}>
