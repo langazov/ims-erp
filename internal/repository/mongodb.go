@@ -29,6 +29,7 @@ func NewMongoDB(cfg config.MongoDBConfig, log *logger.Logger) (*MongoDB, error) 
 
 	clientOpts := options.Client().
 		ApplyURI(cfg.URI).
+		SetRegistry(NewRegistry()).
 		SetMaxPoolSize(cfg.MaxPoolSize).
 		SetMinPoolSize(cfg.MinPoolSize).
 		SetMaxConnIdleTime(cfg.MaxConnIdleTime).
@@ -37,6 +38,8 @@ func NewMongoDB(cfg config.MongoDBConfig, log *logger.Logger) (*MongoDB, error) 
 	if cfg.Username != "" && cfg.Password != "" {
 		creds := options.Credential{
 			AuthSource: cfg.AuthDatabase,
+			Username:   cfg.Username,
+			Password:   cfg.Password,
 		}
 		clientOpts.SetAuth(creds)
 	}

@@ -26,6 +26,6 @@
   <p class="text-sm text-gray-600 dark:text-gray-300">{message}</p>
   <svelte:fragment slot="footer" let:close>
     <Button variant="secondary" on:click={handleCancel} disabled={loading}>{cancelLabel}</Button>
-    <Button variant={variant} on:click={handleConfirm} {loading}>{confirmLabel}</Button>
+    <Button variant={variant === 'warning' ? 'danger' : variant} on:click={handleConfirm} {loading}>{confirmLabel}</Button>
   </svelte:fragment>
 </Modal>

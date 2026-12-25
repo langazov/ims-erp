@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { goto } from '$lib/router';
   export let title: string;
   export let value: string | number;
   export let change: number | null = null; // percentage change, positive = good
@@ -13,7 +14,7 @@
   $: isNegative = change !== null && change < 0;
 </script>
 
-<div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6 {href ? 'hover:shadow-md transition-shadow cursor-pointer' : ''}" on:click={href ? () => window.location.href = href : undefined}>
+<div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6 {href ? 'hover:shadow-md transition-shadow cursor-pointer' : ''}" on:click={href ? () => goto(href) : undefined}>
   {#if loading}
     <div class="animate-pulse">
       <div class="flex items-center justify-between mb-4">

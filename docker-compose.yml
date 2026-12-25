@@ -1,0 +1,284 @@
+x-go-service: &go-service
+  image: golang:1.26
+  restart: unless-stopped
+  volumes:
+    - ./:/workspace
+    - go-mod-cache:/go/pkg/mod
+    - go-build-cache:/root/.cache/go-build
+  environment:
+    GO111MODULE: "on"
+    CGO_ENABLED: "0"
+    # Users open the application through nginx on port 80
+    ERP_APP_PUBLIC_URL: "http://localhost"
+  depends_on:
+    mongodb:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+    nats:
+      condition: service_started
+
+services:
+  # ─── Infrastructure ────────────────────────────────────────────────────────
+
+  mongodb:
+    image: mongo:7
+    container_name: erp-mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_DATABASE: erp_system
+    volumes:
+      - mongodb_data:/data/db
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/test --quiet
+      interval: 10s
+      timeout: 10s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: erp-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  nats:
+    image: nats:2.10-alpine
+    container_name: erp-nats
+    restart: unless-stopped
+    ports:
+      - "4222:4222"
+      - "8222:8222"
+    command:
+      - "-js"
+      - "-m"
+      - "8222"
+
+  # ─── Backend Services ──────────────────────────────────────────────────────
+
+  auth-service:
+    <<: *go-service
+    container_name: erp-auth-service
+    working_dir: /workspace/cmd/auth-service
+    command: go run main.go
+    volumes:
+      - ./:/workspace
+      - ./deployments/docker/dev-config/auth-service.yaml:/workspace/cmd/auth-service/auth-service.yaml:ro
+      - go-mod-cache:/go/pkg/mod
+      - go-build-cache:/root/.cache/go-build
+
+  client-query-service:
+    <<: *go-service
+    container_name: erp-client-query-service
+    working_dir: /workspace/cmd/client-query-service
+    command: go run main.go
+    volumes:
+      - ./:/workspace
+      - ./deployments/docker/dev-config/client-query-service.yaml:/workspace/cmd/client-query-service/client-query-service.yaml:ro
+      - go-mod-cache:/go/pkg/mod
+      - go-build-cache:/root/.cache/go-build
+
+  client-command-service:
+    <<: *go-service
+    container_name: erp-client-command-service
+    working_dir: /workspace/cmd/client-command-service
+    command: go run main.go
+    volumes:
+      - ./:/workspace
+      - ./deployments/docker/dev-config/client-command-service.yaml:/workspace/cmd/client-command-service/client-command-service.yaml:ro
+      - go-mod-cache:/go/pkg/mod
+      - go-build-cache:/root/.cache/go-build
+
+  inventory-service:
+    <<: *go-service
+    container_name: erp-inventory-service
+    working_dir: /workspace/cmd/inventory-service
+    command: go run main.go
+    volumes:
+      - ./:/workspace
+      - ./deployments/docker/dev-config/inventory-service.yaml:/workspace/cmd/inventory-service/inventory-service.yaml:ro
+      - go-mod-cache:/go/pkg/mod
+      - go-build-cache:/root/.cache/go-build
+
+  product-service:
+    <<: *go-service
+    container_name: erp-product-service
+    working_dir: /workspace/cmd/product-service
+    command: go run main.go
+    volumes:
+      - ./:/workspace
+      - ./deployments/docker/dev-config/product-service.yaml:/workspace/cmd/product-service/product-service.yaml:ro
+      - go-mod-cache:/go/pkg/mod
+      - go-build-cache:/root/.cache/go-build
+
+  order-service:
+    <<: *go-service
+    container_name: erp-order-service
+    working_dir: /workspace/cmd/order-service
+    command: go run main.go
+    volumes:
+      - ./:/workspace
+      - ./deployments/docker/dev-config/order-service.yaml:/workspace/cmd/order-service/order-service.yaml:ro
+      - go-mod-cache:/go/pkg/mod
+      - go-build-cache:/root/.cache/go-build
+
+  payment-service:
+    <<: *go-service
+    container_name: erp-payment-service
+    working_dir: /workspace/cmd/payment-service
+    command: go run main.go
+    volumes:
+      - ./:/workspace
+      - ./deployments/docker/dev-config/payment-service.yaml:/workspace/cmd/payment-service/payment-service.yaml:ro
+      - go-mod-cache:/go/pkg/mod
+      - go-build-cache:/root/.cache/go-build
+
+  invoice-service:
+    <<: *go-service
+    container_name: erp-invoice-service
+    working_dir: /workspace/cmd/invoice-service
+    command: go run main.go
+    volumes:
+      - ./:/workspace
+      - ./deployments/docker/dev-config/invoice-service.yaml:/workspace/cmd/invoice-service/invoice-service.yaml:ro
+      - go-mod-cache:/go/pkg/mod
+      - go-build-cache:/root/.cache/go-build
+
+  warehouse-service:
+    <<: *go-service
+    container_name: erp-warehouse-service
+    working_dir: /workspace/cmd/warehouse-service
+    command: go run main.go
+    volumes:
+      - ./:/workspace
+      - ./deployments/docker/dev-config/warehouse-service.yaml:/workspace/cmd/warehouse-service/warehouse-service.yaml:ro
+      - go-mod-cache:/go/pkg/mod
+      - go-build-cache:/root/.cache/go-build
+
+  analytics-service:
+    <<: *go-service
+    container_name: erp-analytics-service
+    working_dir: /workspace/cmd/analytics-service
+    command: go run main.go
+    volumes:
+      - ./:/workspace
+      - ./deployments/docker/dev-config/analytics-service.yaml:/workspace/cmd/analytics-service/analytics-service.yaml:ro
+      - go-mod-cache:/go/pkg/mod
+      - go-build-cache:/root/.cache/go-build
+
+  document-service:
+    <<: *go-service
+    container_name: erp-document-service
+    working_dir: /workspace/cmd/document-service
+    command: go run main.go
+    volumes:
+      - ./:/workspace
+      - ./deployments/docker/dev-config/document-service.yaml:/workspace/cmd/document-service/document-service.yaml:ro
+      - go-mod-cache:/go/pkg/mod
+      - go-build-cache:/root/.cache/go-build
+
+  api-gateway:
+    <<: *go-service
+    container_name: erp-api-gateway
+    working_dir: /workspace/cmd/api-gateway
+    command: go run main.go
+    environment:
+      GO111MODULE: "on"
+      CGO_ENABLED: "0"
+      ERP_APP_PUBLIC_URL: "http://localhost"
+      ERP_GATEWAY_AUTH_URL: "http://auth-service:8081"
+      ERP_GATEWAY_USERS_URL: "http://auth-service:8081"
+      ERP_GATEWAY_CLIENTS_URL: "http://client-query-service:8082"
+      ERP_GATEWAY_CLIENT_COMMANDS_URL: "http://client-command-service:8083"
+      ERP_GATEWAY_INVENTORY_URL: "http://inventory-service:8084"
+      ERP_GATEWAY_PRODUCTS_URL: "http://product-service:8085"
+      ERP_GATEWAY_ORDERS_URL: "http://order-service:8086"
+      ERP_GATEWAY_WAREHOUSES_URL: "http://warehouse-service:8087"
+      ERP_GATEWAY_PAYMENTS_URL: "http://payment-service:8088"
+      ERP_GATEWAY_INVOICES_URL: "http://invoice-service:8089"
+      ERP_GATEWAY_ANALYTICS_URL: "http://analytics-service:8090"
+      ERP_GATEWAY_DOCUMENTS_URL: "http://document-service:8091"
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      nats:
+        condition: service_started
+      auth-service:
+        condition: service_started
+      client-query-service:
+        condition: service_started
+      inventory-service:
+        condition: service_started
+      product-service:
+        condition: service_started
+      order-service:
+        condition: service_started
+      payment-service:
+        condition: service_started
+      invoice-service:
+        condition: service_started
+      analytics-service:
+        condition: service_started
+      client-command-service:
+        condition: service_started
+      warehouse-service:
+        condition: service_started
+      document-service:
+        condition: service_started
+    volumes:
+      - ./:/workspace
+      - ./deployments/docker/dev-config/api-gateway.yaml:/workspace/cmd/api-gateway/api-gateway.yaml:ro
+      - go-mod-cache:/go/pkg/mod
+      - go-build-cache:/root/.cache/go-build
+
+  # ─── Frontend ──────────────────────────────────────────────────────────────
+
+  frontend:
+    image: node:22-alpine
+    container_name: erp-frontend
+    restart: unless-stopped
+    working_dir: /workspace/frontend
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0 --port 5173"
+    environment:
+      # Requests from the browser go through nginx on port 80
+      VITE_API_URL: "http://localhost/api/v1"
+      VITE_AUTH_ENABLED: "true"
+      CHOKIDAR_USEPOLLING: "true"
+    depends_on:
+      api-gateway:
+        condition: service_started
+    volumes:
+      - ./:/workspace
+      - frontend-node-modules:/workspace/frontend/node_modules
+
+  # ─── Reverse Proxy ─────────────────────────────────────────────────────────
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: erp-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./deployments/docker/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - api-gateway
+      - frontend
+
+volumes:
+  mongodb_data:
+  redis_data:
+  go-mod-cache:
+  go-build-cache:
+  frontend-node-modules:

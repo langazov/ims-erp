@@ -51,7 +51,7 @@
         {#each data as item, index}
           <div class={cn(
             'flex',
-            horizontal ? 'flex-row items-center gap-2' : 'flex-col items-center flex-1'
+            horizontal ? 'flex-row items-center gap-2' : 'flex-col items-center flex-1 h-full min-w-0'
           )}>
             {#if horizontal}
               <!-- Horizontal Bar -->
@@ -76,9 +76,9 @@
                   {item.value.toLocaleString()}
                 </span>
               {/if}
-              <div class="flex-1 w-full bg-gray-200 dark:bg-gray-700 rounded-t-lg relative overflow-hidden">
+              <div class="flex-1 w-full border-b border-gray-200 dark:border-gray-700 relative overflow-hidden">
                 <div
-                  class={cn('absolute bottom-0 w-full rounded-t-lg transition-all duration-500 ease-out', getColor(index, item.color))}
+                  class={cn('absolute bottom-0 w-full rounded-t-lg transition-all duration-500 ease-out', getColor(0, item.color))}
                   style="height: {(item.value / maxValue) * 100}%"
                 ></div>
               </div>

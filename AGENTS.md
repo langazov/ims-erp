@@ -76,7 +76,7 @@ goimports -l ./...
 ## Code Style Guidelines
 
 ### Go Version
-- **Required:** Go 1.25.6
+- **Required:** Go 1.26.0
 - Run `go version` to verify installation
 
 ### Imports
@@ -249,10 +249,14 @@ logger.Info("client created",
 ```
 cmd/           - Service entry points (one per microservice)
 internal/      - Private application code
+  api/         - Endpoints and business rules of all services
+  httpapi/     - Router; every route names the permission it needs
+  service/     - Starts and stops a service
+  gateway/     - API gateway
+  payments/    - Stripe
   domain/      - Domain models and business logic
-  commands/    - CQRS command handlers
-  queries/     - CQRS query handlers
-  events/      - Event handlers
+  commands/, queries/, rbac/ - Older handlers that no service uses
+  events/      - Event envelope and handlers
   repository/  - Data access layer
   messaging/   - NATS pub/sub
   config/      - Configuration
@@ -307,14 +311,15 @@ go list -m -u all
 
 **🔴 FORBIDDEN: Decreasing Framework Versions**
 
-Never downgrade frontend framework versions (Svelte, SvelteKit, Vue, React, etc.) to accommodate library incompatibilities. When version conflicts occur:
+Never downgrade frontend framework versions (Svelte, Vue, React, etc.) to accommodate library incompatibilities. When version conflicts occur:
 
 1. **Update the library** to a version compatible with the current framework
 2. **Find an alternative library** that supports the current framework
 3. **Report the issue** for team resolution
 
-**Svelte/SvelteKit Version:**
-- **Required:** Svelte 5.x with SvelteKit 2.x
+**Svelte Version:**
+- **Required:** Svelte 5.x as a plain single-page app built with Vite
+- Do not use SvelteKit (`@sveltejs/kit`, `$app/*`, `+page.svelte` files)
 - Never downgrade to Svelte 4.x or earlier
 - Libraries must be updated to support Svelte 5
 
@@ -328,7 +333,7 @@ Never downgrade frontend framework versions (Svelte, SvelteKit, Vue, React, etc.
 ```bash
 # ❌ NEVER DO THIS
 npm install svelte@^4.0.0  # Downgrades from Svelte 5
-npm install @sveltejs/kit@^1.0.0  # Downgrades from SvelteKit 2
+npm install @sveltejs/kit  # This project is a plain Svelte SPA
 
 # ✅ CORRECT APPROACH
 npm install library@latest-for-svelte5  # Find compatible version
@@ -338,7 +343,7 @@ npm install alternative-library  # Use different library
 **Version Update Workflow:**
 ```bash
 # 1. Check current versions
-npm list svelte @sveltejs/kit
+npm list svelte vite
 
 # 2. If library is incompatible, update it
 npm install library-name@latest
@@ -361,7 +366,7 @@ When encountering version incompatibilities, **always prefer updating libraries 
 - Long-term maintainability
 
 **Go Version Commitment:**
-- **Required:** Go 1.25.6 (minimum)
+- **Required:** Go 1.26.0 (minimum)
 - Newer Go versions are backward compatible
 - Update dependencies to support newer Go versions
 - Never reduce Go version to accommodate old libraries
@@ -392,7 +397,7 @@ go test ./... -short
 - Missing features needed for implementation
 
 **When to Consider Version Constraints:**
-- Only if library has no newer version compatible with Go 1.25.6
+- Only if library has no newer version compatible with Go 1.26.0
 - Document why constraint was necessary
 - Add TODO to revisit when possible
 
@@ -1354,7 +1359,7 @@ When modifying existing code, verify:
 
 When working on the frontend, always reference:
 
-1. **`frontend/ARCHITECTURE.md`** - SvelteKit plugin system architecture
+1. **`frontend/ARCHITECTURE.md`** - Plugin system and SPA architecture
 2. **`frontend/UI-DESIGN-GUIDE.md`** - Professional UI design standards
 3. **`frontend/PLAN.md`** - Frontend implementation roadmap
 
@@ -1362,7 +1367,8 @@ When working on the frontend, always reference:
 
 | Technology | Purpose |
 |------------|---------|
-| SvelteKit | Application framework |
+| Svelte 5 | UI framework (plain SPA, no SvelteKit) |
+| Vite | Dev server and bundler |
 | Tailwind CSS | Utility-first styling |
 | Lucide Svelte | Icon library |
 | Zod | Form validation |
@@ -1394,7 +1400,7 @@ npm run preview
 npm run lint
 
 # Type check
-npm run typecheck
+npm run check
 ```
 
 ### Frontend Project Structure
@@ -1436,11 +1442,12 @@ frontend/
 │   │       ├── payments/
 │   │       └── orders/
 │   │
-│   └── routes/
-│       ├── +layout.svelte           # Root layout
-│       ├── +layout.server.ts        # Server-side plugin loading
-│       ├── +page.svelte             # Main app shell
-│       └── [[...catchall]]/         # Dynamic plugin routes
+│   ├── pages/                       # Login, forgot password, error page
+│   ├── App.svelte                   # App shell: auth guard, layout, current page
+│   ├── main.ts                      # Entry point
+│   └── app.css
+├── index.html
+└── vite.config.ts
 ```
 
 ### Frontend Code Style
@@ -1486,6 +1493,14 @@ frontend/
   <slot />
 </button>
 ```
+
+#### Pages and Routing
+
+- A page is a `Page.svelte` file under a plugin's `routes` folder. The path sets the URL:
+  `plugins/clients/routes/[id]/edit/Page.svelte` serves `/clients/:id/edit`.
+- Navigate with `goto` from `$lib/router`, or a plain `<a href>`. Never set `window.location`.
+- Read the URL and params from the `page` store: `$page.params.id`, `$page.url`.
+- Add new pages to the list in `tests/e2e/specs/smoke.spec.ts`, then run `npm run test:smoke`.
 
 #### API Client Pattern
 
@@ -1906,7 +1921,7 @@ cd frontend && npm run lint
 npm run format
 
 # Type check
-npm run typecheck
+npm run check
 ```
 
 ### UI Design Checklist

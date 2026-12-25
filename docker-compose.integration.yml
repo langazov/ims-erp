@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   mongodb:
     image: mongo:7
@@ -40,7 +38,7 @@ services:
       - "-m"
       - "8222"
     healthcheck:
-      test: ["CMD", "nats-server", "-c", "/etc/nats/nats-server.conf"]
+      test: ["CMD", "wget", "-qO-", "http://localhost:8222/healthz"]
       interval: 10s
       timeout: 5s
       retries: 5

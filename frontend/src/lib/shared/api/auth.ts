@@ -36,14 +36,6 @@ export interface LoginRequest {
   password: string;
 }
 
-export interface RegisterRequest {
-  email: string;
-  password: string;
-  firstName: string;
-  lastName: string;
-  phone?: string;
-}
-
 export interface AuthState {
   user: User | null;
   tokens: TokenPair | null;
@@ -61,13 +53,8 @@ export async function login(tenantId: string, data: LoginRequest): Promise<Login
   return response;
 }
 
-export async function register(tenantId: string, data: RegisterRequest): Promise<User> {
-  const response = await api.post<User>(`${BASE_PATH}/register?tenantId=${tenantId}`, data);
-  return response;
-}
-
-export async function logout(userId: string, sessionId: string): Promise<void> {
-  await api.post(`${BASE_PATH}/logout?userId=${userId}&sessionId=${sessionId}`);
+export async function logout(sessionId: string): Promise<void> {
+  await api.post(`${BASE_PATH}/logout?sessionId=${encodeURIComponent(sessionId)}`);
 }
 
 export async function refreshToken(refreshToken: string): Promise<TokenPair> {
@@ -75,19 +62,25 @@ export async function refreshToken(refreshToken: string): Promise<TokenPair> {
   return response;
 }
 
-export async function getCurrentUser(userId: string): Promise<User> {
-  const response = await api.get<User>(`${BASE_PATH}/me?userId=${userId}`);
+export async function getCurrentUser(): Promise<User> {
+  const response = await api.get<User>(`${BASE_PATH}/me`);
   return response;
 }
 
 export async function changePassword(
-  userId: string,
   currentPassword: string,
   newPassword: string
 ): Promise<void> {
   await api.post(`${BASE_PATH}/change-password`, {
-    userId,
     currentPassword,
     newPassword,
   });
+}
+
+export async function requestPasswordReset(tenantId: string, email: string): Promise<void> {
+  await api.post(`${BASE_PATH}/forgot-password?tenantId=${encodeURIComponent(tenantId)}`, { email });
+}
+
+export async function resetPassword(token: string, password: string): Promise<void> {
+  await api.post(`${BASE_PATH}/reset-password`, { token, password });
 }

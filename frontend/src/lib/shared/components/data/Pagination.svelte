@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { createEventDispatcher } from 'svelte';
   import { cn } from '$lib/shared/utils/helpers';
   import Button from '../forms/Button.svelte';
 
@@ -11,10 +12,15 @@
   export let showItemCount = true;
   export let siblingCount: number = 1;
 
-  $: startItem = (currentPage - 1) * pageSize + 1;
+  /** The page to load. Bind `pageSize` too, a new size starts at page 1. */
+  const dispatch = createEventDispatcher<{ pageChange: number }>();
+
+  $: startItem = Math.min((currentPage - 1) * pageSize + 1, totalItems);
+  $: sizes = [...new Set([...pageSizeOptions, pageSize])].sort((a, b) => a - b);
+  $: pages = pageNumbers(currentPage, totalPages);
   $: endItem = Math.min(currentPage * pageSize, totalItems);
 
-  function generatePageNumbers(): (number | string)[] {
+  function pageNumbers(currentPage: number, totalPages: number): (number | string)[] {
     const pages: (number | string)[] = [];
     
     if (totalPages <= 7) {
@@ -37,6 +43,7 @@
   function handlePageChange(page: number) {
     if (page >= 1 && page <= totalPages && page !== currentPage) {
       currentPage = page;
+      dispatch('pageChange', page);
     }
   }
 
@@ -44,6 +51,7 @@
     const target = event.target as HTMLSelectElement;
     pageSize = parseInt(target.value);
     currentPage = 1;
+    dispatch('pageChange', 1);
   }
 </script>
 
@@ -57,6 +65,7 @@
 
   <div class="flex items-center gap-2">
     <Button
+      aria-label="Previous page"
       variant="secondary"
       size="sm"
       disabled={currentPage <= 1}
@@ -67,7 +76,7 @@
       </svg>
     </Button>
 
-    {#each generatePageNumbers() as page}
+    {#each pages as page}
       {#if page === '...'}
         <span class="px-3 py-2 text-sm text-gray-500">... </span>
       {:else}
@@ -82,6 +91,7 @@
     {/each}
 
     <Button
+      aria-label="Next page"
       variant="secondary"
       size="sm"
       disabled={currentPage >= totalPages}
@@ -101,7 +111,7 @@
         value={pageSize}
         on:change={handlePageSizeChange}
       >
-        {#each pageSizeOptions as size}
+        {#each sizes as size}
           <option value={size}>{size}</option>
         {/each}
       </select>

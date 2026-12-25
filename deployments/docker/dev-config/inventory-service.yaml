@@ -22,6 +22,11 @@ nats:
     enabled: true
     stream_prefix: ""
 
+auth:
+  # The same for all services. Set ERP_AUTH_JWT_SECRET to a random value in production.
+  jwt_secret: "dev-secret-key-change-in-production"
+  jwt_issuer: "erp-system"
+
 tracing:
   enabled: false
   exporter_type: "stdout"

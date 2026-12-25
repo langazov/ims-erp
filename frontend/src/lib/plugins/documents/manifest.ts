@@ -2,7 +2,7 @@ import type { PluginManifest } from '$lib/core/types';
 
 export const manifest: PluginManifest = {
   id: 'documents',
-  name: 'documents',
+  name: 'Documents',
   version: '1.0.0',
   description: 'documents module',
   author: 'IMS Team',

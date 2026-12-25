@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { page } from '$app/stores';
+  import { page } from '$lib/router';
   import { derived } from 'svelte/store';
 
   interface BreadcrumbItem {
@@ -20,6 +20,9 @@
     'orders': 'Orders',
     'invoices': 'Invoices',
     'payments': 'Payments',
+    'bills': 'Bills',
+    'suppliers': 'Suppliers',
+    'vat-ledger': 'Purchase Ledger',
     'documents': 'Documents',
     'settings': 'Settings',
     'profile': 'Profile',

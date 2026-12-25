@@ -19,6 +19,33 @@ type Config struct {
 	Security      SecurityConfig      `mapstructure:"security"`
 	Tracing       TracingConfig       `mapstructure:"tracing"`
 	Logging       LoggingConfig       `mapstructure:"logging"`
+	SMTP          SMTPConfig          `mapstructure:"smtp"`
+	Payments      PaymentsConfig      `mapstructure:"payments"`
+	EInvoicing    EInvoicingConfig    `mapstructure:"einvoicing"`
+}
+
+// SMTPConfig is the mail server for password links. Without a host no mail is sent.
+type SMTPConfig struct {
+	Host     string `mapstructure:"host"`
+	Port     int    `mapstructure:"port"`
+	Username string `mapstructure:"username"`
+	Password string `mapstructure:"password"`
+	From     string `mapstructure:"from"`
+}
+
+// PaymentsConfig holds the payment provider credentials. A provider without
+// credentials is unavailable.
+type PaymentsConfig struct {
+	StripeSecretKey     string `mapstructure:"stripe_secret_key"`
+	StripeWebhookSecret string `mapstructure:"stripe_webhook_secret"`
+}
+
+// EInvoicingConfig is the service that exchanges e-invoices, such as a Peppol access
+// point. Without a URL, e-invoices are downloaded and uploaded by hand.
+type EInvoicingConfig struct {
+	URL           string `mapstructure:"url"`
+	APIKey        string `mapstructure:"api_key"`
+	WebhookSecret string `mapstructure:"webhook_secret"` // signs incoming e-invoices
 }
 
 type AppConfig struct {
@@ -26,6 +53,7 @@ type AppConfig struct {
 	Host            string        `mapstructure:"host"`
 	Port            int           `mapstructure:"port"`
 	Environment     string        `mapstructure:"environment"`
+	PublicURL       string        `mapstructure:"public_url"` // where users open the frontend
 	Version         string        `mapstructure:"version"`
 	ShutdownTimeout time.Duration `mapstructure:"shutdown_timeout"`
 	ReadTimeout     time.Duration `mapstructure:"read_timeout"`
@@ -164,6 +192,22 @@ type LoggingConfig struct {
 	Caller     bool   `mapstructure:"caller"`
 }
 
+// envKeys can be set by environment variables, e.g. ERP_AUTH_JWT_SECRET, even when
+// the config file does not mention them.
+var envKeys = []string{
+	"app.name", "app.port", "app.environment",
+	"mongodb.uri", "mongodb.database", "mongodb.username", "mongodb.password", "mongodb.auth_database",
+	"redis.addresses", "redis.password",
+	"nats.urls", "nats.username", "nats.password", "nats.token",
+	"minio.endpoint", "minio.access_key", "minio.secret_key", "minio.use_ssl",
+	"auth.jwt_secret", "auth.jwt_issuer",
+	"security.cors_domain",
+	"app.public_url",
+	"smtp.host", "smtp.port", "smtp.username", "smtp.password", "smtp.from",
+	"payments.stripe_secret_key", "payments.stripe_webhook_secret",
+	"einvoicing.url", "einvoicing.api_key", "einvoicing.webhook_secret",
+}
+
 func Load(configPath string, configName string) (*Config, error) {
 	v := viper.New()
 
@@ -178,9 +222,15 @@ func Load(configPath string, configName string) (*Config, error) {
 		v.AddConfigPath("$HOME/.erp-system")
 	}
 
+	v.SetDefault("app.name", configName)
 	v.SetEnvPrefix("ERP")
 	v.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
 	v.AutomaticEnv()
+	for _, key := range envKeys {
+		if err := v.BindEnv(key); err != nil {
+			return nil, fmt.Errorf("failed to bind %s: %w", key, err)
+		}
+	}
 
 	if err := v.ReadInConfig(); err != nil {
 		if _, ok := err.(viper.ConfigFileNotFoundError); !ok {
@@ -194,7 +244,9 @@ func Load(configPath string, configName string) (*Config, error) {
 	}
 
 	cfg.applyDefaults()
-	cfg.validate()
+	if err := cfg.validate(); err != nil {
+		return nil, fmt.Errorf("invalid config: %w", err)
+	}
 
 	return &cfg, nil
 }
@@ -202,6 +254,15 @@ func Load(configPath string, configName string) (*Config, error) {
 func (c *Config) applyDefaults() {
 	if c.App.Port == 0 {
 		c.App.Port = 8080
+	}
+	if c.App.PublicURL == "" {
+		c.App.PublicURL = "http://localhost:5173"
+	}
+	if len(c.Security.CORSDomain) == 0 {
+		c.Security.CORSDomain = []string{c.App.PublicURL}
+	}
+	if c.SMTP.Port == 0 {
+		c.SMTP.Port = 587
 	}
 	if c.App.ShutdownTimeout == 0 {
 		c.App.ShutdownTimeout = 30 * time.Second
@@ -250,6 +311,12 @@ func (c *Config) applyDefaults() {
 	}
 	if c.Auth.MaxLoginAttempts == 0 {
 		c.Auth.MaxLoginAttempts = 5
+	}
+	if c.Auth.SessionTTL == 0 {
+		c.Auth.SessionTTL = 24 * time.Hour
+	}
+	if c.Auth.JWT_ISSUER == "" {
+		c.Auth.JWT_ISSUER = "erp-system"
 	}
 	if c.Auth.LockoutDuration == 0 {
 		c.Auth.LockoutDuration = 15 * time.Minute

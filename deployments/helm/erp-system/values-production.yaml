@@ -1,16 +1,15 @@
 # Production values for ERP System
 
 global:
-  imageRegistry: ghcr.io
   imagePullSecrets:
     - name: registry-secret
 
 # Application Configuration
 config:
-  appName: "erp-system"
   environment: "production"
   logLevel: "info"
   logFormat: "json"
+  publicURL: "https://erp.example.com"
 
 # Client Command Service
 clientCommandService:
@@ -36,17 +35,6 @@ clientCommandService:
     maxReplicas: 50
     targetCPUUtilizationPercentage: 70
     targetMemoryUtilizationPercentage: 80
-  config:
-    mongodb:
-      host: "mongodb-erp-system"
-      port: 27017
-      database: "erp_system"
-    redis:
-      host: "redis-erp-system"
-      port: 6379
-    nats:
-      host: "nats-erp-system"
-      port: 4222
 
 # Auth Service
 authService:
@@ -78,7 +66,7 @@ ingress:
   className: nginx
   annotations:
     nginx.ingress.kubernetes.io/ssl-redirect: "true"
-    nginx.ingress.kubernetes.io/proxy-body-size: "10m"
+    nginx.ingress.kubernetes.io/proxy-body-size: "30m"
     nginx.ingress.kubernetes.io/proxy-read-timeout: "60"
     nginx.ingress.kubernetes.io/proxy-send-timeout: "60"
     nginx.ingress.kubernetes.io/configuration-snippet: |
@@ -88,9 +76,6 @@ ingress:
       more_set_headers "Strict-Transport-Security: max-age=31536000; includeSubDomains";
   hosts:
     - host: erp.example.com
-      paths:
-        - path: /api
-          pathType: Prefix
   tls:
     - secretName: erp-tls
       hosts:
@@ -189,14 +174,10 @@ security:
       drop:
         - ALL
 
-# Network Policies
-networkPolicies:
-  enabled: true
-
 # Pod Disruption Budgets
 podDisruptionBudgets:
   enabled: true
-  minAvailable: 2
+  maxUnavailable: 1
 
 # High Availability
 affinity:

@@ -52,10 +52,13 @@ type Product struct {
 	Pricing ProductPricing  `json:"pricing" bson:"pricing"`
 	Cost    decimal.Decimal `json:"cost" bson:"cost"`
 
+	PriceTiers []PriceTier `json:"priceTiers" bson:"priceTiers"`
+
 	Inventory ProductInventory `json:"inventory" bson:"inventory"`
 
 	Weight     decimal.Decimal `json:"weight" bson:"weight"`
 	WeightUnit string          `json:"weightUnit" bson:"weightUnit"`
+	Unit       string          `json:"unit" bson:"unit"` // unit of sale, e.g. "pcs"
 	Dimensions Dimensions      `json:"dimensions" bson:"dimensions"`
 
 	Images    []ProductImage    `json:"images" bson:"images"`
@@ -79,6 +82,14 @@ type Product struct {
 	CreatedAt time.Time `json:"createdAt" bson:"createdAt"`
 	UpdatedAt time.Time `json:"updatedAt" bson:"updatedAt"`
 	Version   int64     `json:"-" bson:"version"`
+}
+
+// PriceTier is a lower unit price for buying at least a minimum quantity.
+type PriceTier struct {
+	ID          uuid.UUID       `json:"id" bson:"id"`
+	Name        string          `json:"name" bson:"name"`
+	MinQuantity int             `json:"minQuantity" bson:"minQuantity"`
+	Price       decimal.Decimal `json:"price" bson:"price"`
 }
 
 type ProductPricing struct {

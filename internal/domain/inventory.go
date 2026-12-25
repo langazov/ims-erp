@@ -49,12 +49,15 @@ const (
 	WarehouseTypeDistribution WarehouseType = "distribution"
 	WarehouseTypeFulfillment  WarehouseType = "fulfillment"
 	WarehouseTypeCrossDock    WarehouseType = "cross_dock"
+	WarehouseTypeRetail       WarehouseType = "retail"
+	WarehouseTypeVirtual      WarehouseType = "virtual"
 )
 
 func (t WarehouseType) IsValid() bool {
 	switch t {
 	case WarehouseTypeMain, WarehouseTypeSatellite, WarehouseTypeReturns,
-		WarehouseTypeDistribution, WarehouseTypeFulfillment, WarehouseTypeCrossDock:
+		WarehouseTypeDistribution, WarehouseTypeFulfillment, WarehouseTypeCrossDock,
+		WarehouseTypeRetail, WarehouseTypeVirtual:
 		return true
 	}
 	return false
@@ -104,12 +107,16 @@ const (
 	OperationTypeTransfer   OperationType = "transfer"
 	OperationTypeAdjustment OperationType = "adjustment"
 	OperationTypeCycleCount OperationType = "cycle_count"
+	OperationTypeIssue      OperationType = "issue"
+	OperationTypeReturn     OperationType = "return"
+	OperationTypeCount      OperationType = "count"
 )
 
 func (t OperationType) IsValid() bool {
 	switch t {
 	case OperationTypeReceipt, OperationTypePick, OperationTypePack, OperationTypeShip,
-		OperationTypeTransfer, OperationTypeAdjustment, OperationTypeCycleCount:
+		OperationTypeTransfer, OperationTypeAdjustment, OperationTypeCycleCount,
+		OperationTypeIssue, OperationTypeReturn, OperationTypeCount:
 		return true
 	}
 	return false
@@ -204,10 +211,13 @@ type StockReservation struct {
 	ProductID     uuid.UUID  `json:"productId" bson:"productId"`
 	VariantID     *uuid.UUID `json:"variantId" bson:"variantId"`
 	WarehouseID   uuid.UUID  `json:"warehouseId" bson:"warehouseId"`
+	ItemID        uuid.UUID  `json:"itemId" bson:"itemId"` // stock record, if kept per warehouse
 	ReferenceType string     `json:"referenceType" bson:"referenceType"`
 	ReferenceID   uuid.UUID  `json:"referenceId" bson:"referenceId"`
 	Quantity      int        `json:"quantity" bson:"quantity"`
 	Status        string     `json:"status" bson:"status"`
+	Notes         string     `json:"notes" bson:"notes"`
+	CreatedBy     uuid.UUID  `json:"createdBy" bson:"createdBy"`
 	ExpiresAt     *time.Time `json:"expiresAt" bson:"expiresAt"`
 	CreatedAt     time.Time  `json:"createdAt" bson:"createdAt"`
 	ReleasedAt    *time.Time `json:"releasedAt" bson:"releasedAt"`
@@ -271,7 +281,7 @@ func NewInventoryItem(
 }
 
 func (i *InventoryItem) Reserve(quantity int) error {
-	if quantity > i.AvailableQty {
+	if quantity < 0 || quantity > i.AvailableQty {
 		return ErrInsufficientInventory
 	}
 	i.ReservedQty += quantity
@@ -334,6 +344,7 @@ func (i *InventoryItem) Count(countedQty int) {
 	difference := countedQty - i.Quantity
 	i.Quantity = countedQty
 	i.AvailableQty = i.AvailableQty + difference
+	i.TotalValue = i.UnitCost.Mul(decimal.NewFromInt(int64(countedQty)))
 	i.LastCountedAt = new(time.Time)
 	*i.LastCountedAt = time.Now().UTC()
 	i.UpdatedAt = time.Now().UTC()
@@ -513,6 +524,7 @@ type WarehouseOperation struct {
 	Priority      int             `json:"priority" bson:"priority"`
 	AssignedTo    *uuid.UUID      `json:"assignedTo" bson:"assignedTo"`
 	Items         []OperationItem `json:"items" bson:"items"`
+	ToWarehouseID *uuid.UUID      `json:"toWarehouseId" bson:"toWarehouseId"` // destination of a transfer
 	Notes         string          `json:"notes" bson:"notes"`
 	StartedAt     *time.Time      `json:"startedAt" bson:"startedAt"`
 	CompletedAt   *time.Time      `json:"completedAt" bson:"completedAt"`

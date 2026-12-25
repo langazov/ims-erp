@@ -25,23 +25,17 @@ export function createPluginLoader(): PluginLoader {
   const loadedPlugins: Map<string, PluginDefinition> = new Map();
   const pluginModules: Map<string, () => Promise<{ default: PluginDefinition }>> = new Map();
 
-  // Register built-in plugin loaders
-  function registerBuiltinPlugins(plugins: Record<string, () => Promise<{ default: PluginDefinition }>>) {
-    for (const [path, loader] of Object.entries(plugins)) {
-      pluginModules.set(path, loader);
-    }
+  // import.meta.glob makes Vite bundle every built-in plugin, so they also load in production
+  const builtinModules = import.meta.glob<{ default: PluginDefinition }>('/src/lib/plugins/*/index.ts');
+  for (const [file, loader] of Object.entries(builtinModules)) {
+    const id = file.split('/').at(-2);
+    if (id) pluginModules.set(id, loader);
   }
 
   async function loadBuiltinPlugin(path: string): Promise<PluginDefinition> {
     const loader = pluginModules.get(path);
     if (!loader) {
-      // Try dynamic import for development
-      try {
-        const module = await import(/* @vite-ignore */ `/src/lib/plugins/${path}/index.ts`);
-        return module.default as PluginDefinition;
-      } catch (e) {
-        throw new Error(`Built-in plugin not found: ${path}`);
-      }
+      throw new Error(`Built-in plugin not found: ${path}`);
     }
     const module = await loader();
     return module.default;

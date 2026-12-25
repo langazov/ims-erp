@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"cmp"
 	"time"
 
 	"github.com/google/uuid"
@@ -37,22 +38,26 @@ func (a Address) IsEmpty() bool {
 }
 
 type Client struct {
-	ID                uuid.UUID
-	TenantID          uuid.UUID
-	Code              string
-	Name              string
-	Email             string
-	Phone             string
-	Status            ClientStatus
-	CreditLimit       decimal.Decimal
-	CurrentBalance    decimal.Decimal
-	BillingAddress    Address
-	ShippingAddresses []Address
-	Tags              []string
-	CustomFields      map[string]interface{}
-	Version           int64
-	CreatedAt         time.Time
-	UpdatedAt         time.Time
+	ID                 uuid.UUID              `json:"id" bson:"_id"`
+	TenantID           uuid.UUID              `json:"tenantId" bson:"tenantId"`
+	Code               string                 `json:"code" bson:"code"`
+	Name               string                 `json:"name" bson:"name"`
+	Email              string                 `json:"email" bson:"email"`
+	Phone              string                 `json:"phone" bson:"phone"`
+	Status             ClientStatus           `json:"status" bson:"status"`
+	VATNumber          string                 `json:"vatNumber" bson:"vatNumber"`
+	RegistrationNumber string                 `json:"registrationNumber" bson:"registrationNumber"`
+	ElectronicAddress  string                 `json:"electronicAddress" bson:"electronicAddress"` // in the Peppol network, "scheme:number"
+	CreditLimit        decimal.Decimal        `json:"creditLimit" bson:"creditLimit"`
+	CurrentBalance     decimal.Decimal        `json:"currentBalance" bson:"-"` // sum of open invoices
+	BillingAddress     Address                `json:"billingAddress" bson:"billingAddress"`
+	ShippingAddresses  []Address              `json:"shippingAddresses" bson:"shippingAddresses"`
+	Tags               []string               `json:"tags" bson:"tags"`
+	CustomFields       map[string]interface{} `json:"customFields" bson:"customFields"`
+	MergedInto         *uuid.UUID             `json:"mergedInto" bson:"mergedInto"`
+	Version            int64                  `json:"version" bson:"version"`
+	CreatedAt          time.Time              `json:"createdAt" bson:"createdAt"`
+	UpdatedAt          time.Time              `json:"updatedAt" bson:"updatedAt"`
 }
 
 func NewClient(tenantID uuid.UUID, name, email string) *Client {
@@ -177,6 +182,9 @@ func (c *Client) MergeInto(target *Client) {
 	for k, v := range c.CustomFields {
 		target.SetCustomField(k, v)
 	}
+	target.VATNumber = cmp.Or(target.VATNumber, c.VATNumber)
+	target.RegistrationNumber = cmp.Or(target.RegistrationNumber, c.RegistrationNumber)
+	target.ElectronicAddress = cmp.Or(target.ElectronicAddress, c.ElectronicAddress)
 	target.UpdatedAt = time.Now().UTC()
 }
 

@@ -1,0 +1,11 @@
+.git
+.github
+.claude
+**/node_modules
+**/.env
+**/dist
+frontend
+bin
+build
+coverage*
+docs

@@ -1,0 +1,36 @@
+app:
+  name: "warehouse-service"
+  port: 8087
+  environment: "development"
+  shutdown_timeout: 30s
+  read_timeout: 30s
+  write_timeout: 30s
+
+mongodb:
+  uri: "mongodb://localhost:27017"
+  database: "erp_system"
+
+redis:
+  mode: "standalone"
+  addresses:
+    - "localhost:6379"
+
+nats:
+  urls:
+    - "localhost:4222"
+  jetstream:
+    enabled: false
+    stream_prefix: ""
+
+auth:
+  # The same for all services. Set ERP_AUTH_JWT_SECRET to a random value in production.
+  jwt_secret: "dev-secret-key-change-in-production"
+  jwt_issuer: "erp-system"
+
+tracing:
+  enabled: false
+  exporter_type: "stdout"
+
+logging:
+  level: "debug"
+  format: "console"

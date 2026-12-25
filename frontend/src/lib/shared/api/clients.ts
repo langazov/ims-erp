@@ -7,11 +7,17 @@ export interface Client {
   email: string;
   phone: string;
   status: ClientStatus;
-  creditLimit: string;
-  currentBalance: string;
+  vatNumber: string;
+  registrationNumber: string;
+  /** In the Peppol network, "scheme:number" */
+  electronicAddress: string;
+  creditLimit: number;
+  currentBalance: number;
   billingAddress: Address;
   shippingAddresses: Address[];
   tags: string[];
+  orderCount: number;
+  invoiceCount: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -29,18 +35,29 @@ export interface Address {
 export interface CreateClientRequest {
   name: string;
   email: string;
+  vatNumber?: string;
+  registrationNumber?: string;
+  electronicAddress?: string;
   phone?: string;
   billingAddress?: Address;
+  shippingAddresses?: Address[];
+  tags?: string[];
   creditLimit?: number;
+  status?: ClientStatus;
 }
 
 export interface UpdateClientRequest {
+  vatNumber?: string;
+  registrationNumber?: string;
+  electronicAddress?: string;
   name?: string;
   email?: string;
   phone?: string;
   billingAddress?: Address;
   creditLimit?: number;
   status?: ClientStatus;
+  shippingAddresses?: Address[];
+  tags?: string[];
 }
 
 export interface ClientFilter {
@@ -88,7 +105,7 @@ export async function deleteClient(id: string): Promise<void> {
 }
 
 export async function getClientCreditStatus(id: string): Promise<{
-  availableCredit: string;
+  availableCredit: number;
   utilization: number;
   status: string;
 }> {
@@ -97,7 +114,39 @@ export async function getClientCreditStatus(id: string): Promise<{
 
 export async function assignCreditLimit(
   id: string,
-  limit: number
+  limit: number,
+  reason = ''
 ): Promise<Client> {
-  return api.post(`${BASE_PATH}/${id}/credit-limit`, { limit });
+  return api.post(`${BASE_PATH}/${id}/credit-limit`, { limit, reason });
+}
+
+export interface CreditEntry {
+  id: string;
+  date: string;
+  type: string;
+  description: string;
+  amount: number;
+  balance: number;
+}
+
+export async function getCreditHistory(id: string): Promise<CreditEntry[]> {
+  return api.get(`${BASE_PATH}/${id}/credit-history`);
+}
+
+export async function setClientStatuses(ids: string[], status: ClientStatus): Promise<{ updated: number }> {
+  return api.post(`${BASE_PATH}/bulk-status`, { ids, status });
+}
+
+export interface ImportResult {
+  created: number;
+  errors: { row: number; message: string }[];
+}
+
+export async function importClients(clients: CreateClientRequest[]): Promise<ImportResult> {
+  return api.post(`${BASE_PATH}/import`, { clients });
+}
+
+/** Moves the orders, invoices and payments of the sources to the target. */
+export async function mergeClients(targetId: string, sourceIds: string[]): Promise<Client> {
+  return api.post(`${BASE_PATH}/merge`, { targetId, sourceIds });
 }

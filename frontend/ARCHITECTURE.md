@@ -1,12 +1,12 @@
-# SvelteKit Modular Plugin System Architecture
+# Modular Plugin System Architecture
 
 ## Overview
 
-A production-ready, type-safe plugin architecture for SvelteKit applications featuring dynamic module loading, a centralized message bus, and runtime route injection.
+A production-ready, type-safe plugin architecture for a Svelte 5 single-page app featuring dynamic module loading, a centralized message bus, and runtime route injection.
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────┐
-│                              SvelteKit Application                          │
+│                              Svelte 5 SPA                                   │
 ├─────────────────────────────────────────────────────────────────────────────┤
 │  ┌─────────────────────────────────────────────────────────────────────┐   │
 │  │                           CORE SYSTEM                                │   │
@@ -34,7 +34,7 @@ A production-ready, type-safe plugin architecture for SvelteKit applications fea
 │  │  Each plugin exports:                                                │   │
 │  │  • manifest (metadata, dependencies, permissions)                    │   │
 │  │  • api (exposed functions for other plugins)                        │   │
-│  │  • routes (SvelteKit route components)                              │   │
+│  │  • routes (Svelte page components)                                  │   │
 │  │  • messages (message handlers & schemas)                            │   │
 │  │  • stores (reactive state)                                          │   │
 │  └─────────────────────────────────────────────────────────────────────┘   │
@@ -65,8 +65,7 @@ src/
 │   │   │   ├── messages.ts            # Message handlers
 │   │   │   ├── stores.ts              # Plugin state
 │   │   │   └── routes/
-│   │   │       ├── +page.svelte
-│   │   │       └── +layout.svelte
+│   │   │       └── Page.svelte
 │   │   │
 │   │   └── [plugin-name]/             # Other plugins follow same structure
 │   │
@@ -75,23 +74,10 @@ src/
 │       ├── utils/
 │       └── schemas/
 │
-├── routes/
-│   ├── +layout.svelte                 # Root layout with plugin context
-│   ├── +layout.server.ts              # Plugin manifest loading
-│   ├── +page.svelte                   # Main app shell
-│   ├── api/
-│   │   └── plugins/
-│   │       ├── manifest/+server.ts    # GET plugin manifests
-│   │       ├── [plugin]/+server.ts    # Plugin-specific API proxy
-│   │       └── messages/+server.ts    # WebSocket/SSE for messaging
-│   │
-│   └── [[...catchall]]/               # Dynamic plugin routes
-│       └── +page.svelte
-│
-├── plugins/                           # External plugins directory
-│   └── [external-plugin]/
-│
-└── app.d.ts                           # Global type augmentation
+├── lib/router/                        # goto, page store, file-based routes
+├── pages/                             # Login, forgot password, error page
+├── App.svelte                         # App shell
+└── main.ts                            # Entry point
 ```
 
 ---
@@ -1316,7 +1302,7 @@ export function createPluginLoader(): PluginLoader {
 
     async discoverPlugins(basePath: string): Promise<PluginManifestEntry[]> {
       // In production, this would scan a directory
-      // For SvelteKit, we use a manifest file or API endpoint
+      // We use a manifest file or API endpoint
       const response = await fetch(`${basePath}/manifest.json`);
       if (!response.ok) {
         return [];
@@ -1343,8 +1329,8 @@ function topologicalSort(manifests: PluginManifestEntry[]): PluginManifestEntry[
 // src/lib/core/route-manager.ts
 
 import { writable, get, type Readable } from 'svelte/store';
-import { goto } from '$app/navigation';
-import { page } from '$app/stores';
+import { goto } from '$lib/router';
+import { page } from '$lib/router';
 import type {
   RouteDefinition,
   RouteManagerAPI,
@@ -1410,7 +1396,7 @@ export function createRouteManager(): RouteManager {
         // Dynamic segment
         params[pattern.slice(1)] = part;
       } else if (pattern.startsWith('[') && pattern.endsWith(']')) {
-        // SvelteKit style dynamic segment
+        // Bracket-style dynamic segment
         const paramName = pattern.slice(1, -1).replace('...', '');
         if (pattern.includes('...')) {
           // Catch-all
@@ -1870,9 +1856,9 @@ export { widgets, layout, preferences, isLoading, activeWidgets };
 // src/lib/plugins/dashboard/routes/index.ts
 
 import type { PluginRoutes } from '$lib/core/types';
-import DashboardPage from './+page.svelte';
-import DashboardLayout from './+layout.svelte';
-import WidgetSettings from './widgets/+page.svelte';
+import DashboardPage from './Page.svelte';
+import DashboardLayout from './Layout.svelte';
+import WidgetSettings from './widgets/Page.svelte';
 import DashboardIcon from '../components/DashboardIcon.svelte';
 
 export const routes: PluginRoutes = {
@@ -1933,158 +1919,30 @@ export const routes: PluginRoutes = {
 
 ---
 
-## SvelteKit Integration
+## App Shell and Routing
 
-### Root Layout
+The frontend is a plain Svelte 5 single-page app. There is no server rendering, so any static host works as long as unknown paths serve `index.html`.
 
-```svelte
-<!-- src/routes/+layout.svelte -->
-<script lang="ts">
-  import { onMount, setContext } from 'svelte';
-  import { writable } from 'svelte/store';
-  import { createCore } from '$lib/core';
-  import { PluginProvider } from '$lib/core/components';
-  import type { LayoutData } from './$types';
-  
-  export let data: LayoutData;
-  
-  const core = createCore();
-  const pluginsLoaded = writable(false);
-  
-  setContext('core', core);
-  setContext('pluginsLoaded', pluginsLoaded);
-  
-  onMount(async () => {
-    // Load plugins from server-provided manifests
-    for (const manifest of data.pluginManifests) {
-      try {
-        const plugin = await core.loader.loadPlugin(manifest.id, manifest.source);
-        await core.registry.register(plugin);
-      } catch (error) {
-        console.error(`Failed to load plugin ${manifest.id}:`, error);
-      }
-    }
-    
-    $pluginsLoaded = true;
-  });
-</script>
+- **`src/main.ts`** mounts **`src/App.svelte`**, which creates the plugin core, redirects signed-out visitors to `/login`, and renders the sidebar and current page.
+- **`src/lib/plugins/manifests.ts`** lists the built-in plugins. External plugins come from `VITE_EXTERNAL_PLUGINS`, a comma-separated list of base URLs.
+- **`src/lib/router/`** maps URLs to pages. It finds every `src/lib/plugins/*/routes/**/Page.svelte` with `import.meta.glob`, so Vite bundles each page as its own chunk.
 
-<PluginProvider {core}>
-  {#if $pluginsLoaded}
-    <slot />
-  {:else}
-    <div class="loading">
-      <span>Loading plugins...</span>
-    </div>
-  {/if}
-</PluginProvider>
+| File | URL |
+|------|-----|
+| `plugins/clients/routes/Page.svelte` | `/clients` |
+| `plugins/clients/routes/new/Page.svelte` | `/clients/new` |
+| `plugins/clients/routes/[id]/edit/Page.svelte` | `/clients/:id/edit` |
 
-<style>
-  .loading {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: 100vh;
-  }
-</style>
-```
-
-### Server Layout (Plugin Discovery)
-
-```typescript
-// src/routes/+layout.server.ts
-
-import type { LayoutServerLoad } from './$types';
-import type { PluginManifestEntry } from '$lib/core/plugin-loader';
-
-export const load: LayoutServerLoad = async ({ fetch }) => {
-  // Load plugin manifests from API or file system
-  const manifests: PluginManifestEntry[] = [
-    // Built-in plugins
-    { id: 'dashboard', source: { type: 'builtin', path: 'dashboard' }, enabled: true },
-    { id: 'settings', source: { type: 'builtin', path: 'settings' }, enabled: true },
-    { id: 'analytics', source: { type: 'builtin', path: 'analytics' }, enabled: true },
-  ];
-  
-  // Optionally load from external sources
-  try {
-    const response = await fetch('/api/plugins/manifest');
-    if (response.ok) {
-      const externalManifests = await response.json();
-      manifests.push(...externalManifests);
-    }
-  } catch (error) {
-    console.error('Failed to load external plugin manifests:', error);
-  }
-  
-  return {
-    pluginManifests: manifests
-  };
-};
-```
-
-### Dynamic Route Handler
+Static segments win over params. A plugin's URL prefix is its folder name, unless `BASE_PATHS` in `router/routes.ts` overrides it (`menu` is served at `/modules`).
 
 ```svelte
-<!-- src/routes/[[...catchall]]/+page.svelte -->
 <script lang="ts">
-  import { page } from '$app/stores';
-  import { getContext } from 'svelte';
-  import type { CoreAPI } from '$lib/core/types';
-  
-  const core = getContext<CoreAPI>('core');
-  
-  $: currentPath = $page.url.pathname;
-  $: matchedRoute = core.routes.matchRoute(currentPath);
+  import { goto, page } from '$lib/router';
 </script>
 
-{#if matchedRoute}
-  <svelte:component 
-    this={matchedRoute.route.component} 
-    params={matchedRoute.params}
-  />
-{:else}
-  <div class="not-found">
-    <h1>404 - Page Not Found</h1>
-    <p>The requested page does not exist.</p>
-  </div>
-{/if}
-```
-
-### Plugin Manifest API
-
-```typescript
-// src/routes/api/plugins/manifest/+server.ts
-
-import { json } from '@sveltejs/kit';
-import type { RequestHandler } from './$types';
-import type { PluginManifestEntry } from '$lib/core/plugin-loader';
-
-export const GET: RequestHandler = async ({ url }) => {
-  // In production, this could read from a database, file system, or external service
-  const manifests: PluginManifestEntry[] = [];
-  
-  // Example: Load from environment-configured external plugins
-  const externalPlugins = process.env.EXTERNAL_PLUGINS?.split(',') ?? [];
-  
-  for (const pluginUrl of externalPlugins) {
-    try {
-      const response = await fetch(`${pluginUrl}/manifest.json`);
-      if (response.ok) {
-        const manifest = await response.json();
-        manifests.push({
-          id: manifest.id,
-          source: { type: 'external', url: `${pluginUrl}/index.js` },
-          enabled: true
-        });
-      }
-    } catch (error) {
-      console.error(`Failed to load manifest from ${pluginUrl}:`, error);
-    }
-  }
-  
-  return json(manifests);
-};
+<h1>Client {$page.params.id}</h1>
+<a href="/clients">All clients</a>
+<button onclick={() => goto(`/clients/${$page.params.id}/edit`)}>Edit</button>
 ```
 
 ---
@@ -2236,7 +2094,7 @@ export * from './types';
 - [ ] Storage abstraction
 - [ ] Logging system
 
-### Phase 3: SvelteKit Integration (Week 5-6)
+### Phase 3: App Integration (Week 5-6)
 - [ ] Dynamic route injection
 - [ ] Layout composition
 - [ ] Server-side plugin discovery

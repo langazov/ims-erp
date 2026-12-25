@@ -20,6 +20,10 @@ export interface Document {
   entityId: string | null;
   tags: string[];
   uploadedBy: string;
+  description: string;
+  ocrConfidence: number;
+  /** Why text or a preview is missing */
+  processingNote: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -30,6 +34,11 @@ export interface DocumentFilter {
   entityType?: string;
   entityId?: string;
   search?: string;
+  tags?: string;
+  hasText?: boolean;
+  uploadedBy?: string;
+  dateFrom?: string;
+  dateTo?: string;
   page?: number;
   pageSize?: number;
   sortBy?: string;
@@ -50,17 +59,18 @@ export interface UploadDocumentRequest {
   entityType?: string;
   entityId?: string;
   tags?: string[];
+  description?: string;
 }
 
 const BASE_PATH = '/documents';
 
 export async function getDocuments(filter?: DocumentFilter): Promise<DocumentListResponse> {
   const params = filter as Record<string, string | number | boolean | undefined>;
-  return api.get(`${BASE_PATH}`, params);
+  return withPageLinks(api.get(`${BASE_PATH}`, params));
 }
 
 export async function getDocumentById(id: string): Promise<Document> {
-  return api.get(`${BASE_PATH}/${id}`);
+  return withLinks(await api.get(`${BASE_PATH}/${id}`));
 }
 
 export async function uploadDocument(file: File, metadata?: UploadDocumentRequest): Promise<Document> {
@@ -73,21 +83,25 @@ export async function uploadDocument(file: File, metadata?: UploadDocumentReques
       }
     });
   }
-  const API_BASE = import.meta.env.VITE_API_URL || '/api';
-  const response = await fetch(`${API_BASE}/documents`, {
-    method: 'POST',
-    body: formData,
-    credentials: 'include',
-  });
-  if (!response.ok) {
-    const err = await response.json().catch(() => ({ message: 'Upload failed' }));
-    throw new Error(err.message);
-  }
-  return response.json();
+  return withLinks(await api.post<Document>(BASE_PATH, formData));
+}
+
+/** The server sends paths; pages need full addresses. */
+function withLinks(document: Document): Document {
+  return {
+    ...document,
+    url: api.resolve(document.url),
+    thumbnailUrl: document.thumbnailUrl && api.resolve(document.thumbnailUrl),
+  };
+}
+
+async function withPageLinks(response: Promise<DocumentListResponse>): Promise<DocumentListResponse> {
+  const page = await response;
+  return { ...page, data: page.data.map(withLinks) };
 }
 
 export async function updateDocument(id: string, data: Partial<UploadDocumentRequest>): Promise<Document> {
-  return api.patch(`${BASE_PATH}/${id}`, data);
+  return withLinks(await api.patch(`${BASE_PATH}/${id}`, data));
 }
 
 export async function deleteDocument(id: string): Promise<void> {
@@ -95,17 +109,28 @@ export async function deleteDocument(id: string): Promise<void> {
 }
 
 export async function searchDocuments(query: string, filter?: Omit<DocumentFilter, 'search'>): Promise<DocumentListResponse> {
-  return api.get(`${BASE_PATH}/search`, { q: query, ...filter });
+  return withPageLinks(api.get(`${BASE_PATH}/search`, { q: query, ...filter }));
 }
 
 export async function getDocumentUrl(id: string): Promise<{ url: string; expiresAt: string }> {
-  return api.get(`${BASE_PATH}/${id}/url`);
+  const link = await api.get<{ url: string; expiresAt: string }>(`${BASE_PATH}/${id}/url`);
+  return { ...link, url: api.resolve(link.url) };
 }
 
 export async function linkDocumentToEntity(id: string, entityType: string, entityId: string): Promise<Document> {
-  return api.post(`${BASE_PATH}/${id}/link`, { entityType, entityId });
+  return withLinks(await api.post(`${BASE_PATH}/${id}/link`, { entityType, entityId }));
 }
 
-export async function getOcrText(id: string): Promise<{ text: string; confidence: number }> {
+export async function getOcrText(id: string): Promise<{ text: string; confidence: number; status: DocumentStatus; note: string }> {
   return api.get(`${BASE_PATH}/${id}/ocr`);
+}
+
+export async function reprocessDocument(id: string): Promise<Document> {
+  return withLinks(await api.post(`${BASE_PATH}/${id}/reprocess`));
+}
+
+/** Starts a download of the original file. */
+export async function downloadDocument(id: string): Promise<void> {
+  const { url } = await getDocumentUrl(id);
+  window.location.assign(`${url}&download=1`);
 }

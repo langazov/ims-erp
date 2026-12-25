@@ -22,28 +22,40 @@
   const padding = { top: 20, right: 20, bottom: 40, left: 60 };
 
   $: allYValues = series.flatMap(s => s.data.map(d => d.y));
-  $: maxY = Math.max(...allYValues, 1);
   $: minY = Math.min(...allYValues, 0);
-  $: yRange = maxY - minY || 1;
+  $: yStep = roundStep((Math.max(...allYValues, 1) - minY) / 4);
+  $: yRange = yStep * 4;
+  $: maxY = minY + yRange;
 
   $: allXValues = series.flatMap(s => s.data.map(d => d.x));
   $: xLabels = [...new Set(allXValues)];
+  // Leave labels out when there is no room for all of them
+  $: labelEvery = Math.ceil(xLabels.length / Math.max(1, Math.floor((width - padding.left - padding.right) / 60)));
 
-  function getYPosition(value: number): number {
+  let width = 400;
+
+  /** The next round number (1, 2, 5, 10, 20...), so that the scale has whole numbers. */
+  function roundStep(step: number): number {
+    if (step <= 1) return 1;
+    const power = 10 ** Math.floor(Math.log10(step));
+    return ([1, 2, 5, 10].find((n) => n * power >= step) ?? 10) * power;
+  }
+
+  function getYPosition(value: number, minY: number, yRange: number): number {
     return padding.top + (1 - (value - minY) / yRange) * (height - padding.top - padding.bottom);
   }
 
-  function getXPosition(index: number): number {
-    return padding.left + (index / (xLabels.length - 1 || 1)) * (300 - padding.left - padding.right);
+  function getXPosition(index: number, width: number): number {
+    return padding.left + (index / (xLabels.length - 1 || 1)) * (width - padding.left - padding.right);
   }
 
-  function generatePath(data: DataPoint[]): string {
+  function generatePath(data: DataPoint[], width: number, minY: number, yRange: number): string {
     if (data.length === 0) return '';
     
     const points = data.map((d, i) => {
       const xIndex = xLabels.indexOf(d.x);
-      const x = getXPosition(xIndex);
-      const y = getYPosition(d.y);
+      const x = getXPosition(xIndex, width);
+      const y = getYPosition(d.y, minY, yRange);
       return `${x},${y}`;
     });
 
@@ -72,13 +84,13 @@
     <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">{title}</h3>
   {/if}
 
-  <div class="relative" style="height: {height}px;">
+  <div class="relative" style="height: {height}px;" bind:clientWidth={width}>
     {#if series.length === 0 || series.every(s => s.data.length === 0)}
       <div class="flex items-center justify-center h-full text-gray-500 dark:text-gray-400">
         No data available
       </div>
     {:else}
-      <svg class="w-full h-full" viewBox="0 0 400 {height}" preserveAspectRatio="xMidYMid meet">
+      <svg class="w-full h-full" viewBox="0 0 {width} {height}">
         <!-- Grid Lines -->
         {#if showGrid}
           {#each Array(5) as _, i}
@@ -87,7 +99,7 @@
             <line
               x1={padding.left}
               y1={y}
-              x2={400 - padding.right}
+              x2={width - padding.right}
               y2={y}
               stroke="#e5e7eb"
               stroke-dasharray="4"
@@ -105,7 +117,8 @@
 
         <!-- X Axis Labels -->
         {#each xLabels as label, i}
-          {@const x = getXPosition(i)}
+          {#if i % labelEvery === 0}
+          {@const x = getXPosition(i, width)}
           <text
             x={x}
             y={height - 10}
@@ -114,12 +127,13 @@
           >
             {label}
           </text>
+          {/if}
         {/each}
 
         <!-- Lines -->
         {#each series as s, seriesIndex}
           <path
-            d={generatePath(s.data)}
+            d={generatePath(s.data, width, minY, yRange)}
             fill="none"
             stroke={getColor(seriesIndex, s.color)}
             stroke-width="2"
@@ -130,8 +144,8 @@
           <!-- Data Points -->
           {#each s.data as point}
             {@const xIndex = xLabels.indexOf(point.x)}
-            {@const x = getXPosition(xIndex)}
-            {@const y = getYPosition(point.y)}
+            {@const x = getXPosition(xIndex, width)}
+            {@const y = getYPosition(point.y, minY, yRange)}
             <circle
               cx={x}
               cy={y}

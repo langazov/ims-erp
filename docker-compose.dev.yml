@@ -1,5 +1,5 @@
 x-go-service: &go-service
-  image: golang:1.25
+  image: golang:1.26
   restart: unless-stopped
   volumes:
     - ./:/workspace
@@ -124,6 +124,84 @@ services:
       - go-mod-cache:/go/pkg/mod
       - go-build-cache:/root/.cache/go-build
 
+  client-command-service:
+    <<: *go-service
+    container_name: erp-dev-client-command-service
+    working_dir: /workspace/cmd/client-command-service
+    command: go run main.go
+    ports:
+      - "8083:8083"
+    volumes:
+      - ./:/workspace
+      - ./deployments/docker/dev-config/client-command-service.yaml:/workspace/cmd/client-command-service/client-command-service.yaml:ro
+      - go-mod-cache:/go/pkg/mod
+      - go-build-cache:/root/.cache/go-build
+
+  warehouse-service:
+    <<: *go-service
+    container_name: erp-dev-warehouse-service
+    working_dir: /workspace/cmd/warehouse-service
+    command: go run main.go
+    ports:
+      - "8087:8087"
+    volumes:
+      - ./:/workspace
+      - ./deployments/docker/dev-config/warehouse-service.yaml:/workspace/cmd/warehouse-service/warehouse-service.yaml:ro
+      - go-mod-cache:/go/pkg/mod
+      - go-build-cache:/root/.cache/go-build
+
+  payment-service:
+    <<: *go-service
+    container_name: erp-dev-payment-service
+    working_dir: /workspace/cmd/payment-service
+    command: go run main.go
+    ports:
+      - "8088:8088"
+    volumes:
+      - ./:/workspace
+      - ./deployments/docker/dev-config/payment-service.yaml:/workspace/cmd/payment-service/payment-service.yaml:ro
+      - go-mod-cache:/go/pkg/mod
+      - go-build-cache:/root/.cache/go-build
+
+  invoice-service:
+    <<: *go-service
+    container_name: erp-dev-invoice-service
+    working_dir: /workspace/cmd/invoice-service
+    command: go run main.go
+    ports:
+      - "8089:8089"
+    volumes:
+      - ./:/workspace
+      - ./deployments/docker/dev-config/invoice-service.yaml:/workspace/cmd/invoice-service/invoice-service.yaml:ro
+      - go-mod-cache:/go/pkg/mod
+      - go-build-cache:/root/.cache/go-build
+
+  analytics-service:
+    <<: *go-service
+    container_name: erp-dev-analytics-service
+    working_dir: /workspace/cmd/analytics-service
+    command: go run main.go
+    ports:
+      - "8090:8090"
+    volumes:
+      - ./:/workspace
+      - ./deployments/docker/dev-config/analytics-service.yaml:/workspace/cmd/analytics-service/analytics-service.yaml:ro
+      - go-mod-cache:/go/pkg/mod
+      - go-build-cache:/root/.cache/go-build
+
+  document-service:
+    <<: *go-service
+    container_name: erp-dev-document-service
+    working_dir: /workspace/cmd/document-service
+    command: go run main.go
+    ports:
+      - "8091:8091"
+    volumes:
+      - ./:/workspace
+      - ./deployments/docker/dev-config/document-service.yaml:/workspace/cmd/document-service/document-service.yaml:ro
+      - go-mod-cache:/go/pkg/mod
+      - go-build-cache:/root/.cache/go-build
+
   api-gateway:
     <<: *go-service
     container_name: erp-dev-api-gateway
@@ -135,12 +213,17 @@ services:
       GO111MODULE: "on"
       CGO_ENABLED: "0"
       ERP_GATEWAY_AUTH_URL: "http://auth-service:8081"
+      ERP_GATEWAY_USERS_URL: "http://auth-service:8081"
       ERP_GATEWAY_CLIENTS_URL: "http://client-query-service:8082"
+      ERP_GATEWAY_CLIENT_COMMANDS_URL: "http://client-command-service:8083"
       ERP_GATEWAY_INVENTORY_URL: "http://inventory-service:8084"
-      ERP_GATEWAY_PAYMENTS_URL: "http://inventory-service:8084"
       ERP_GATEWAY_PRODUCTS_URL: "http://product-service:8085"
       ERP_GATEWAY_ORDERS_URL: "http://order-service:8086"
-      ERP_GATEWAY_USERS_URL: "http://auth-service:8081"
+      ERP_GATEWAY_WAREHOUSES_URL: "http://warehouse-service:8087"
+      ERP_GATEWAY_PAYMENTS_URL: "http://payment-service:8088"
+      ERP_GATEWAY_INVOICES_URL: "http://invoice-service:8089"
+      ERP_GATEWAY_ANALYTICS_URL: "http://analytics-service:8090"
+      ERP_GATEWAY_DOCUMENTS_URL: "http://document-service:8091"
     depends_on:
       auth-service:
         condition: service_started
@@ -151,6 +234,18 @@ services:
       product-service:
         condition: service_started
       order-service:
+        condition: service_started
+      client-command-service:
+        condition: service_started
+      warehouse-service:
+        condition: service_started
+      payment-service:
+        condition: service_started
+      invoice-service:
+        condition: service_started
+      analytics-service:
+        condition: service_started
+      document-service:
         condition: service_started
     volumes:
       - ./:/workspace

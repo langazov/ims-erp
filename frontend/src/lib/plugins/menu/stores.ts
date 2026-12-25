@@ -1,5 +1,5 @@
 import { writable, derived } from 'svelte/store';
-import type { PluginStores, PluginInstance, PluginManifest } from '$lib/core/types';
+import type { PluginStores, PluginInstance } from '$lib/core/types';
 
 interface MenuState {
   modules: ModuleInfo[];
@@ -16,7 +16,7 @@ export interface ModuleInfo {
   description: string;
   author?: string;
   icon?: string;
-  status: 'enabled' | 'disabled' | 'error';
+  status: PluginInstance['status'];
   priority: number;
   category: string;
   route?: string;
@@ -30,67 +30,40 @@ const initialState: MenuState = {
   error: null
 };
 
+const categoryOf: Record<string, string> = {
+  dashboard: 'Core', menu: 'Core',
+  clients: 'Management', users: 'Management', products: 'Management',
+  inventory: 'Operations', warehouse: 'Operations', orders: 'Operations', invoices: 'Operations', payments: 'Operations', bills: 'Operations', suppliers: 'Operations',
+  settings: 'Settings', documents: 'Settings'
+};
+
+export const categoryOrder = ['Core', 'Management', 'Operations', 'Settings', 'Other'];
+
+/** What the pages show about an installed plugin. */
+export function moduleInfo(plugin: PluginInstance): ModuleInfo {
+  const { manifest } = plugin;
+  return {
+    id: manifest.id,
+    name: manifest.name,
+    version: manifest.version,
+    description: manifest.description,
+    author: manifest.author,
+    icon: typeof manifest.icon === 'string' ? manifest.icon : undefined,
+    status: plugin.status,
+    priority: manifest.priority || 0,
+    category: categoryOf[manifest.id] ?? 'Other',
+    route: plugin.routes?.basePath
+  };
+}
+
 function createMenuStore() {
   const { subscribe, set, update } = writable<MenuState>(initialState);
-
-  function categorizeModules(modules: ModuleInfo[]): Record<string, ModuleInfo[]> {
-    const categories: Record<string, ModuleInfo[]> = {
-      'Core': [],
-      'Management': [],
-      'Operations': [],
-      'Settings': [],
-      'Other': []
-    };
-
-    for (const module of modules) {
-      if (module.category === 'Core' || module.id === 'dashboard' || module.id === 'menu') {
-        categories['Core'].push(module);
-      } else if (['clients', 'users', 'products'].includes(module.id)) {
-        categories['Management'].push(module);
-      } else if (['inventory', 'warehouse', 'orders', 'invoices', 'payments'].includes(module.id)) {
-        categories['Operations'].push(module);
-      } else if (['settings', 'documents'].includes(module.id)) {
-        categories['Settings'].push(module);
-      } else {
-        categories['Other'].push(module);
-      }
-    }
-
-    return categories;
-  }
 
   return {
     subscribe,
 
-    async loadModules(plugins: PluginInstance[]) {
-      update(state => ({ ...state, loading: true, error: null }));
-
-      try {
-        const modules: ModuleInfo[] = plugins.map(plugin => ({
-          id: plugin.manifest.id,
-          name: plugin.manifest.name,
-          version: plugin.manifest.version,
-          description: plugin.manifest.description,
-          author: plugin.manifest.author,
-          icon: typeof plugin.manifest.icon === 'string' ? plugin.manifest.icon : undefined,
-          status: plugin.status,
-          priority: plugin.manifest.priority || 0,
-          category: categorizeModules([])[''] ? 'Other' : 'Other',
-          route: plugin.routes?.basePath
-        }));
-
-        update(state => ({
-          ...state,
-          modules,
-          loading: false
-        }));
-      } catch (error) {
-        update(state => ({
-          ...state,
-          loading: false,
-          error: error instanceof Error ? error.message : 'Failed to load modules'
-        }));
-      }
+    loadModules(plugins: PluginInstance[]) {
+      update(state => ({ ...state, modules: plugins.map(moduleInfo) }));
     },
 
     setSearchQuery(query: string) {
@@ -109,7 +82,7 @@ function createMenuStore() {
     expandAll() {
       update(state => ({
         ...state,
-        expandedCategories: Object.keys(categorizeModules(state.modules))
+        expandedCategories: categoryOrder
       }));
     },
 
@@ -142,5 +115,3 @@ export const stores: PluginStores = {
   },
   writable: {}
 };
-
-export { categorizeModules };

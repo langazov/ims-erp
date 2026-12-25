@@ -41,25 +41,7 @@ func (h *ClientEventHandler) HandleClientCreated(ctx context.Context, event *Eve
 	)
 	defer span.End()
 
-	clientSummary := ClientSummary{
-		ID:             event.AggregateID,
-		TenantID:       event.TenantID,
-		Name:           getString(event.Data, "name"),
-		Email:          getString(event.Data, "email"),
-		Phone:          getString(event.Data, "phone"),
-		Status:         string(domain.ClientStatusActive),
-		CreditLimit:    getDecimal(event.Data, "creditLimit"),
-		CurrentBalance: "0",
-		Tags:           getStringSlice(event.Data, "tags"),
-		CreatedAt:      event.Timestamp,
-		UpdatedAt:      event.Timestamp,
-	}
-
-	if err := h.readModelStore.Save(ctx, clientSummary); err != nil {
-		span.RecordError(err)
-		return err
-	}
-
+	// The detail holds everything the summary does, and both are read from one collection
 	clientDetail := ClientDetail{
 		ID:                event.AggregateID,
 		TenantID:          event.TenantID,
@@ -92,7 +74,7 @@ func (h *ClientEventHandler) HandleClientCreated(ctx context.Context, event *Eve
 	h.logger.New(ctx).Info("Client created",
 		"client_id", event.AggregateID,
 		"tenant_id", event.TenantID,
-		"name", clientSummary.Name,
+		"name", clientDetail.Name,
 	)
 
 	return nil

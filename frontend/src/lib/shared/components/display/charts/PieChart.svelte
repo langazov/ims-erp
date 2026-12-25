@@ -36,7 +36,7 @@
     return defaultColors[index % defaultColors.length];
   }
 
-  function generateSlices(): Array<{
+  function generateSlices(data: PieSlice[], total: number): Array<{
     path: string;
     color: string;
     label: string;
@@ -50,9 +50,10 @@
     const centerX = size / 2;
     const centerY = size / 2;
 
-    return data.map((item, index) => {
+    return data.filter((item) => item.value > 0).map((item, index) => {
       const percentage = item.value / total;
-      const angle = percentage * 2 * Math.PI;
+      // An arc that ends where it starts is not drawn, so a full circle stops just before
+      const angle = Math.min(percentage * 2 * Math.PI, 2 * Math.PI - 0.0001);
       const endAngle = currentAngle + angle;
 
       const x1 = centerX + radius * Math.cos(currentAngle);
@@ -107,7 +108,7 @@
     ].join(' ');
   }
 
-  $: slices = generateSlices();
+  $: slices = generateSlices(data, total);
   $: centerText = donut ? `${Math.round(total).toLocaleString()}` : '';
 </script>
 

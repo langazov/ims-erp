@@ -4,17 +4,14 @@ metadata:
   name: erp-system-config
   namespace: erp-system
 data:
-  APP_NAME: "client-command-service"
-  APP_PORT: "8080"
-  ENVIRONMENT: "production"
-  LOGGING_LEVEL: "info"
+  ERP_APP_PORT: "8080"
+  ERP_APP_ENVIRONMENT: "production"
+  ERP_LOGGING_LEVEL: "info"
   LOGGING_FORMAT: "json"
-  MONGODB_URI: "mongodb://mongodb-erp-system:27017"
+  ERP_MONGODB_URI: "mongodb://mongodb-erp-system:27017"
   MONGODB_DATABASE: "erp_system"
-  REDIS_MODE: "standalone"
-  REDIS_ADDRESSES: "redis-erp-system:6379"
-  NATS_URLS: "nats://nats-erp-system:4222"
-  NATS_JETSTREAM_ENABLED: "true"
+  ERP_REDIS_ADDRESSES: "redis-erp-system:6379"
+  ERP_NATS_URLS: "nats://nats-erp-system:4222"
 ---
 apiVersion: v1
 kind: Secret
@@ -23,8 +20,8 @@ metadata:
   namespace: erp-system
 type: Opaque
 stringData:
-  JWT_SECRET: "your-256-bit-secret-key-change-in-production"
-  ENCRYPTION_KEY: "your-encryption-key"
+  # Replace it: production services refuse to start with a short secret
+  ERP_AUTH_JWT_SECRET: "change-me"
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -58,14 +55,14 @@ spec:
         ports:
         - containerPort: 8080
           name: http
-        - containerPort: 9090
-          name: metrics
         envFrom:
         - configMapRef:
             name: erp-system-config
         - secretRef:
             name: erp-system-secrets
         env:
+        - name: ERP_APP_NAME
+          value: "client-command-service"
         - name: GOMEMLIMIT
           value: "512MiB"
         resources:
@@ -77,7 +74,7 @@ spec:
             cpu: "500m"
         livenessProbe:
           httpGet:
-            path: /live
+            path: /health
             port: 8080
           initialDelaySeconds: 15
           periodSeconds: 10
@@ -91,7 +88,7 @@ spec:
           periodSeconds: 5
           timeoutSeconds: 3
           failureThreshold: 3
-        terminationGracePeriodSeconds: 30
+      terminationGracePeriodSeconds: 30
       topologySpreadConstraints:
       - maxSkew: 1
         topologyKey: topology.kubernetes.io/zone

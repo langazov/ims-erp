@@ -32,13 +32,8 @@ docker-compose -f docker-compose.integration.yml up -d
 # Using the dev script (recommended)
 ./scripts/dev.sh start backend
 
-# Or manually start each service:
-cd cmd/auth-service && go run main.go &
-cd cmd/client-query-service && go run main.go &
-cd cmd/inventory-service && go run main.go &
-cd cmd/order-service && go run main.go &
-cd cmd/product-service && go run main.go &
-cd cmd/api-gateway && go run main.go &
+# Or one service at a time:
+./scripts/dev.sh start auth-service
 ```
 
 ### 3. Start Frontend
@@ -62,10 +57,12 @@ Open http://localhost:5173/login and use the default admin credentials:
 
 ## Default Admin Account
 
-A default admin account is automatically seeded when running the seed script:
+Create the first administrator once, after MongoDB has started. Set `ERP_ADMIN_PASSWORD` to choose the password:
 
 ```bash
-go run scripts/seed-admin.go -mongodb "mongodb://localhost:27017" -database erp_system
+./scripts/dev.sh seed
+# or, for another database:
+go run ./scripts/seed-admin -mongodb "mongodb://localhost:27017" -database erp_system
 ```
 
 **Credentials:**
@@ -73,6 +70,43 @@ go run scripts/seed-admin.go -mongodb "mongodb://localhost:27017" -database erp_
 - **Password:** Admin123!
 - **Tenant ID:** 00000000-0000-0000-0000-000000000001
 - **Role:** admin (full system access)
+
+## Invoicing in the EU
+
+Fill in **Settings > Company details** before sending the first invoice. For a seller in the EU:
+
+- A draft gets its final number when it is sent, so a series has no gaps. An invoice that was sent cannot be changed or cancelled, only credited with a credit note.
+- Sending is refused until the details that Article 226 of the VAT Directive requires are there. Items without VAT need a reason, such as reverse charge.
+- `GET /api/v1/invoices/{id}/xml` returns the e-invoice as UBL 2.1 that follows EN 16931. It uses the Peppol BIS Billing 3.0 profile if both parties have a Peppol address and the invoice has a buyer reference or purchase order.
+- Changing the company details needs the `company:write` permission, which only administrators have by default.
+
+To check the e-invoices against the [official rules](https://github.com/ConnectingEurope/eInvoicing-EN16931), set `ERP_TEST_XML` to a folder when running the tests of `internal/api`. They write one file per VAT category there.
+
+### Bills from suppliers
+
+A bill is typed in, uploaded as a UBL 2.1 e-invoice, or received from a provider. It is then approved or rejected, and
+marked as paid. The system does not make bank transfers.
+
+- E-invoices are checked against the main EN 16931 rules on required content and sums, not against every rule. What is
+  wrong, and a bank account that is new for the supplier, must be confirmed on approval. The original file is kept.
+- Approving, paying and changing the bank account of a supplier need `purchase:delete`, which managers have by default.
+- The purchase ledger lists the approved bills of a month. It is not the file that the tax authority expects, and it does
+  not work out VAT that you must charge yourself (reverse charge and purchases from other EU countries).
+
+### E-invoice provider
+
+Each provider, such as a Peppol access point, has its own API. The invoice service speaks this plain form, so a provider
+needs a small adapter in between, or its own version of `internal/einvoice/provider.go`.
+
+**Sending.** When an invoice or credit note is issued, and both sides have a Peppol address, the service sends within
+half a minute `POST $ERP_EINVOICING_URL` with the UBL document as body and these headers: `Authorization: Bearer <API key>`,
+`X-Sender` and `X-Receiver` (`scheme:number`), `X-Document-Number`, and `Idempotency-Key`, which stays the same when a
+message is repeated. Any 2xx status means accepted; the body may be `{"id": "..."}`. 400, 404, 409 and 422 are final,
+with the reason in `{"message": "..."}`. Anything else is tried up to 10 times.
+
+**Receiving.** The provider sends `POST /api/v1/bills/incoming` with the UBL document as body and the header
+`X-Signature: t=<unix time>,v1=<hex HMAC-SHA256 of "<time>.<body>" with the webhook secret>`. The Peppol address of the
+buyer in the document decides which company gets the bill. Repeating a message changes nothing.
 
 ## Available Commands
 
@@ -94,12 +128,18 @@ go run scripts/seed-admin.go -mongodb "mongodb://localhost:27017" -database erp_
 
 | Service | Port | Description |
 |---------|------|-------------|
-| API Gateway | 8080 | Main API entry point |
-| Auth Service | 8081 | Authentication & authorization |
-| Client Query Service | 8082 | Client data queries |
-| Product Service | 8085 | Product catalog management |
-| Inventory Service | 8084 | Inventory management |
-| Order Service | 8086 | Order processing |
+| API Gateway | 8080 | Entry point for the frontend; forwards to the services |
+| Auth Service | 8081 | Sign-in, users, roles |
+| Client Query Service | 8082 | Reads clients |
+| Client Command Service | 8083 | Changes clients |
+| Inventory Service | 8084 | Stock, movements, adjustments, reservations |
+| Product Service | 8085 | Products, categories, variants, pricing |
+| Order Service | 8086 | Orders from creation to delivery |
+| Warehouse Service | 8087 | Warehouses, locations, operations |
+| Payment Service | 8088 | Payments, refunds, Stripe webhook |
+| Invoice Service | 8089 | Invoices, suppliers, bills and the purchase ledger |
+| Analytics Service | 8090 | Dashboard, reports, activity, search, notifications |
+| Document Service | 8091 | Files and their text |
 
 ## Infrastructure Ports
 
@@ -114,28 +154,20 @@ go run scripts/seed-admin.go -mongodb "mongodb://localhost:27017" -database erp_
 ### Health Checks
 
 ```bash
-curl http://localhost:8080/health  # API Gateway
-curl http://localhost:8081/health  # Auth Service
-curl http://localhost:8082/health  # Client Query Service
-curl http://localhost:8084/health  # Inventory Service
-curl http://localhost:8085/health  # Product Service
-curl http://localhost:8086/health  # Order Service
+curl http://localhost:8080/ready   # the gateway and the state of every service
+curl http://localhost:8081/health  # one service; the same path on every port
 ```
 
-### Backend Service APIs
+### Calling the API
+
+Everything except signing in needs an access token:
 
 ```bash
-# Clients
-curl http://localhost:8082/api/v1/clients?tenantId=test
+curl -X POST "http://localhost:8080/api/v1/auth/login?tenantId=00000000-0000-0000-0000-000000000001" \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"admin@erp.local","password":"Admin123!"}'
 
-# Inventory
-curl http://localhost:8084/api/v1/inventory/items?tenantId=test
-
-# Products
-curl http://localhost:8085/api/v1/products
-
-# Orders
-curl http://localhost:8086/api/v1/orders
+curl http://localhost:8080/api/v1/clients -H "Authorization: Bearer <access token>"
 ```
 
 ### Frontend URLs
@@ -151,14 +183,30 @@ curl http://localhost:8086/api/v1/orders
 
 ## Configuration
 
-Each service has its own configuration file:
+Each service reads `cmd/<service>/<service>.yaml` when it is started in its folder, or the file
+named by `ERP_CONFIG`. Environment variables override it: `ERP_MONGODB_URI`, `ERP_REDIS_ADDRESSES`,
+`ERP_NATS_URLS`, `ERP_APP_PORT` and so on. `config.yaml.example` lists all settings.
 
-- `cmd/api-gateway/api-gateway.yaml`
-- `cmd/auth-service/auth-service.yaml`
-- `cmd/client-query-service/client-query-service.yaml`
-- `cmd/inventory-service/inventory-service.yaml`
-- `cmd/order-service/order-service.yaml`
-- `cmd/product-service/product-service.yaml`
+- `ERP_AUTH_JWT_SECRET` is required and must be the same for all services. In production they
+  refuse to start with the development value or with fewer than 32 characters.
+- `ERP_SMTP_HOST` and the other `ERP_SMTP_*` values make password and invitation links go out by mail.
+- `ERP_PAYMENTS_STRIPE_SECRET_KEY` and `ERP_PAYMENTS_STRIPE_WEBHOOK_SECRET` turn on online payments.
+- `ERP_EINVOICING_URL`, `ERP_EINVOICING_API_KEY` and `ERP_EINVOICING_WEBHOOK_SECRET` of the invoice service connect an
+  e-invoice provider, see below.
+- `ERP_MINIO_ENDPOINT` stores documents in S3 or MinIO. Without it they are stored in MongoDB.
+- `ERP_GATEWAY_<NAME>_URL` tells the gateway where a service is.
+
+The text of PDFs and pictures is read with `pdftotext` and `tesseract` if they are installed.
+
+## Tests
+
+```bash
+make test                          # unit tests
+make test-integration              # also the API tests; needs MongoDB, Redis and NATS
+cd frontend && npm test            # frontend unit tests
+npm run test:smoke                 # every page in a browser, without a backend
+npm run test:e2e -- workflow clients modules --project=chromium   # against the running services
+```
 
 ## Troubleshooting
 
@@ -201,7 +249,7 @@ VITE_AUTH_ENABLED=true
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                    Frontend (SvelteKit)                      │
+│                    Frontend (Svelte 5 SPA)                   │
 │                      http://localhost:5173                   │
 └─────────────────────────┬───────────────────────────────────┘
                           │

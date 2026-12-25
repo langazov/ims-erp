@@ -2,7 +2,7 @@
 import api from './index';
 
 export type PaymentStatus = 'pending' | 'processing' | 'completed' | 'failed' | 'refunded' | 'cancelled';
-export type PaymentMethod = 'card' | 'bank_transfer' | 'cash' | 'check' | 'stripe' | 'paypal';
+export type PaymentMethod = 'card' | 'bank_transfer' | 'cash' | 'check' | 'wire' | 'stripe' | 'paypal';
 
 export interface Payment {
   id: string;
@@ -12,12 +12,15 @@ export interface Payment {
   invoiceNumber: string;
   clientId: string;
   clientName: string;
-  amount: string;
+  amount: number;
+  refundedAmount: number;
   currency: string;
   method: PaymentMethod;
   status: PaymentStatus;
   gatewayReference: string | null;
   processorResponse: string | null;
+  /** Where the client pays, while an online payment is open */
+  checkoutUrl: string;
   notes: string;
   paidAt: string | null;
   createdAt: string;
@@ -65,9 +68,9 @@ export interface PaymentStats {
   pending: number;
   completed: number;
   failed: number;
-  totalAmountCollected: string;
-  totalAmountToday: string;
-  totalAmountThisMonth: string;
+  totalAmountCollected: number;
+  totalAmountToday: number;
+  totalAmountThisMonth: number;
 }
 
 const BASE_PATH = '/payments';

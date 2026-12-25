@@ -1,11 +1,11 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../setup/fixtures';
 import { ModulesPage } from '../pages/ModulesPage';
 
 test.describe('Modules Management', () => {
   let modulesPage: ModulesPage;
 
-  test.beforeEach(async ({ modulesPage }) => {
-    modulesPage = modulesPage;
+  test.beforeEach(async ({ modulesPage: fixture }) => {
+    modulesPage = fixture;
     await modulesPage.goto();
   });
 
@@ -49,6 +49,7 @@ test.describe('Modules Management', () => {
   });
 
   test('should display module cards', async ({ modulesPage }) => {
+    await modulesPage.expandAll();
     const count = await modulesPage.getModuleCount();
     expect(count).toBeGreaterThan(0);
   });
@@ -72,8 +73,8 @@ test.describe('Modules Management', () => {
 test.describe('Module Navigation', () => {
   let modulesPage: ModulesPage;
 
-  test.beforeEach(async ({ modulesPage }) => {
-    modulesPage = modulesPage;
+  test.beforeEach(async ({ modulesPage: fixture }) => {
+    modulesPage = fixture;
     await modulesPage.goto();
   });
 
@@ -85,9 +86,9 @@ test.describe('Module Navigation', () => {
 
   test('should show module information', async ({ page }) => {
     await modulesPage.clickModule('Clients');
-    await expect(page.locator('.info-item')).toContainText('Module ID');
-    await expect(page.locator('.info-item')).toContainText('Category');
-    await expect(page.locator('.info-item')).toContainText('Status');
+    await expect(page.locator('.info-list')).toContainText('Module ID');
+    await expect(page.locator('.info-list')).toContainText('Category');
+    await expect(page.locator('.info-list')).toContainText('Status');
   });
 
   test('should show module description', async ({ page }) => {
@@ -108,8 +109,8 @@ test.describe('Module Navigation', () => {
 test.describe('Module Categories', () => {
   let modulesPage: ModulesPage;
 
-  test.beforeEach(async ({ modulesPage }) => {
-    modulesPage = modulesPage;
+  test.beforeEach(async ({ modulesPage: fixture }) => {
+    modulesPage = fixture;
     await modulesPage.goto();
   });
 
@@ -146,15 +147,15 @@ test.describe('Module Categories', () => {
 test.describe('Module Status', () => {
   let modulesPage: ModulesPage;
 
-  test.beforeEach(async ({ modulesPage }) => {
-    modulesPage = modulesPage;
+  test.beforeEach(async ({ modulesPage: fixture }) => {
+    modulesPage = fixture;
     await modulesPage.goto();
   });
 
   test('should show enabled status badges', async ({ page }) => {
     await modulesPage.expandAll();
 
-    const enabledBadges = page.locator('.badge:has-text("enabled")');
+    const enabledBadges = page.locator('.module-card').getByText(/^\s*(enabled|loaded)\s*$/);
     await expect(enabledBadges.first()).toBeVisible();
   });
 });

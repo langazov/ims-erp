@@ -2,7 +2,7 @@
 
 ## Overview
 
-This plan outlines the implementation of a complete frontend for the ERP system using the SvelteKit modular plugin architecture defined in `frontend/ARCHITECTURE.md`. The frontend will provide full management capabilities for all backend features including clients, warehouses, inventory, products, users, and documents.
+This plan outlines the implementation of a complete frontend for the ERP system as a plain Svelte 5 SPA, using the modular plugin architecture defined in `frontend/ARCHITECTURE.md`. The frontend will provide full management capabilities for all backend features including clients, warehouses, inventory, products, users, and documents.
 
 ## Backend Features Analysis
 
@@ -128,12 +128,12 @@ frontend/
 │   │       ├── payments/            # Payment management
 │   │       └── orders/              # Order management
 │   │
-│   └── routes/
-│       ├── +layout.svelte           # Root layout
-│       ├── +layout.server.ts        # Server-side plugin loading
-│       ├── +page.svelte             # Main app shell
-│       └── [[...catchall]]/         # Dynamic plugin routes
-│           └── +page.svelte
+│   ├── pages/                       # Login, forgot password, error page
+│   ├── App.svelte                   # App shell: auth guard, layout, current page
+│   ├── main.ts                      # Entry point
+│   └── app.css
+├── index.html
+└── vite.config.ts
 ```
 
 ---
@@ -269,9 +269,11 @@ Create `src/lib/plugins/clients/`:
   - [x] Client detail view with inline editing
   - [x] Credit limit adjustment with visualization
   - [x] Address management (billing/shipping)
-  - [ ] Client merging interface ⏳
-  - [ ] Bulk operations (export, status update) ⏳
-  - [ ] Import clients from CSV ⏳
+- [x] Credit limit adjustment with visualization
+- [x] Address management (billing/shipping)
+- [x] Client merging interface ✅ **Created at `/clients/merge`**
+- [ ] Bulk operations (export, status update) ✅ **Created at `/clients/bulk`**
+- [ ] Import clients from CSV ✅ **Created at `/clients/import`**
 
 #### Task 2.2: Warehouse Management Plugin
 **Priority: High** ✅ **COMPLETED**
@@ -470,11 +472,9 @@ Create `src/lib/plugins/orders/`:
 #### Task 4.1: Main Layout & Navigation
 **Priority: High** ✅ **COMPLETED**
 
-Update `src/routes/`:
-
-- [x] `+layout.svelte` - App shell with sidebar navigation
-- [x] `+layout.server.ts` - Server-side plugin loading
-- [x] `+page.svelte` - Dashboard redirect or plugin view
+- [x] `src/App.svelte` - App shell with sidebar navigation and auth guard
+- [x] `src/lib/plugins/manifests.ts` - Plugin list
+- [x] `src/lib/router/` - SPA router; `/` redirects to the dashboard
 
 - **Features:**
   - [x] Dynamic navigation based on loaded plugins
@@ -623,8 +623,7 @@ frontend/
 │   │       │   ├── messages.ts
 │   │       │   ├── stores.ts
 │   │       │   └── routes/
-│   │       │       ├── +page.svelte
-│   │       │       └── +layout.svelte
+│   │       │       └── Page.svelte
 │   │       │
 │   │       ├── clients/
 │   │       │   ├── index.ts
@@ -633,13 +632,13 @@ frontend/
 │   │       │   ├── messages.ts
 │   │       │   ├── stores.ts
 │   │       │   └── routes/
-│   │       │       ├── +page.svelte
+│   │       │       ├── Page.svelte
 │   │       │       ├── new/
-│   │       │       │   └── +page.svelte
+│   │       │       │   └── Page.svelte
 │   │       │       ├── [id]/
-│   │       │       │   ├── +page.svelte
+│   │       │       │   ├── Page.svelte
 │   │       │       │   └── edit/
-│   │       │       │       └── +page.svelte
+│   │       │       │       └── Page.svelte
 │   │       │
 │   │       ├── warehouse/
 │   │       │   ├── index.ts
@@ -648,13 +647,13 @@ frontend/
 │   │       │   ├── messages.ts
 │   │       │   ├── stores.ts
 │   │       │   └── routes/
-│   │       │       ├── +page.svelte
+│   │       │       ├── Page.svelte
 │   │       │       ├── new/
-│   │       │       │   └── +page.svelte
+│   │       │       │   └── Page.svelte
 │   │       │       └── [id]/
-│   │       │           ├── +page.svelte
+│   │       │           ├── Page.svelte
 │   │       │           └── locations/
-│   │       │               └── +page.svelte
+│   │       │               └── Page.svelte
 │   │       │
 │   │       ├── inventory/
 │   │       │   ├── index.ts
@@ -663,11 +662,11 @@ frontend/
 │   │       │   ├── messages.ts
 │   │       │   ├── stores.ts
 │   │       │   └── routes/
-│   │       │       ├── +page.svelte
+│   │       │       ├── Page.svelte
 │   │       │       ├── items/
-│   │       │       │   └── +page.svelte
+│   │       │       │   └── Page.svelte
 │   │       │       └── transactions/
-│   │       │           └── +page.svelte
+│   │       │           └── Page.svelte
 │   │       │
 │   │       ├── products/
 │   │       │   ├── index.ts
@@ -676,9 +675,9 @@ frontend/
 │   │       │   ├── messages.ts
 │   │       │   ├── stores.ts
 │   │       │   └── routes/
-│   │       │       ├── +page.svelte
+│   │       │       ├── Page.svelte
 │   │       │       └── [id]/
-│   │       │           └── +page.svelte
+│   │       │           └── Page.svelte
 │   │       │
 │   │       ├── users/
 │   │       │   ├── index.ts
@@ -687,9 +686,9 @@ frontend/
 │   │       │   ├── messages.ts
 │   │       │   ├── stores.ts
 │   │       │   └── routes/
-│   │       │       ├── +page.svelte
+│   │       │       ├── Page.svelte
 │   │       │       └── [id]/
-│   │       │           └── +page.svelte
+│   │       │           └── Page.svelte
 │   │       │
 │   │       ├── documents/
 │   │       │   ├── index.ts
@@ -698,9 +697,9 @@ frontend/
 │   │       │   ├── messages.ts
 │   │       │   ├── stores.ts
 │   │       │   └── routes/
-│   │       │       ├── +page.svelte
+│   │       │       ├── Page.svelte
 │   │       │       └── upload/
-│   │       │           └── +page.svelte
+│   │       │           └── Page.svelte
 │   │       │
 │   │       ├── invoices/
 │   │       │   ├── index.ts
@@ -709,9 +708,9 @@ frontend/
 │   │       │   ├── messages.ts
 │   │       │   ├── stores.ts
 │   │       │   └── routes/
-│   │       │       ├── +page.svelte
+│   │       │       ├── Page.svelte
 │   │       │       └── [id]/
-│   │       │           └── +page.svelte
+│   │       │           └── Page.svelte
 │   │       │
 │   │       ├── payments/
 │   │       │   ├── index.ts
@@ -720,7 +719,7 @@ frontend/
 │   │       │   ├── messages.ts
 │   │       │   ├── stores.ts
 │   │       │   └── routes/
-│   │       │       └── +page.svelte
+│   │       │       └── Page.svelte
 │   │       │
 │   │       └── orders/
 │   │           ├── index.ts
@@ -729,14 +728,12 @@ frontend/
 │   │           ├── messages.ts
 │   │           ├── stores.ts
 │   │           └── routes/
-│   │               └── +page.svelte
+│   │               └── Page.svelte
 │   │
-│   └── routes/
-│       ├── +layout.svelte
-│       ├── +layout.server.ts
-│       ├── +page.svelte
-│       └── [[...catchall]]/
-│           └── +page.svelte
+│   ├── lib/router/
+│   ├── pages/
+│   ├── App.svelte
+│   └── main.ts
 │
 ├── package.json
 ├── svelte.config.js
@@ -828,7 +825,6 @@ frontend/
 {
   "dependencies": {
     "svelte": "^5.0.0",
-    "sveltekit": "^2.0.0",
     "chart.js": "^4.4.0",
     "date-fns": "^3.0.0",
     "zod": "^3.22.0"

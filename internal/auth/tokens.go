@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"crypto/rand"
+	"crypto/subtle"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -32,7 +33,14 @@ type TokenClaims struct {
 	Role        string   `json:"role"`
 	TenantRole  string   `json:"tenantRole"`
 	Permissions []string `json:"permissions"`
+	Use         string   `json:"use"`
 }
+
+// Token uses. A refresh token must never be accepted as an access token.
+const (
+	tokenUseAccess  = "access"
+	tokenUseRefresh = "refresh"
+)
 
 type TokenPair struct {
 	AccessToken  string    `json:"accessToken"`
@@ -69,7 +77,11 @@ func NewJWTService(cfg *config.AuthConfig, log *logger.Logger) *JWTService {
 		config:    cfg,
 		logger:    log,
 		jwtSecret: []byte(cfg.JWT_SECRET),
-		jwtParser: &jwt.Parser{},
+		jwtParser: jwt.NewParser(
+			jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}),
+			jwt.WithIssuer(cfg.JWT_ISSUER),
+			jwt.WithExpirationRequired(),
+		),
 	}
 }
 
@@ -92,6 +104,7 @@ func (s *JWTService) GenerateAccessToken(user *domain.User) (string, time.Time, 
 		Role:        user.Role,
 		TenantRole:  user.TenantRole,
 		Permissions: user.Permissions,
+		Use:         tokenUseAccess,
 	}
 
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
@@ -106,14 +119,19 @@ func (s *JWTService) GenerateAccessToken(user *domain.User) (string, time.Time, 
 func (s *JWTService) GenerateRefreshToken(userID, tenantID string) (string, time.Time, error) {
 	expiresAt := time.Now().UTC().Add(s.config.RefreshTokenExpiry)
 
-	claims := jwt.RegisteredClaims{
-		Subject:   userID,
-		Issuer:    s.config.JWT_ISSUER,
-		Audience:  jwt.ClaimStrings{tenantID},
-		ExpiresAt: jwt.NewNumericDate(expiresAt),
-		IssuedAt:  jwt.NewNumericDate(time.Now().UTC()),
-		NotBefore: jwt.NewNumericDate(time.Now().UTC()),
-		ID:        uuid.New().String(),
+	claims := TokenClaims{
+		RegisteredClaims: jwt.RegisteredClaims{
+			Subject:   userID,
+			Issuer:    s.config.JWT_ISSUER,
+			Audience:  jwt.ClaimStrings{tenantID},
+			ExpiresAt: jwt.NewNumericDate(expiresAt),
+			IssuedAt:  jwt.NewNumericDate(time.Now().UTC()),
+			NotBefore: jwt.NewNumericDate(time.Now().UTC()),
+			ID:        uuid.New().String(),
+		},
+		UserID:   userID,
+		TenantID: tenantID,
+		Use:      tokenUseRefresh,
 	}
 
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
@@ -145,6 +163,24 @@ func (s *JWTService) ValidateToken(tokenString string) (*TokenClaims, error) {
 	return claims, nil
 }
 
+// ValidateAccessToken checks a token that a caller sent to use the API.
+func (s *JWTService) ValidateAccessToken(tokenString string) (*TokenClaims, error) {
+	claims, err := s.ValidateToken(tokenString)
+	if err != nil {
+		return nil, err
+	}
+	if claims.Use != tokenUseAccess {
+		return nil, fmt.Errorf("not an access token")
+	}
+	if _, err := uuid.Parse(claims.UserID); err != nil {
+		return nil, fmt.Errorf("invalid user in token: %w", err)
+	}
+	if _, err := uuid.Parse(claims.TenantID); err != nil {
+		return nil, fmt.Errorf("invalid tenant in token: %w", err)
+	}
+	return claims, nil
+}
+
 func (s *TokenService) GenerateTokenPair(user *domain.User) (*TokenPair, error) {
 	accessToken, accessExpiresAt, err := s.jwtService.GenerateAccessToken(user)
 	if err != nil {
@@ -158,7 +194,7 @@ func (s *TokenService) GenerateTokenPair(user *domain.User) (*TokenPair, error) 
 
 	refreshKey := fmt.Sprintf("refresh:%s", user.ID.String())
 	if err := s.redis.Set(context.Background(), refreshKey, refreshToken, s.config.RefreshTokenExpiry); err != nil {
-		s.logger.Error("Failed to store refresh token", "error", err)
+		return nil, fmt.Errorf("failed to store refresh token: %w", err)
 	}
 
 	return &TokenPair{
@@ -170,32 +206,18 @@ func (s *TokenService) GenerateTokenPair(user *domain.User) (*TokenPair, error) 
 	}, nil
 }
 
-func (s *TokenService) RefreshTokens(ctx context.Context, refreshToken string) (*TokenPair, error) {
+// VerifyRefreshToken checks a refresh token and returns its claims. Each user has one
+// valid refresh token: using it, signing out or changing the password replaces it.
+func (s *TokenService) VerifyRefreshToken(ctx context.Context, refreshToken string) (*TokenClaims, error) {
 	claims, err := s.jwtService.ValidateToken(refreshToken)
-	if err != nil {
+	if err != nil || claims.Use != tokenUseRefresh {
 		return nil, apperr.Unauthorized("invalid refresh token")
 	}
-
-	refreshKey := fmt.Sprintf("refresh:%s", claims.UserID)
-	storedToken, err := s.redis.Get(ctx, refreshKey)
-	if err != nil {
-		return nil, apperr.Unauthorized("refresh token not found or expired")
-	}
-
-	if storedToken != refreshToken {
+	stored, err := s.redis.Get(ctx, fmt.Sprintf("refresh:%s", claims.UserID))
+	if err != nil || subtle.ConstantTimeCompare([]byte(stored), []byte(refreshToken)) != 1 {
 		return nil, apperr.Unauthorized("refresh token has been revoked")
 	}
-
-	user, err := s.GetUserByID(ctx, claims.UserID, claims.TenantID)
-	if err != nil {
-		return nil, err
-	}
-
-	if user.Status != domain.UserStatusActive {
-		return nil, apperr.Unauthorized("user account is not active")
-	}
-
-	return s.GenerateTokenPair(user)
+	return claims, nil
 }
 
 func (s *TokenService) RevokeRefreshToken(ctx context.Context, userID string) error {
@@ -221,10 +243,6 @@ func (s *TokenService) IsTokenBlacklisted(ctx context.Context, tokenID string) (
 func (s *TokenService) BlacklistToken(ctx context.Context, tokenID string, ttl time.Duration) error {
 	key := fmt.Sprintf("access:blacklist:%s", tokenID)
 	return s.redis.Set(ctx, key, "true", ttl)
-}
-
-func (s *TokenService) GetUserByID(ctx context.Context, userID, tenantID string) (*domain.User, error) {
-	return nil, fmt.Errorf("not implemented")
 }
 
 type Session struct {

@@ -175,7 +175,7 @@ export function createPluginRegistry(coreAPI: CoreAPI): PluginRegistry {
         await definition.setup?.(context);
 
         if (definition.routes) {
-          coreAPI.routes.register(definition.routes.routes);
+          coreAPI.routes.register(definition.routes.routes, definition.routes.basePath, manifest.id);
         }
 
         if (definition.messages) {
