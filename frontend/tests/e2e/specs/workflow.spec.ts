@@ -208,6 +208,112 @@ test('enters a supplier and a bill by hand', async () => {
   await expect(main(page)).toContainText('Wrong price');
 });
 
+test('tracks time in two positions, approves and invoices it', async () => {
+  test.setTimeout(60_000);
+  await page.goto('/time/positions');
+  for (const [name, rate] of [[`Developer ${run}`, '60'], [`Lead ${run}`, '90']]) {
+    await page.locator('#positionName').fill(name);
+    await page.locator('#positionRate').fill(rate);
+    await main(page).getByRole('button', { name: 'Add Position' }).click();
+    await expect(main(page).getByRole('listitem').filter({ hasText: name })).toBeVisible();
+  }
+
+  await page.goto('/time/projects/new');
+  await page.locator('#projectName').fill(`Website ${run}`);
+  await choose('#projectClient', client);
+  await main(page).getByRole('button', { name: '+ Add Member' }).click();
+  for (const [index, position] of [`Developer ${run}`, `Lead ${run}`].entries()) {
+    await page.locator(`#member-${index}`).selectOption({ index: 1 });
+    await page.locator(`#position-${index}`).selectOption({ label: position });
+  }
+  await expect(page.locator('#rate-1')).toHaveValue('90');
+  await main(page).getByRole('button', { name: 'Save Project' }).click();
+  await expect(main(page).locator('h1')).toContainText(`Website ${run}`);
+  const project = page.url();
+
+  await page.goto('/time');
+  await choose('#timerPlace', `Website ${run}.*Developer`);
+  await page.locator('#timerDescription').fill('Login page');
+  await main(page).getByRole('button', { name: 'Start Timer' }).click();
+  await expect(page.getByRole('timer')).toHaveText('0:00:02');
+  await page.reload();
+  await main(page).getByRole('button', { name: 'Stop' }).click();
+  await expect(main(page)).toContainText('Login page');
+
+  const today = main(page).locator(`section[data-date="${new Date().toLocaleDateString('sv-SE')}"]`);
+  await today.getByRole('button', { name: /^Add time/ }).click();
+  await choose('#entryPlace', `Website ${run}.*Lead`);
+  await page.locator('#entryTime').fill('1:30');
+  await page.locator('#entryDescription').fill('Planning');
+  await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
+  await expect(today).toContainText('1:31');
+  await main(page).getByRole('button', { name: 'Submit Week' }).click();
+  await expect(today).toContainText('Submitted');
+
+  await page.goto('/time/approvals');
+  await expect(main(page)).toContainText('Planning');
+  await main(page).getByRole('checkbox', { name: 'Select all' }).check();
+  await main(page).getByRole('button', { name: 'Approve', exact: true }).click();
+  await expect(main(page)).toContainText('No time entries found');
+
+  await page.goto('/time/reports');
+  await expect(main(page)).toContainText('€136.00');
+  await main(page).getByRole('button', { name: /^▸/ }).first().click();
+  await expect(main(page).getByRole('cell', { name: `Lead ${run}`, exact: true })).toHaveCount(2);
+
+  await page.goto('/time/billing');
+  await main(page).getByRole('checkbox', { name: `Website ${run}` }).check();
+  await page.locator('#taxRate').fill('20');
+  await page.locator('#taxRate').blur();
+  await expect(main(page)).toContainText('Total €163.44');
+  await main(page).getByRole('button', { name: 'Create Draft Invoice' }).click();
+  await expect(page).toHaveURL(/\/invoices\/[0-9a-f-]{36}$/);
+  await expect(main(page)).toContainText('€163.44');
+  await expect(main(page)).toContainText(`Website ${run}: Lead ${run}`);
+
+  // The project brings together its invoices, orders and bills
+  await page.getByTestId('project-link').getByRole('link', { name: `Website ${run}` }).click();
+  await expect(page).toHaveURL(project);
+  await expect(main(page)).toContainText('and €136.20 in drafts');
+
+  await main(page).getByRole('button', { name: 'New Order' }).click();
+  await expect(page.locator('#client')).toContainText(client);
+  await page.locator('#product-name-0').fill('Licence');
+  await page.locator('#price-0').fill('500');
+  await main(page).getByRole('button', { name: 'Create Order' }).click();
+  await expect(page.getByTestId('project-link')).toContainText(`Website ${run}`);
+
+  await page.goto(project);
+  await main(page).getByRole('button', { name: 'New Supplier Bill' }).click();
+  await choose('#supplier', `Farm ${run}`);
+  await page.locator('#billNumber').fill('P-1');
+  await main(page).getByLabel('Net amount').fill('30');
+  await main(page).getByRole('button', { name: 'Save Bill' }).click();
+  await expect(page.getByTestId('project-link')).toContainText(`Website ${run}`);
+
+  await page.goto(project);
+  await expect(main(page)).toContainText('$500.00');
+  await expect(main(page).getByRole('link', { name: 'P-1' })).toBeVisible();
+});
+
+test('makes a project from an order and changes its link', async () => {
+  await page.goto('/orders/new');
+  await choose('#client', client);
+  await page.locator('#product-name-0').fill(`Shop ${run}`);
+  await page.locator('#price-0').fill('900');
+  await main(page).getByRole('button', { name: 'Create Order' }).click();
+  await main(page).getByRole('button', { name: 'Create Project' }).click();
+  await expect(page.locator('#projectName')).toHaveValue(`Shop ${run}`);
+  await expect(page.locator('#projectClient')).toContainText(client);
+  await main(page).getByRole('button', { name: 'Save Project' }).click();
+  await expect(main(page)).toContainText('Fixed price');
+  await main(page).getByRole('link', { name: /^ORD/ }).click();
+  await page.getByTestId('project-link').getByRole('button', { name: 'Change project' }).click();
+  await choose('#linkProject', 'No project');
+  await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByTestId('project-link')).not.toContainText(`Shop ${run}`);
+});
+
 test('uploads a document and finds it by its text', async () => {
   await page.goto('/documents/upload');
   await page.locator('input[type="file"]').setInputFiles({
@@ -226,7 +332,7 @@ test('uploads a document and finds it by its text', async () => {
 test('every list and detail page loads with real data', async () => {
   test.setTimeout(90_000);
   for (const path of ['/dashboard', '/clients', '/products', '/inventory', '/inventory/items', '/inventory/transactions', '/inventory/adjustments',
-    '/inventory/reservations', '/warehouse', '/orders', '/invoices', '/payments', '/payments/reconcile', '/bills', '/bills/vat-ledger', '/suppliers', '/documents', '/users', '/users/roles', '/users/permissions', '/settings']) {
+    '/inventory/reservations', '/warehouse', '/orders', '/invoices', '/payments', '/payments/reconcile', '/bills', '/bills/vat-ledger', '/suppliers', '/time', '/time/approvals', '/time/projects', '/time/positions', '/time/billing', '/time/reports', '/documents', '/users', '/users/roles', '/users/permissions', '/settings']) {
     await page.goto(path);
     await expect(main(page).locator('h1, h2').first()).toBeVisible();
     await page.waitForLoadState('networkidle');

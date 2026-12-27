@@ -4,6 +4,8 @@
   import { onMount } from 'svelte';
   import { goto } from '$lib/router';
   import { page } from '$lib/router';
+  import ProjectLink from '$lib/plugins/time/components/ProjectLink.svelte';
+  import { may } from '$lib/plugins/time/display';
   import Button from '$lib/shared/components/forms/Button.svelte';
   import Input from '$lib/shared/components/forms/Input.svelte';
   import Card from '$lib/shared/components/layout/Card.svelte';
@@ -15,12 +17,15 @@
   import {
     getOrderById,
     invoiceOrder,
+    setOrderProject,
     updateOrderStatus,
     type Order,
     type OrderStatus
   } from '$lib/shared/api/orders';
   import { toast } from '$lib/shared/stores/toast';
 
+  const canEdit = may('order:write');
+  const canManage = may('time:delete');
   let order: Order | null = null;
   let loading = true;
   let error: string | null = null;
@@ -340,6 +345,9 @@
             {:else if order.status !== 'pending' && order.status !== 'cancelled'}
               <Button variant="secondary" on:click={handleInvoice} disabled={actionLoading}>{t('Create Invoice')}</Button>
             {/if}
+            {#if !order.projectId && order.status !== 'cancelled' && $canEdit && $canManage}
+              <Button variant="secondary" on:click={() => goto(`/time/projects/new?orderId=${order?.id}`)}>{t('Create Project')}</Button>
+            {/if}
             {#if order.status !== 'shipped' && order.status !== 'delivered' && order.status !== 'cancelled'}
               <Button
                 variant="danger"
@@ -363,6 +371,10 @@
             <div class="summary-row">
               <span class="summary-label">{t('Client')}</span>
               <span class="summary-value">{order.clientName}</span>
+            </div>
+            <div class="summary-row">
+              <span class="summary-label">{t('Project')}</span>
+              <span class="summary-value"><ProjectLink projects={order.projectId ? [{ id: order.projectId, name: order.projectName }] : []} clientId={order.clientId} editable={$canEdit} save={async (projectId) => { if (order) order = await setOrderProject(order.id, projectId); }} /></span>
             </div>
             <div class="summary-row">
               <span class="summary-label">{t('Total')}</span>

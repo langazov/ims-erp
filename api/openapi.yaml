@@ -49,6 +49,8 @@ tags:
     description: Invoice management and billing
   - name: Purchases
     description: Suppliers and their bills
+  - name: Time
+    description: Time on projects, its approval and invoicing
   - name: Payments
     description: Payment processing and transactions
   - name: Products
@@ -687,6 +689,10 @@ paths:
                   type: string
                 notes:
                   type: string
+                projectId:
+                  type: string
+                  format: uuid
+                  description: The project that the cost is for
                 vatBreakdown:
                   type: array
                   items:
@@ -730,6 +736,516 @@ paths:
       tags:
         - Purchases
       summary: Count bills and what is to pay
+      responses:
+        '200':
+          description: Totals
+
+  /time/people:
+    get:
+      tags:
+        - Time
+      summary: People who can be put on a project
+      responses:
+        '200':
+          description: Names
+
+  /time/positions:
+    get:
+      tags:
+        - Time
+      summary: List positions
+      responses:
+        '200':
+          description: Positions, with rates for those who manage time
+    post:
+      tags:
+        - Time
+      summary: Add a position
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '201':
+          description: The position
+
+  /time/positions/{id}:
+    patch:
+      tags:
+        - Time
+      summary: Change a position
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: The position
+    delete:
+      tags:
+        - Time
+      summary: Delete an unused position
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Deleted
+
+  /time/projects:
+    get:
+      tags:
+        - Time
+      summary: List projects
+      parameters:
+        - in: query
+          name: search
+          schema:
+            type: string
+        - in: query
+          name: status
+          schema:
+            type: string
+        - in: query
+          name: clientId
+          schema:
+            type: string
+        - in: query
+          name: page
+          schema:
+            type: string
+        - in: query
+          name: pageSize
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Projects
+    post:
+      tags:
+        - Time
+      summary: Add a project with its team
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '201':
+          description: The project
+
+  /time/projects/{id}/summary:
+    get:
+      tags:
+        - Time
+      summary: Orders, invoices, bills, time and amounts of a project
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Amounts are without VAT and per currency. Lists are null without permission to read them.
+        '403':
+          description: Needs time:delete
+  /orders/{id}/project:
+    put:
+      tags:
+        - Orders
+      summary: Put an order on a project
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                projectId:
+                  type: string
+                  format: uuid
+                  nullable: true
+                  description: Null takes the project off
+      responses:
+        '200':
+          description: The changed document
+        '400':
+          description: The project is for another client
+        '404':
+          description: Not found
+  /invoices/{id}/project:
+    put:
+      tags:
+        - Invoices
+      summary: Put all lines of an invoice on a project
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                projectId:
+                  type: string
+                  format: uuid
+                  nullable: true
+                  description: Null takes the project off
+      responses:
+        '200':
+          description: The changed document
+        '400':
+          description: The project is for another client
+        '404':
+          description: Not found
+  /bills/{id}/project:
+    put:
+      tags:
+        - Bills
+      summary: Put a supplier bill on a project
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                projectId:
+                  type: string
+                  format: uuid
+                  nullable: true
+                  description: Null takes the project off
+      responses:
+        '200':
+          description: The changed document
+        '400':
+          description: The project is for another client
+        '404':
+          description: Not found
+  /time/projects/{id}:
+    get:
+      tags:
+        - Time
+      summary: Get a project
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The project
+    patch:
+      tags:
+        - Time
+      summary: Change a project or its team
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: The project
+    delete:
+      tags:
+        - Time
+      summary: Delete a project without time
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Deleted
+
+  /time/entries:
+    get:
+      tags:
+        - Time
+      summary: List time entries
+      parameters:
+        - in: query
+          name: projectId
+          schema:
+            type: string
+        - in: query
+          name: userId
+          schema:
+            type: string
+        - in: query
+          name: positionId
+          schema:
+            type: string
+        - in: query
+          name: status
+          schema:
+            type: string
+        - in: query
+          name: dateFrom
+          schema:
+            type: string
+        - in: query
+          name: dateTo
+          schema:
+            type: string
+        - in: query
+          name: page
+          schema:
+            type: string
+        - in: query
+          name: pageSize
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Time entries
+    post:
+      tags:
+        - Time
+      summary: Enter time
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '201':
+          description: The time entry
+
+  /time/entries/status:
+    post:
+      tags:
+        - Time
+      summary: Submit, withdraw, approve, reject or reopen time entries
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: How many were changed
+
+  /time/entries/{id}:
+    patch:
+      tags:
+        - Time
+      summary: Change a draft or rejected entry
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: The time entry
+    delete:
+      tags:
+        - Time
+      summary: Delete a draft or rejected entry
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Deleted
+
+  /time/timer:
+    get:
+      tags:
+        - Time
+      summary: The caller's running timer, 204 if there is none
+      responses:
+        '200':
+          description: The timer
+    post:
+      tags:
+        - Time
+      summary: Start a timer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '201':
+          description: The timer
+    delete:
+      tags:
+        - Time
+      summary: Discard the timer
+      responses:
+        '204':
+          description: Discarded
+
+  /time/timer/stop:
+    post:
+      tags:
+        - Time
+      summary: Stop the timer and save its time
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '201':
+          description: The time entry
+
+  /time/unbilled:
+    get:
+      tags:
+        - Time
+      summary: Time to invoice per project
+      parameters:
+        - in: query
+          name: dateFrom
+          schema:
+            type: string
+        - in: query
+          name: dateTo
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Projects, and credited invoices whose time can be billed again
+
+  /time/invoices/preview:
+    post:
+      tags:
+        - Time
+      summary: Lines and totals of an invoice for time
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: The preview
+
+  /time/invoices:
+    post:
+      tags:
+        - Time
+      summary: Create a draft invoice from approved time
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '201':
+          description: The invoice
+
+  /time/invoices/{id}/release:
+    post:
+      tags:
+        - Time
+      summary: Free the time of a credited invoice
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Freed
+
+  /time/report:
+    get:
+      tags:
+        - Time
+      summary: Statistics per developer, project, position and day
+      parameters:
+        - in: query
+          name: projectId
+          schema:
+            type: string
+        - in: query
+          name: userId
+          schema:
+            type: string
+        - in: query
+          name: dateFrom
+          schema:
+            type: string
+        - in: query
+          name: dateTo
+          schema:
+            type: string
       responses:
         '200':
           description: Totals

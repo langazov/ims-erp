@@ -4,7 +4,8 @@
   import LineVat from '../../components/LineVat.svelte';
   import InvoiceReferences from '../../components/InvoiceReferences.svelte';
   import { onMount } from 'svelte';
-  import { goto } from '$lib/router';
+  import { goto, page } from '$lib/router';
+  import ProjectPicker from '$lib/plugins/time/components/ProjectPicker.svelte';
   import Button from '$lib/shared/components/forms/Button.svelte';
   import Input from '$lib/shared/components/forms/Input.svelte';
   import Select from '$lib/shared/components/forms/Select.svelte';
@@ -23,6 +24,7 @@
 
   // ── Form state ─────────────────────────────────────────────────────────────
   let clientId = '';
+  let projectId = $page.url.searchParams.get('projectId') ?? '';
   let issueDate = new Date().toISOString().split('T')[0];
   let paymentTerm = 'net30';
   let dueDate = dueDateFor(issueDate, paymentTerm) ?? '';
@@ -75,7 +77,7 @@
     if (!validate()) return;
     submitting = true;
     try {
-      const invoice = await createInvoice({ clientId, currency, issueDate, dueDate, notes, terms, ...toReferenceInput(references), items: toItems(lineItems) });
+      const invoice = await createInvoice({ clientId, currency, issueDate, dueDate, notes, terms, ...toReferenceInput(references), items: toItems(lineItems.map((line) => ({ ...line, projectId: projectId || null }))) });
       toast.success(t('Invoice created successfully'));
       goto(`/invoices/${invoice.id}`);
     } catch (err) {
@@ -150,6 +152,7 @@
               />
             {/if}
           </div>
+          <div class="field-full"><ProjectPicker bind:value={projectId} bind:clientId /></div>
 
           <Select
             id="currency"

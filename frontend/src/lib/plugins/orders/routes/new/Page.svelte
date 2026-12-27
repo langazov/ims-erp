@@ -5,7 +5,8 @@
   import { getProducts, type Product } from '$lib/shared/api/products';
   import { errorMessage } from '$lib/shared/api';
   import { onMount } from 'svelte';
-  import { goto } from '$lib/router';
+  import { goto, page } from '$lib/router';
+  import ProjectPicker from '$lib/plugins/time/components/ProjectPicker.svelte';
   import Button from '$lib/shared/components/forms/Button.svelte';
   import Input from '$lib/shared/components/forms/Input.svelte';
   import Select from '$lib/shared/components/forms/Select.svelte';
@@ -29,6 +30,7 @@
   let clientsLoading = true;
 
   let selectedClientId = '';
+  let projectId = $page.url.searchParams.get('projectId') ?? '';
   let shippingStreet = '';
   let shippingCity = '';
   let shippingState = '';
@@ -122,7 +124,8 @@
         items,
         shippingAddress,
         taxRate: parseFloat(taxRate) || 0,
-        notes: notes.trim() || undefined
+        notes: notes.trim() || undefined,
+        projectId: projectId || undefined
       });
 
       goto(`/orders/${newOrder.id}`);
@@ -174,6 +177,7 @@
             bind:value={selectedClientId}
           />
         {/if}
+        <div class="mt-4"><ProjectPicker bind:value={projectId} bind:clientId={selectedClientId} /></div>
       </Card>
 
       <!-- Line Items -->

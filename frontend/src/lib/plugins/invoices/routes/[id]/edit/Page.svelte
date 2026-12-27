@@ -50,7 +50,7 @@
 
   function addLineItem() {
     if (isLocked) return;
-    lineItems = [...lineItems, newLine()];
+    lineItems = [...lineItems, newLine(lineItems.at(-1)?.projectId)];
   }
 
   function removeLineItem(id: string) {
@@ -110,7 +110,9 @@
     if (isLocked || !validate()) return;
     submitting = true;
     try {
-      await updateInvoice(invoiceId, { clientId, currency, issueDate, dueDate, notes, terms, ...toReferenceInput(references), items: toItems(lineItems) });
+      // Projects belong to the client, so another client leaves them behind
+      const lines = clientId === invoice?.clientId ? lineItems : lineItems.map((line) => ({ ...line, projectId: null }));
+      await updateInvoice(invoiceId, { clientId, currency, issueDate, dueDate, notes, terms, ...toReferenceInput(references), items: toItems(lines) });
       toast.success(t('Invoice updated'));
       goto(`/invoices/${invoiceId}`);
     } catch (err) {

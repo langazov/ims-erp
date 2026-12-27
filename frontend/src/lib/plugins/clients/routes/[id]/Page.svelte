@@ -12,9 +12,13 @@
   import Badge from '$lib/shared/components/display/Badge.svelte';
   import Spinner from '$lib/shared/components/display/Spinner.svelte';
   import { clientsStore } from '../../stores';
+  import { canManage, canSeeProjects } from '$lib/plugins/time/display';
+  import { getProjects, type Project } from '$lib/shared/api/time';
+  import { loadAll } from '$lib/shared/utils/files';
   import type { Client, ClientStatus, UpdateClientRequest } from '$lib/shared/api/clients';
 
   let client: Client | null = null;
+  let projects: Project[] = [];
   let loading = true;
   let editing = false;
   let saving = false;
@@ -115,6 +119,9 @@
       toast.error(errorMessage(error, t('The client could not be loaded')));
     } finally {
       loading = false;
+    }
+    if (client && $canSeeProjects) {
+      projects = await loadAll((page, pageSize) => getProjects({ clientId, page, pageSize, sortBy: 'name', sortOrder: 'asc' })).catch(() => []);
     }
   });
 </script>
@@ -301,6 +308,22 @@
           <p class="no-tags">{t('No tags assigned')}</p>
         {/if}
       </Card>
+
+      {#if $canSeeProjects}
+        <Card>
+          <h2 class="card-title">{t('Projects')}</h2>
+          <ul class="space-y-2 text-sm">
+            {#each projects as project (project.id)}
+              <li><a class="text-primary-600 hover:underline" href="/time/projects/{project.id}">{project.name}</a>{#if project.status !== 'active'} <Badge variant="gray">{value(project.status)}</Badge>{/if}</li>
+            {:else}
+              <li class="no-tags">{t('No projects for this client')}</li>
+            {/each}
+          </ul>
+          {#if $canManage && client.status === 'active'}
+            <div class="mt-3"><Button variant="secondary" size="sm" on:click={() => goto(`/time/projects/new?clientId=${client?.id}`)}>{t('New Project')}</Button></div>
+          {/if}
+        </Card>
+      {/if}
     </div>
   {/if}
 </div>

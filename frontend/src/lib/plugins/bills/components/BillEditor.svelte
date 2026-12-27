@@ -10,13 +10,15 @@
   import { errorMessage } from '$lib/shared/api';
   import { createBill, getSuppliers, updateBill, type Bill, type Supplier } from '$lib/shared/api/bills';
   import { loadAll } from '$lib/shared/utils/files';
+  import ProjectPicker from '$lib/plugins/time/components/ProjectPicker.svelte';
   import { currencyOptions, vatCategoryOptions } from '$lib/plugins/invoices/form';
   import { billForm, billProblem, emptyBill, newRow, toBillInput, totalOf, vatOf, type VatRow } from '../form';
   import { money, today } from '../display';
 
-  let { bill, supplierId = '', onsaved, oncancel }: { bill?: Bill; supplierId?: string; onsaved: (saved: Bill) => void; oncancel: () => void } = $props();
+  let { bill, supplierId = '', projectId = '', onsaved, oncancel }: { bill?: Bill; supplierId?: string; projectId?: string; onsaved: (saved: Bill) => void; oncancel: () => void } = $props();
 
   let form = $state(untrack(() => (bill ? billForm(bill) : emptyBill(today(), supplierId))));
+  let project = $state(untrack(() => projectId));
   let suppliers: Supplier[] = $state([]);
   let error = $state('');
   let saving = $state(false);
@@ -48,7 +50,7 @@
     saving = true;
     try {
       const input = toBillInput($state.snapshot(form));
-      onsaved(await (bill ? updateBill(bill.id, input) : createBill(input)));
+      onsaved(await (bill ? updateBill(bill.id, input) : createBill({ ...input, projectId: project || undefined })));
     } catch (err) {
       error = errorMessage(err, t('The bill could not be saved'));
     } finally {
@@ -71,6 +73,7 @@
       <Input id="billIban" label={t('Pay to IBAN')} bind:value={form.iban} />
       <Input id="billReference" label={t('Payment reference')} bind:value={form.paymentReference} />
       <Input id="billOrder" label={t('Purchase order')} bind:value={form.purchaseOrder} />
+      {#if !bill}<ProjectPicker id="billProject" bind:value={project} helpText={t('The project that this cost is for')} />{/if}
     </div>
   </Card>
   <Card>

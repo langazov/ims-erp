@@ -280,6 +280,12 @@
                   <dt>{t('Upload Date')}</dt>
                   <dd>{formatDate(document.createdAt)}</dd>
                 </div>
+                {#if document.entityType === 'project' && document.entityId}
+                  <div class="info-item">
+                    <dt>{t('Project')}</dt>
+                    <dd><a class="text-primary-600 hover:underline" href="/time/projects/{document.entityId}">{t('Open project')}</a></dd>
+                  </div>
+                {/if}
                 <div class="info-item">
                   <dt>{t('Document ID')}</dt>
                   <dd class="mono">{document.id}</dd>

@@ -12,6 +12,9 @@ const icons: Record<string, string> = {
   document: '📁',
   bill: '📥',
   supplier: '🚚',
+  time: '⏱️',
+  project: '🗂️',
+  position: '🧑‍💻',
   user: '👥'
 };
 
@@ -24,7 +27,8 @@ const pages: Record<string, string> = {
   payment: '/payments/',
   document: '/documents/',
   bill: '/bills/',
-  supplier: '/suppliers/'
+  supplier: '/suppliers/',
+  project: '/time/projects/'
 };
 
 /** Actions on something else than the module's own records. Their name does not lead to a page. */
@@ -36,6 +40,10 @@ const special: Record<string, string> = {
   'user:role_deleted': t('Role deleted:'),
   'client:imported': t('Import:'),
   'client:bulk_updated': t('Bulk change:'),
+  'time:approved': t('Time approved:'),
+  'time:rejected': t('Time rejected:'),
+  'time:reopened': t('Approval of time taken back:'),
+  'time:released': t('Time can be invoiced again:'),
   'inventory:stock_added': t('Stock added:'),
   'inventory:reserved': t('Stock reserved:'),
   'inventory:adjusted': t('Stock adjusted:')

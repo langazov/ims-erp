@@ -254,6 +254,13 @@ func (a *API) deleteClient(r *httpapi.Request) (interface{}, error) {
 	if client.OrderCount+client.InvoiceCount > 0 {
 		return nil, apperr.Conflict("this client has orders or invoices, set them to inactive instead")
 	}
+	projects, err := a.projects.Count(r.Context(), r.TenantID(), bson.M{"clientId": client.ID})
+	if err != nil {
+		return nil, err
+	}
+	if projects > 0 {
+		return nil, apperr.Conflict("this client has projects, set them to inactive instead")
+	}
 	if err := a.clients.Delete(r.Context(), r.TenantID(), client.ID.String(), nil); err != nil {
 		return nil, err
 	}
@@ -438,9 +445,10 @@ func (a *API) importClients(r *httpapi.Request) (interface{}, error) {
 	return map[string]interface{}{"created": created, "errors": failed}, nil
 }
 
-func deref(value *string) string {
+func deref[T any](value *T) T {
 	if value == nil {
-		return ""
+		var zero T
+		return zero
 	}
 	return *value
 }
@@ -501,6 +509,9 @@ func (a *API) mergeClients(r *httpapi.Request) (interface{}, error) {
 		return nil, err
 	}
 	if _, err := a.invoices.UpdateMany(ctx, tenantID, match, move); err != nil {
+		return nil, err
+	}
+	if _, err := a.projects.UpdateMany(ctx, tenantID, match, move); err != nil {
 		return nil, err
 	}
 	if _, err := a.payments.UpdateMany(ctx, tenantID, match, bson.M{"$set": bson.M{"clientId": target.ID}}); err != nil {

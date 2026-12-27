@@ -7,6 +7,8 @@
   import { errorMessage } from '$lib/shared/api';
   import { page } from '$lib/router';
   import { goto } from '$lib/router';
+  import ProjectLink from '$lib/plugins/time/components/ProjectLink.svelte';
+  import { may } from '$lib/plugins/time/display';
   import Button from '$lib/shared/components/forms/Button.svelte';
   import Card from '$lib/shared/components/layout/Card.svelte';
   import Badge from '$lib/shared/components/display/Badge.svelte';
@@ -21,6 +23,7 @@
     getInvoiceXml,
     getInvoiceById,
     getInvoicePdf,
+    setInvoiceProject,
     updateInvoice,
     type Invoice
   } from '$lib/shared/api/invoices';
@@ -29,6 +32,7 @@
   // Follows the address, as a credit note links to its invoice on the same page
   $: invoiceId = $page.params.id;
 
+  const canEdit = may('invoice:write');
   let invoice: Invoice | null = null;
   let loading = true;
   let error: string | null = null;
@@ -232,6 +236,9 @@
               <span class="paid-text">{t('Paid: {0}', formatDate(invoice.paidDate))}</span>
             {/if}
           </div>
+          {#if invoice.projects.length || $canEdit}
+            <div class="invoice-dates">{t('Project')}: <ProjectLink projects={invoice.projects} clientId={invoice.clientId} editable={$canEdit} save={async (projectId) => { if (invoice) invoice = await setInvoiceProject(invoice.id, projectId); }} /></div>
+          {/if}
         </div>
 
         <div class="invoice-right">

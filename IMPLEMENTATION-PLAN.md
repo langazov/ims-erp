@@ -63,6 +63,8 @@ All tasks from the current implementation session have been completed:
 | **BI Reporting service** | ✅ Completed | 2026-02-03 |
 | **Invoice/Payment unit tests (22 tests)** | ✅ Completed | 2026-02-03 |
 | **EU invoicing: VAT Directive content, credit notes, EN 16931 e-invoices** | ✅ Completed | 2026-12-25 |
+| **Time tracking: projects, positions, approval, invoices from time, statistics** | ✅ Completed | 2026-12-27 |
+| **Projects linked to orders, invoices, supplier bills, documents and clients, with an overview** | ✅ Completed | 2026-12-27 |
 | **Bulgarian: pages, server messages, invoice PDF, password emails** | ✅ Completed | 2026-12-26 |
 | **Suppliers, incoming e-invoices, approval, purchase ledger** | ✅ Completed | 2026-12-25 |
 | **E-invoice provider connector (generic; no provider chosen yet)** | ⚠️ Partial | 2026-12-25 |

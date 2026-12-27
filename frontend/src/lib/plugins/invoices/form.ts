@@ -10,6 +10,7 @@ export interface FormLine {
   discount: number | null;
   taxRate: number | null;
   productId: string | null;
+  projectId: string | null;
   unitCode: string;
   vatCategory: VatCategory | '';
   vatReason: string;
@@ -95,8 +96,8 @@ export function termFor(issueDate: string, dueDate: string): string {
   return Object.keys(termDays).find((term) => dueDateFor(issueDate, term) === dueDate) ?? 'custom';
 }
 
-export function newLine(): FormLine {
-  return { id: crypto.randomUUID(), description: '', quantity: 1, unitPrice: 0, discount: 0, taxRate: 0, productId: null, unitCode: 'C62', vatCategory: '', vatReason: '' };
+export function newLine(projectId: string | null = null): FormLine {
+  return { id: crypto.randomUUID(), description: '', quantity: 1, unitPrice: 0, discount: 0, taxRate: 0, productId: null, projectId, unitCode: 'C62', vatCategory: '', vatReason: '' };
 }
 
 const cents = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
@@ -140,6 +141,7 @@ export function toItems(lines: FormLine[]): InvoiceItemInput[] {
     discount: lineAmounts(line).discount,
     taxRate: line.taxRate ?? 0,
     productId: line.productId,
+    projectId: line.projectId,
     unitCode: line.unitCode,
     vatCategory: line.taxRate ? 'S' : line.vatCategory,
     vatReason: line.taxRate || line.vatCategory !== 'E' ? '' : line.vatReason.trim()
@@ -158,6 +160,7 @@ export function fromItems(items: InvoiceItem[]): FormLine[] {
       discount: gross ? Number((((item.discount ?? 0) / gross) * 100).toFixed(6)) : 0,
       taxRate: item.taxRate ?? 0,
       productId: item.productId ?? null,
+      projectId: item.projectId ?? null,
       unitCode: item.unitCode || 'C62',
       vatCategory: item.taxRate ? '' : (item.vatCategory ?? ''),
       vatReason: item.vatReason ?? ''

@@ -40,7 +40,7 @@ Browser (Svelte 5 single-page app)
 | Order Service | 8086 | Orders from creation to delivery |
 | Warehouse Service | 8087 | Warehouses, locations, operations |
 | Payment Service | 8088 | Payments, refunds, Stripe webhook |
-| Invoice Service | 8089 | Invoices, credit notes and EN 16931 e-invoices; suppliers, their bills and the purchase ledger |
+| Invoice Service | 8089 | Invoices, credit notes and EN 16931 e-invoices; suppliers, their bills and the purchase ledger; time tracking |
 | Analytics Service | 8090 | Dashboard, reports, activity, search, notifications |
 | Document Service | 8091 | Files and their text |
 
@@ -130,6 +130,7 @@ ims-erp/
 
 ## Key Features
 
+- **Time tracking:** timer and weekly timesheets, several positions and rates per person, approval, invoices from approved time and statistics per developer; a project brings together its orders, invoices, supplier bills and documents
 - **English and Bulgarian:** pages, server messages, printed invoices and password emails; change the language on the sign-in page or under Settings
 
 ### Reads, Writes and Events

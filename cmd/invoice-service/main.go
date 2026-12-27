@@ -1,4 +1,4 @@
-// Command invoice-service handles invoices, suppliers and their bills.
+// Command invoice-service handles invoices, suppliers and their bills, and time tracking.
 package main
 
 import (
@@ -12,6 +12,7 @@ func main() {
 		env.API.RegisterInvoices(env.Router)
 		env.API.RegisterSuppliers(env.Router)
 		env.API.RegisterBills(env.Router)
+		env.API.RegisterTime(env.Router)
 		if env.Config.EInvoicing.URL != "" {
 			env.Every(20*time.Second, "send e-invoices", env.API.SendInvoices)
 		}

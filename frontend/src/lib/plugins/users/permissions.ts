@@ -23,6 +23,7 @@ const names: Record<string, string> = {
   invoice: t('Invoices'),
   payment: t('Payments'),
   purchase: t('Bills and suppliers'),
+  time: t('Time tracking'),
   document: t('Documents'),
   analytics: t('Reports'),
   user: t('Users and roles'),
@@ -32,7 +33,7 @@ const names: Record<string, string> = {
 const actionNames: Record<string, string> = { read: t('View'), write: t('Create and edit'), delete: t('Delete##permission') };
 
 /** Actions that mean something else than their name says. */
-const special: Record<string, string> = { 'payment:delete': t('Refund and cancel'), 'purchase:delete': t('Approve, pay and delete') };
+const special: Record<string, string> = { 'payment:delete': t('Refund and cancel'), 'purchase:delete': t('Approve, pay and delete'), 'time:write': t('Enter own time'), 'time:delete': t('Manage, approve and invoice') };
 
 /** Builds the rows of the permission lists from what the server knows. */
 export function permissionModules(list: { modules: string[]; actions: string[] }): PermissionModule[] {

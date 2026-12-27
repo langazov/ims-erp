@@ -10,9 +10,10 @@
   import ConfirmModal from '$lib/shared/components/layout/ConfirmModal.svelte';
   import Modal from '$lib/shared/components/layout/Modal.svelte';
   import { errorMessage } from '$lib/shared/api';
-  import { deleteBill, getBill, getBillXml, payBill, rejectBill, reopenBill, type Bill } from '$lib/shared/api/bills';
+  import { deleteBill, getBill, getBillXml, payBill, rejectBill, reopenBill, setBillProject, type Bill } from '$lib/shared/api/bills';
   import { toast } from '$lib/shared/stores/toast';
   import { saveFile } from '$lib/shared/utils/files';
+  import ProjectLink from '$lib/plugins/time/components/ProjectLink.svelte';
   import ApproveForm from '../../components/ApproveForm.svelte';
   import { badge, canApprove, canEdit, day, money, today } from '../../display';
 
@@ -111,6 +112,9 @@
         {#each facts as [label, value] (label)}
           <div><dt class="text-gray-500 dark:text-gray-400">{label}</dt><dd class="break-words font-medium text-gray-900 dark:text-gray-100">{value}</dd></div>
         {/each}
+        {#if bill.projectId || $canEdit}
+          <div><dt class="text-gray-500 dark:text-gray-400">{t('Project')}</dt><dd class="font-medium text-gray-900 dark:text-gray-100"><ProjectLink projects={bill.projectId ? [{ id: bill.projectId, name: bill.projectName }] : []} editable={$canEdit} save={async (projectId) => { bill = await setBillProject(id, projectId); }} /></dd></div>
+        {/if}
       </dl>
     </Card>
     <Card>

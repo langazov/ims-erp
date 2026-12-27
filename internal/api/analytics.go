@@ -636,6 +636,22 @@ func (a *API) search(r *httpapi.Request) (interface{}, error) {
 			results = append(results, searchResult{i.ID.String(), "invoice", i.InvoiceNumber, i.Total.StringFixed(2) + " " + i.Currency, "/invoices/" + i.ID.String()})
 		}
 	}
+	if allowed("time") {
+		filter, err := a.clientSearch(ctx, tenantID, text, "name")
+		if err != nil {
+			return nil, err
+		}
+		if !managesTime(r) {
+			filter["members.userId"] = r.User
+		}
+		page, err := a.projects.List(ctx, tenantID, filter, few)
+		if err != nil {
+			return nil, err
+		}
+		for _, p := range page.Data {
+			results = append(results, searchResult{p.ID.String(), "project", p.Name, p.Description, "/time/projects/" + p.ID.String()})
+		}
+	}
 	if allowed("document") {
 		page, err := a.documents.List(ctx, tenantID, repository.SearchFilter(text, "name", "tags", "text"), few)
 		if err != nil {
@@ -696,6 +712,17 @@ func (a *API) notifications(r *httpapi.Request) ([]Notification, error) {
 		for _, o := range page.Data {
 			result = append(result, Notification{ID: "order-" + o.ID.String(), Type: "info", Title: "Order " + o.OrderNumber + " needs confirmation",
 				Message: o.Total.StringFixed(2) + " " + o.Currency, URL: "/orders/" + o.ID.String(), Timestamp: o.CreatedAt})
+		}
+	}
+	if managesTime(r) {
+		submitted, err := a.timeEntries.List(ctx, tenantID, bson.M{"status": domain.TimeStatusSubmitted}, repository.ListOptions{PageSize: 1, SortBy: "updatedAt"})
+		if err != nil {
+			return nil, err
+		}
+		if len(submitted.Data) > 0 { // the newest entry is part of the ID, so new time is announced again
+			newest := submitted.Data[0]
+			result = append(result, Notification{ID: "time-" + newest.ID.String(), Type: "info", Title: "Time needs approval",
+				Message: fmt.Sprintf("%d time entries", submitted.Total), URL: "/time/approvals", Timestamp: newest.UpdatedAt})
 		}
 	}
 	if allowed("inventory") {

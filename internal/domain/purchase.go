@@ -113,7 +113,8 @@ type Bill struct {
 	PurchaseOrder  string          `json:"purchaseOrder" bson:"purchaseOrder"`
 	CorrectsNumber string          `json:"correctsNumber" bson:"correctsNumber"`
 	Notes          string          `json:"notes" bson:"notes"`
-	Problems       []string        `json:"-" bson:"problems"` // found when the bill came in
+	ProjectID      *uuid.UUID      `json:"projectId" bson:"projectId"` // that the cost is for
+	Problems       []string        `json:"-" bson:"problems"`          // found when the bill came in
 
 	// Set on approval.
 	VATPeriod     string          `json:"vatPeriod" bson:"vatPeriod"` // e.g. "2026-12"

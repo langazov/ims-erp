@@ -4,7 +4,7 @@
   import { toast } from '$lib/shared/stores/toast';
   import { uploadDocument, type DocumentType } from '$lib/shared/api/documents';
   import { errorMessage } from '$lib/shared/api';
-  import { goto } from '$lib/router';
+  import { goto, page } from '$lib/router';
   import Button from '$lib/shared/components/forms/Button.svelte';
   import Input from '$lib/shared/components/forms/Input.svelte';
   import Select from '$lib/shared/components/forms/Select.svelte';
@@ -26,6 +26,8 @@
     preview?: string;
   }
 
+  const projectId = $page.url.searchParams.get('projectId');
+  const back = projectId ? `/time/projects/${projectId}` : '/documents';
   let files: UploadFile[] = [];
   let documentType: string = '';
   let description = '';
@@ -157,7 +159,7 @@
     for (const { id, file } of waiting) {
       update(id, { status: 'uploading', error: undefined });
       try {
-        await uploadDocument(file, { type: documentType as DocumentType, description: description.trim(), tags });
+        await uploadDocument(file, { type: documentType as DocumentType, description: description.trim(), tags, ...(projectId ? { entityType: 'project', entityId: projectId } : {}) });
         update(id, { status: 'completed' });
       } catch (err) {
         update(id, { status: 'error', error: errorMessage(err, t('Upload failed')) });
@@ -166,14 +168,14 @@
     uploading = false;
     if (files.every((f) => f.status === 'completed')) {
       toast.success(plural(files.length, 'Document uploaded', '{0} documents uploaded'));
-      goto('/documents');
+      goto(back);
     } else {
       error = t('Some files were not uploaded. See the reasons below.');
     }
   }
 
   function handleCancel() {
-    goto('/documents');
+    goto(back);
   }
 
   function getStatusIcon(status: string): string {

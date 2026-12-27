@@ -462,7 +462,7 @@ type Role struct {
 
 // Modules and Actions make up the permissions, e.g. "client:read".
 var (
-	Modules = []string{"client", "product", "inventory", "warehouse", "order", "invoice", "payment", "purchase", "document", "analytics", "user", "company"}
+	Modules = []string{"client", "product", "inventory", "warehouse", "order", "invoice", "payment", "purchase", "time", "document", "analytics", "user", "company"}
 	Actions = []string{"read", "write", "delete"}
 )
 

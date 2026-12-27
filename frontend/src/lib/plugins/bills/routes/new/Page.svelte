@@ -5,11 +5,12 @@
   import BillEditor from '../../components/BillEditor.svelte';
 
   const supplierId = $page.url.searchParams.get('supplier') ?? '';
+  const projectId = $page.url.searchParams.get('projectId') ?? '';
 </script>
 
 <svelte:head><title>{t('New Bill')} | ERP System</title></svelte:head>
 
 <div class="mx-auto flex max-w-4xl flex-col gap-6 p-6">
   <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{t('New Bill')}</h1>
-  <BillEditor {supplierId} onsaved={(saved) => { toast.success(t('Bill saved')); goto(`/bills/${saved.id}`); }} oncancel={() => goto('/bills')} />
+  <BillEditor {supplierId} {projectId} onsaved={(saved) => { toast.success(t('Bill saved')); goto(`/bills/${saved.id}`); }} oncancel={() => goto('/bills')} />
 </div>

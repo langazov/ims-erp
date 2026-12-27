@@ -8,6 +8,8 @@ export interface Invoice {
   invoiceNumber: string;
   clientId: string;
   clientName: string;
+  /** Of the items */
+  projects: { id: string; name: string }[];
   status: InvoiceStatus;
   items: InvoiceItem[];
   subtotal: number;
@@ -95,6 +97,7 @@ export interface InvoiceItem {
   vatCategory: VatCategory | '';
   vatReason: string;
   creditedQuantity: number;
+  projectId?: string | null;
   total: number;
 }
 
@@ -104,6 +107,7 @@ export type InvoiceItemInput = Omit<InvoiceItem, 'id' | 'total' | 'creditedQuant
 export interface InvoiceFilter {
   status?: InvoiceStatus;
   clientId?: string;
+  projectId?: string;
   type?: string;
   correctsId?: string;
   search?: string;
@@ -130,6 +134,11 @@ export async function getInvoices(filter?: InvoiceFilter): Promise<InvoiceListRe
 
 export async function getInvoiceById(id: string): Promise<Invoice> {
   return api.get(`${BASE_PATH}/${id}`);
+}
+
+/** Puts all items on a project, also after the invoice was sent. */
+export async function setInvoiceProject(id: string, projectId: string | null): Promise<Invoice> {
+  return api.put(`${BASE_PATH}/${id}/project`, { projectId });
 }
 
 export interface InvoiceReferenceInput {

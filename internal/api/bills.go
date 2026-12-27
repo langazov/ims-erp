@@ -28,7 +28,8 @@ type billView struct {
 	domain.Bill
 	Overdue  bool     `json:"overdue"`
 	HasFile  bool     `json:"hasFile"`
-	Warnings []string `json:"warnings"` // only when one bill is loaded
+	Warnings []string `json:"warnings"` // only when one bill is loaded, like the name of the project
+	Project  string   `json:"projectName"`
 }
 
 type billInput struct {
@@ -43,6 +44,7 @@ type billInput struct {
 	PaymentReference *string             `json:"paymentReference"`
 	PurchaseOrder    *string             `json:"purchaseOrder"`
 	Notes            *string             `json:"notes"`
+	ProjectID        *uuid.UUID          `json:"projectId"` // when it is created; see setBillProject
 	VAT              *[]struct {
 		Category domain.VATCategory `json:"category"`
 		Rate     decimal.Decimal    `json:"rate"`
@@ -64,6 +66,7 @@ func (a *API) RegisterBills(rt *httpapi.Router) {
 	rt.Handle("POST "+bills+"/incoming", httpapi.Public, a.incomingBill)
 	rt.Handle("GET "+bills+"/{id}", "purchase:read", a.getBill)
 	rt.Handle("PATCH "+bills+"/{id}", "purchase:write", a.updateBill)
+	rt.Handle("PUT "+bills+"/{id}/project", "purchase:write", a.setBillProject)
 	rt.Handle("DELETE "+bills+"/{id}", "purchase:delete", a.deleteBill)
 	rt.Handle("GET "+bills+"/{id}/xml", "purchase:read", a.billFile)
 	rt.Handle("POST "+bills+"/{id}/approve", approvePurchases, a.approveBill)
@@ -87,6 +90,13 @@ func (a *API) billDetail(ctx context.Context, b *domain.Bill) (*billView, error)
 	if b.Status == domain.BillStatusReceived {
 		view.Warnings = b.Warnings(supplier.IBAN)
 	}
+	if b.ProjectID != nil {
+		projects, err := a.projectNames(ctx, b.TenantID.String(), []uuid.UUID{*b.ProjectID})
+		if err != nil {
+			return nil, err
+		}
+		view.Project = projects[*b.ProjectID]
+	}
 	return &view, nil
 }
 
@@ -94,6 +104,9 @@ func (a *API) listBills(r *httpapi.Request) (interface{}, error) {
 	filter := repository.SearchFilter(r.Query("search"), "number", "seller.name", "seller.vatNumber")
 	if supplier := r.Query("supplierId"); supplier != "" {
 		filter["supplierId"] = supplier
+	}
+	if project := r.Query("projectId"); project != "" {
+		filter["projectId"] = project
 	}
 	switch status := r.Query("status"); status {
 	case "":
@@ -226,7 +239,10 @@ func (a *API) createBill(r *httpapi.Request) (interface{}, error) {
 	if err != nil {
 		return nil, err
 	}
-	bill := &domain.Bill{ID: uuid.New(), TenantID: r.Tenant, SupplierID: supplier.ID, Type: domain.InvoiceTypeStandard, Status: domain.BillStatusReceived,
+	if err := a.checkProject(r, in.ProjectID, nil); err != nil {
+		return nil, err
+	}
+	bill := &domain.Bill{ProjectID: in.ProjectID, ID: uuid.New(), TenantID: r.Tenant, SupplierID: supplier.ID, Type: domain.InvoiceTypeStandard, Status: domain.BillStatusReceived,
 		Source: domain.BillSourceManual, Lines: []domain.BillLine{}, Seller: supplier.Party(), IBAN: supplier.IBAN, BIC: supplier.BIC, CreatedAt: now()}
 	if err := in.apply(bill); err != nil {
 		return nil, err

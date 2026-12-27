@@ -143,7 +143,7 @@ func newSystem(t *testing.T, options ...func(*api.Options)) *system {
 
 	router := httpapi.NewRouter(s.tokens, log)
 	for _, register := range []func(*httpapi.Router){s.api.RegisterAuth, s.api.RegisterClientQueries, s.api.RegisterClientCommands, s.api.RegisterProducts,
-		s.api.RegisterInventory, s.api.RegisterWarehouses, s.api.RegisterOrders, s.api.RegisterInvoices, s.api.RegisterSuppliers, s.api.RegisterBills, s.api.RegisterPayments, s.api.RegisterDocuments, s.api.RegisterAnalytics} {
+		s.api.RegisterInventory, s.api.RegisterWarehouses, s.api.RegisterOrders, s.api.RegisterInvoices, s.api.RegisterSuppliers, s.api.RegisterBills, s.api.RegisterTime, s.api.RegisterPayments, s.api.RegisterDocuments, s.api.RegisterAnalytics} {
 		register(router)
 	}
 	s.handler = router
