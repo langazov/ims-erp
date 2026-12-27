@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { label, locale, server, t } from '$lib/i18n';
   import { methodLabels } from '$lib/plugins/payments/methods';
   import { onMount } from 'svelte';
   import { goto } from '$lib/router';
@@ -39,12 +40,12 @@
   $: refundable = payment ? Number((payment.amount - payment.refundedAmount).toFixed(2)) : 0;
 
   function formatCurrency(s: number, currency = 'USD'): string {
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(s);
+    return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(s);
   }
 
   function formatDate(s: string | null): string {
     if (!s) return '—';
-    return new Date(s).toLocaleString('en-US', {
+    return new Date(s).toLocaleString(locale, {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
@@ -73,7 +74,7 @@
     try {
       payment = await getPaymentById(paymentId);
     } catch (e) {
-      error = e instanceof Error ? e.message : 'Failed to load payment';
+      error = e instanceof Error ? e.message : t('Failed to load payment');
     } finally {
       loading = false;
     }
@@ -90,26 +91,26 @@
     if (!payment) return;
     const amt = parseFloat(refundAmount);
     if (isNaN(amt) || amt <= 0) {
-      refundError = 'Please enter a valid refund amount';
+      refundError = t('Please enter a valid refund amount');
       return;
     }
     if (amt > refundable) {
-      refundError = `At most ${refundable} can be refunded`;
+      refundError = t('At most {0} can be refunded', refundable);
       return;
     }
     if (!refundReason.trim()) {
-      refundError = 'Please provide a reason for the refund';
+      refundError = t('Please provide a reason for the refund');
       return;
     }
     refundLoading = true;
     refundError = null;
     try {
       await refundPayment(payment.id, { amount: amt, reason: refundReason.trim() });
-      toast.success('Payment refunded successfully');
+      toast.success(t('Payment refunded successfully'));
       refundModalOpen = false;
       await loadPayment();
     } catch (e) {
-      refundError = e instanceof Error ? e.message : 'Failed to process refund';
+      refundError = e instanceof Error ? e.message : t('Failed to process refund');
     } finally {
       refundLoading = false;
     }
@@ -120,11 +121,11 @@
     cancelling = true;
     try {
       await cancelPayment(payment.id);
-      toast.success('Payment cancelled successfully');
+      toast.success(t('Payment cancelled successfully'));
       cancelModalOpen = false;
       await loadPayment();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Failed to cancel payment');
+      toast.error(e instanceof Error ? e.message : t('Failed to cancel payment'));
     } finally {
       cancelling = false;
     }
@@ -141,18 +142,18 @@
   {:else if error}
     <div class="error-wrap">
       <Alert variant="error">{error}</Alert>
-      <Button variant="secondary" on:click={() => goto('/payments')}>← Back to Payments</Button>
+      <Button variant="secondary" on:click={() => goto('/payments')}>{t('← Back to Payments')}</Button>
     </div>
   {:else if payment}
     <!-- Header -->
     <div class="page-header">
       <div class="header-left">
-        <Button variant="ghost" size="sm" on:click={() => goto('/payments')}>← Back</Button>
+        <Button variant="ghost" size="sm" on:click={() => goto('/payments')}>{t('← Back')}</Button>
         <div class="header-info">
           <div class="header-top">
             <h1 class="payment-number">{payment.paymentNumber}</h1>
             <Badge variant={getStatusVariant(payment.status)} dot>
-              {payment.status.charAt(0).toUpperCase() + payment.status.slice(1)}
+              {label(payment.status, 'n')}
             </Badge>
           </div>
           <p class="client-name">{payment.clientName}</p>
@@ -165,39 +166,39 @@
       <div class="main-col">
         <!-- Payment Details -->
         <Card>
-          <h2 class="section-title">Payment Details</h2>
+          <h2 class="section-title">{t('Payment Details')}</h2>
           <div class="details-grid">
             <div class="detail-item">
-              <span class="detail-label">Payment Method</span>
+              <span class="detail-label">{t('Payment Method')}</span>
               <span class="detail-value">{formatMethodLabel(payment.method)}</span>
             </div>
             <div class="detail-item">
-              <span class="detail-label">Currency</span>
+              <span class="detail-label">{t('Currency')}</span>
               <span class="detail-value">{payment.currency}</span>
             </div>
             <div class="detail-item">
-              <span class="detail-label">Gateway Reference</span>
+              <span class="detail-label">{t('Gateway Reference')}</span>
               <span class="detail-value">{payment.gatewayReference ?? 'N/A'}</span>
             </div>
             <div class="detail-item">
-              <span class="detail-label">Paid At</span>
+              <span class="detail-label">{t('Paid At')}</span>
               <span class="detail-value">{formatDate(payment.paidAt)}</span>
             </div>
             {#if payment.refundedAmount > 0}
               <div class="detail-item">
-                <span class="detail-label">Refunded</span>
+                <span class="detail-label">{label('refunded', 'n')}</span>
                 <span class="detail-value">{formatCurrency(payment.refundedAmount, payment.currency)}</span>
               </div>
             {/if}
             {#if payment.processorResponse}
               <div class="detail-item full-width">
-                <span class="detail-label">Processor message</span>
-                <span class="detail-value">{payment.processorResponse}</span>
+                <span class="detail-label">{t('Processor message')}</span>
+                <span class="detail-value">{server(payment.processorResponse)}</span>
               </div>
             {/if}
             {#if payment.notes}
               <div class="detail-item full-width">
-                <span class="detail-label">Notes</span>
+                <span class="detail-label">{t('Notes')}</span>
                 <span class="detail-value">{payment.notes}</span>
               </div>
             {/if}
@@ -206,9 +207,9 @@
 
         <!-- Invoice -->
         <Card>
-          <h2 class="section-title">Related Invoice</h2>
+          <h2 class="section-title">{t('Related Invoice')}</h2>
           <div class="invoice-link-row">
-            <span class="detail-label">Invoice</span>
+            <span class="detail-label">{t('Invoice')}</span>
             <a href="/invoices/{payment.invoiceId}" class="invoice-link">
               {payment.invoiceNumber} →
             </a>
@@ -217,14 +218,14 @@
 
         <!-- Timestamps -->
         <Card>
-          <h2 class="section-title">Timestamps</h2>
+          <h2 class="section-title">{t('Timestamps')}</h2>
           <div class="details-grid">
             <div class="detail-item">
-              <span class="detail-label">Created</span>
+              <span class="detail-label">{t('Created')}</span>
               <span class="detail-value">{formatDate(payment.createdAt)}</span>
             </div>
             <div class="detail-item">
-              <span class="detail-label">Last Updated</span>
+              <span class="detail-label">{t('Last Updated')}</span>
               <span class="detail-value">{formatDate(payment.updatedAt)}</span>
             </div>
           </div>
@@ -234,24 +235,24 @@
       <!-- Actions Panel -->
       <div class="actions-col">
         <Card>
-          <h2 class="section-title">Actions</h2>
+          <h2 class="section-title">{t('Actions')}</h2>
           <div class="actions-list">
             {#if payment.checkoutUrl}
-              <a class="invoice-link" href={payment.checkoutUrl} target="_blank" rel="noopener noreferrer">Open payment page</a>
-              <p class="text-sm text-gray-500">Send this page's address to the client. The invoice is paid once Stripe confirms it.</p>
+              <a class="invoice-link" href={payment.checkoutUrl} target="_blank" rel="noopener noreferrer">{t('Open payment page')}</a>
+              <p class="text-sm text-gray-500">{t('Send this page\'s address to the client. The invoice is paid once Stripe confirms it.')}</p>
             {/if}
             {#if payment.status === 'completed' && refundable > 0}
               <Button variant="secondary" on:click={openRefundModal}>
-                Refund Payment
+                {t('Refund Payment')}
               </Button>
             {/if}
             {#if payment.status === 'pending' || payment.status === 'processing'}
               <Button variant="danger" on:click={() => (cancelModalOpen = true)}>
-                Cancel Payment
+                {t('Cancel Payment')}
               </Button>
             {/if}
             <Button variant="ghost" on:click={() => goto('/payments')}>
-              Back to Payments
+              {t('Back to Payments')}
             </Button>
           </div>
         </Card>
@@ -261,30 +262,30 @@
 </div>
 
 <!-- Refund Modal -->
-<Modal bind:open={refundModalOpen} title="Refund Payment" size="md">
+<Modal bind:open={refundModalOpen} title={t('Refund Payment')} size="md">
   <div class="modal-body">
     {#if refundError}
       <Alert variant="error" dismissible on:dismiss={() => (refundError = null)}>{refundError}</Alert>
     {/if}
     <Input
       id="refund-amount"
-      label="Refund Amount"
+      label={t('Refund Amount')}
       type="number"
       placeholder="0.00"
       bind:value={refundAmount}
     />
     <Textarea
       id="refund-reason"
-      label="Reason for Refund"
-      placeholder="Enter reason for refund..."
+      label={t('Reason for Refund')}
+      placeholder={t('Enter reason for refund...')}
       bind:value={refundReason}
       rows={3}
     />
   </div>
   <svelte:fragment slot="footer" let:close>
-    <Button variant="secondary" on:click={close} disabled={refundLoading}>Cancel</Button>
+    <Button variant="secondary" on:click={close} disabled={refundLoading}>{t('Cancel')}</Button>
     <Button variant="primary" on:click={handleRefund} loading={refundLoading}>
-      Process Refund
+      {t('Process Refund')}
     </Button>
   </svelte:fragment>
 </Modal>
@@ -292,10 +293,10 @@
 <!-- Cancel Modal -->
 <ConfirmModal
   bind:open={cancelModalOpen}
-  title="Cancel Payment"
-  message="Are you sure you want to cancel this payment? This action cannot be undone."
-  confirmLabel="Yes, Cancel Payment"
-  cancelLabel="Keep Payment"
+  title={t('Cancel Payment')}
+  message={t('Are you sure you want to cancel this payment? This action cannot be undone.')}
+  confirmLabel={t('Yes, Cancel Payment')}
+  cancelLabel={t('Keep Payment')}
   variant="danger"
   loading={cancelling}
   on:confirm={handleCancel}

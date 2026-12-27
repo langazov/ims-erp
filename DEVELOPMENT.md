@@ -108,6 +108,23 @@ with the reason in `{"message": "..."}`. Anything else is tried up to 10 times.
 `X-Signature: t=<unix time>,v1=<hex HMAC-SHA256 of "<time>.<body>" with the webhook secret>`. The Peppol address of the
 buyer in the document decides which company gets the bill. Repeating a message changes nothing.
 
+## Languages
+
+The system is in English and Bulgarian. A browser set to Bulgarian starts in Bulgarian; the choice made
+on the sign-in page or under Settings is kept in that browser.
+
+- **Pages:** write the English text in `t('Delete {0}?', name)` from `$lib/i18n` and add the Bulgarian one to
+  `frontend/src/lib/i18n/bg.ts`. Use `plural` for counts, `value` or `label` for statuses (with the gender of
+  the noun: `'m'`, `'f'` or `'n'`) and `locale` for dates and numbers. If one English word needs two Bulgarian
+  ones, add a hint that is not shown: `t('Receipt##document')`.
+- **Server messages** stay in English in the Go code. Their Bulgarian text is in `server` in the same file.
+  A message without one is shown in English.
+- **Invoice PDF and password emails** follow the `Accept-Language` header, see `internal/lang`. Their texts are in
+  `internal/api/invoice_pdf.go` and `internal/auth/mailer.go`.
+
+`npm test` fails if a text of a page or an error of the server has no Bulgarian version, and
+`npm run test:smoke` opens every page in Bulgarian and looks for English words.
+
 ## Available Commands
 
 ```bash

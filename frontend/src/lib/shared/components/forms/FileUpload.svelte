@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import { createEventDispatcher } from 'svelte';
   import { cn } from '$lib/shared/utils/helpers';
 
@@ -26,7 +27,7 @@
 
     Array.from(selectedFiles).forEach(file => {
       if (maxSize && file.size > maxSize) {
-        errors.push(`${file.name} exceeds maximum size`);
+        errors.push(t('{0} exceeds maximum size', file.name));
       } else {
         validFiles.push(file);
       }
@@ -71,7 +72,7 @@
   function formatFileSize(bytes: number): string {
     if (bytes === 0) return '0 Bytes';
     const k = 1024;
-    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const sizes = [t('Bytes'), 'KB', 'MB', 'GB'];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   }
@@ -140,14 +141,14 @@
 
     <div class="mt-4">
       <p class="text-sm text-gray-600 dark:text-gray-400">
-        <span class="font-medium text-primary-600 hover:text-primary-500">Upload a file</span>
-        or drag and drop
+        <span class="font-medium text-primary-600 hover:text-primary-500">{t('Upload a file')}</span>
+        {t('or drag and drop')}
       </p>
       {#if accept}
         <p class="text-xs text-gray-500 dark:text-gray-500 mt-1">{accept}</p>
       {/if}
       {#if maxSize}
-        <p class="text-xs text-gray-500 dark:text-gray-500">Max size: {formatFileSize(maxSize)}</p>
+        <p class="text-xs text-gray-500 dark:text-gray-500">{t('Max size: {0}', formatFileSize(maxSize))}</p>
       {/if}
     </div>
   </div>

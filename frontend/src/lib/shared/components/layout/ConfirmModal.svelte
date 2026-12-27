@@ -1,13 +1,14 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import Modal from './Modal.svelte';
   import Button from '$lib/shared/components/forms/Button.svelte';
   import { createEventDispatcher } from 'svelte';
 
   export let open: boolean = false;
-  export let title: string = 'Confirm Action';
-  export let message: string = 'Are you sure you want to proceed?';
-  export let confirmLabel: string = 'Confirm';
-  export let cancelLabel: string = 'Cancel';
+  export let title: string = t('Confirm Action');
+  export let message: string = t('Are you sure you want to proceed?');
+  export let confirmLabel: string = t('Confirm');
+  export let cancelLabel: string = t('Cancel');
   export let variant: 'danger' | 'warning' | 'primary' = 'danger';
   export let loading: boolean = false;
 

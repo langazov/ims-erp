@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, value } from '$lib/i18n';
   import { createCategory, deleteCategory, getCategories, updateCategory, type Category } from '$lib/shared/api/products';
   import { toast } from '$lib/shared/stores/toast';
   import { errorMessage } from '$lib/shared/api';
@@ -35,12 +36,12 @@
   let categorySortOrder = '0';
 
   const columns = [
-    { key: 'name', label: 'Name', sortable: true },
-    { key: 'slug', label: 'Slug', sortable: true },
-    { key: 'productCount', label: 'Products', sortable: true },
-    { key: 'status', label: 'Status', sortable: true },
-    { key: 'sortOrder', label: 'Order', sortable: true },
-    { key: 'actions', label: 'Actions', sortable: false }
+    { key: 'name', label: t('Name'), sortable: true },
+    { key: 'slug', label: t('Slug'), sortable: true },
+    { key: 'productCount', label: t('Products'), sortable: true },
+    { key: 'status', label: t('Status'), sortable: true },
+    { key: 'sortOrder', label: t('Order'), sortable: true },
+    { key: 'actions', label: t('Actions'), sortable: false }
   ];
 
   async function loadCategories() {
@@ -48,7 +49,7 @@
     try {
       categories = await getCategories();
     } catch (err) {
-      error = errorMessage(err, 'Failed to load categories');
+      error = errorMessage(err, t('Failed to load categories'));
     } finally {
       loading = false;
     }
@@ -124,15 +125,15 @@
   }
 
   async function handleCreateCategory() {
-    if (await change(() => createCategory(formValues()), 'Category created', 'Failed to create category')) showCreateModal = false;
+    if (await change(() => createCategory(formValues()), t('Category created'), t('Failed to create category'))) showCreateModal = false;
   }
 
   async function handleUpdateCategory() {
-    if (await change(() => updateCategory(selectedCategory!.id, formValues()), 'Category saved', 'Failed to update category')) showEditModal = false;
+    if (await change(() => updateCategory(selectedCategory!.id, formValues()), t('Category saved'), t('Failed to update category'))) showEditModal = false;
   }
 
   async function handleDeleteCategory() {
-    if (await change(() => deleteCategory(selectedCategory!.id), 'Category deleted', 'Failed to delete category')) showDeleteModal = false;
+    if (await change(() => deleteCategory(selectedCategory!.id), t('Category deleted'), t('Failed to delete category'))) showDeleteModal = false;
   }
 
 
@@ -154,18 +155,18 @@
 </script>
 
 <svelte:head>
-  <title>Product Categories | ERP System</title>
+  <title>{t('Product Categories')} | ERP System</title>
 </svelte:head>
 
 <div class="page-container">
   <div class="page-header">
     <div class="header-content">
-      <h1 class="page-title">Product Categories</h1>
-      <p class="page-description">Manage your product catalog categories</p>
+      <h1 class="page-title">{t('Product Categories')}</h1>
+      <p class="page-description">{t('Manage your product catalog categories')}</p>
     </div>
     <div class="header-actions">
       <Button variant="primary" on:click={openCreateModal}>
-        Add Category
+        {t('Add Category')}
       </Button>
     </div>
   </div>
@@ -182,9 +183,9 @@
         <div class="filter-item search-filter">
           <Input
             id="search"
-            label="Search"
+            label={t('Search')}
             type="search"
-            placeholder="Search categories..."
+            placeholder={t('Search categories...')}
             bind:value={searchQuery}
           />
         </div>
@@ -194,16 +195,16 @@
     {#if loading}
       <div class="loading-container">
         <Spinner size="lg" />
-        <p>Loading categories...</p>
+        <p>{t('Loading categories...')}</p>
       </div>
     {:else if rows.length === 0}
       <div class="empty-container">
         <svg class="w-16 h-16 text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
         </svg>
-        <p class="text-gray-500 mb-4">No categories found</p>
+        <p class="text-gray-500 mb-4">{t('No categories found')}</p>
         <Button variant="primary" on:click={openCreateModal}>
-          Create First Category
+          {t('Create First Category')}
         </Button>
       </div>
     {:else}
@@ -214,18 +215,18 @@
               <div class="category-info">
                 <span class="category-name">{category.name}</span>
                 <span class="category-meta">
-                  {category.slug} • {category.productCount} products
+                  {t('{0} • {1} products', category.slug, category.productCount)}
                 </span>
               </div>
               <div class="category-actions">
                 <Badge variant={getStatusVariant(category.status)}>
-                  {category.status}
+                  {value(category.status, 'f')}
                 </Badge>
                 <Button variant="ghost" size="sm" on:click={() => openEditModal(category)}>
-                  Edit
+                  {t('Edit')}
                 </Button>
                 <Button variant="ghost" size="sm" on:click={() => openDeleteModal(category)}>
-                  Delete
+                  {t('Delete')}
                 </Button>
               </div>
             </div>
@@ -239,16 +240,16 @@
 <!-- Create Category Modal -->
 <Modal
   bind:open={showCreateModal}
-  title="Create Category"
+  title={t('Create Category')}
   size="md"
 >
   <div class="modal-form">
     <div class="form-row">
       <Input
         id="categoryName"
-        label="Category Name"
+        label={t('Category Name')}
         type="text"
-        placeholder="Enter category name"
+        placeholder={t('Enter category name')}
         bind:value={categoryName}
         on:input={handleNameChange}
         required
@@ -257,18 +258,18 @@
     <div class="form-row">
       <Input
         id="categorySlug"
-        label="Slug"
+        label={t('Slug')}
         type="text"
-        placeholder="category-slug"
+        placeholder={t('category-slug')}
         bind:value={categorySlug}
-        helper="Used in URLs"
+        helper={t('Used in URLs')}
       />
     </div>
     <div class="form-row">
       <Textarea
         id="categoryDescription"
-        label="Description"
-        placeholder="Enter category description"
+        label={t('Description')}
+        placeholder={t('Enter category description')}
         bind:value={categoryDescription}
         rows={3}
         maxLength={500}
@@ -276,13 +277,13 @@
     </div>
     <div class="form-row two-col">
       <div class="form-item">
-        <label class="form-label">Parent Category</label>
+        <label class="form-label">{t('Parent Category')}</label>
         <select
           id="categoryParent"
           bind:value={categoryParent}
           class="form-select"
         >
-          <option value="">None (Root Category)</option>
+          <option value="">{t('None (Root Category)')}</option>
           {#each categories.filter(c => !c.parentId) as cat}
             <option value={cat.id}>{cat.name}</option>
           {/each}
@@ -290,7 +291,7 @@
       </div>
       <Input
         id="categorySortOrder"
-        label="Sort Order"
+        label={t('Sort Order')}
         type="number"
         placeholder="0"
         bind:value={categorySortOrder}
@@ -300,14 +301,14 @@
     </div>
     <div class="form-row">
       <div class="form-item">
-        <label class="form-label">Status</label>
+        <label class="form-label">{t('Status')}</label>
         <select
           id="categoryStatus"
           bind:value={categoryStatus}
           class="form-select"
         >
-          <option value="active">Active</option>
-          <option value="inactive">Inactive</option>
+          <option value="active">{t('Active')}</option>
+          <option value="inactive">{t('Inactive')}</option>
         </select>
       </div>
     </div>
@@ -315,10 +316,10 @@
   
   <svelte:fragment slot="footer" let:close>
     <Button variant="secondary" on:click={close} disabled={saving}>
-      Cancel
+      {t('Cancel')}
     </Button>
     <Button variant="primary" on:click={handleCreateCategory} loading={saving}>
-      {saving ? 'Creating...' : 'Create Category'}
+      {saving ? t('Creating...') : t('Create Category')}
     </Button>
   </svelte:fragment>
 </Modal>
@@ -326,14 +327,14 @@
 <!-- Edit Category Modal -->
 <Modal
   bind:open={showEditModal}
-  title="Edit Category"
+  title={t('Edit Category')}
   size="md"
 >
   <div class="modal-form">
     <div class="form-row">
       <Input
         id="editCategoryName"
-        label="Category Name"
+        label={t('Category Name')}
         type="text"
         bind:value={categoryName}
         required
@@ -342,16 +343,16 @@
     <div class="form-row">
       <Input
         id="editCategorySlug"
-        label="Slug"
+        label={t('Slug')}
         type="text"
         bind:value={categorySlug}
-        helper="Used in URLs"
+        helper={t('Used in URLs')}
       />
     </div>
     <div class="form-row">
       <Textarea
         id="editCategoryDescription"
-        label="Description"
+        label={t('Description')}
         bind:value={categoryDescription}
         rows={3}
         maxLength={500}
@@ -359,25 +360,25 @@
     </div>
     <div class="form-row two-col">
       <div class="form-item">
-        <label class="form-label">Parent Category</label>
+        <label class="form-label">{t('Parent Category')}</label>
         <select
           id="editCategoryParent"
           bind:value={categoryParent}
           class="form-select"
           disabled={!!selectedCategory?.id && categories.some(c => c.parentId === selectedCategory?.id)}
         >
-          <option value="">None (Root Category)</option>
+          <option value="">{t('None (Root Category)')}</option>
           {#each categories.filter(c => !c.parentId && c.id !== selectedCategory?.id) as cat}
             <option value={cat.id}>{cat.name}</option>
           {/each}
         </select>
         {#if selectedCategory?.id && categories.some(c => c.parentId === selectedCategory?.id)}
-          <span class="helper-text">Cannot change parent: has subcategories</span>
+          <span class="helper-text">{t('Cannot change parent: has subcategories')}</span>
         {/if}
       </div>
       <Input
         id="editCategorySortOrder"
-        label="Sort Order"
+        label={t('Sort Order')}
         type="number"
         bind:value={categorySortOrder}
         min="0"
@@ -386,14 +387,14 @@
     </div>
     <div class="form-row">
       <div class="form-item">
-        <label class="form-label">Status</label>
+        <label class="form-label">{t('Status')}</label>
         <select
           id="editCategoryStatus"
           bind:value={categoryStatus}
           class="form-select"
         >
-          <option value="active">Active</option>
-          <option value="inactive">Inactive</option>
+          <option value="active">{t('Active')}</option>
+          <option value="inactive">{t('Inactive')}</option>
         </select>
       </div>
     </div>
@@ -401,10 +402,10 @@
   
   <svelte:fragment slot="footer" let:close>
     <Button variant="secondary" on:click={close} disabled={saving}>
-      Cancel
+      {t('Cancel')}
     </Button>
     <Button variant="primary" on:click={handleUpdateCategory} loading={saving}>
-      {saving ? 'Saving...' : 'Save Changes'}
+      {saving ? t('Saving...') : t('Save Changes')}
     </Button>
   </svelte:fragment>
 </Modal>
@@ -412,23 +413,22 @@
 <!-- Delete Category Modal -->
 <Modal
   bind:open={showDeleteModal}
-  title="Delete Category"
+  title={t('Delete Category')}
   size="sm"
 >
-  <p>Are you sure you want to delete the category <strong>{selectedCategory?.name}</strong>?</p>
+  <p>{t('Are you sure you want to delete the category')} <strong>{selectedCategory?.name}</strong>?</p>
   {#if selectedCategory?.productCount && selectedCategory.productCount > 0}
     <p class="warning-text">
-      This category contains {selectedCategory.productCount} products. 
-      Move them to another category first.
+      {t('This category contains {0} products. Move them to another category first.', selectedCategory.productCount)}
     </p>
   {/if}
   
   <svelte:fragment slot="footer" let:close>
     <Button variant="secondary" on:click={() => { close(); showDeleteModal = false; }} disabled={saving}>
-      Cancel
+      {t('Cancel')}
     </Button>
     <Button variant="danger" on:click={handleDeleteCategory} loading={saving}>
-      {saving ? 'Deleting...' : 'Delete'}
+      {saving ? t('Deleting...') : t('Delete')}
     </Button>
   </svelte:fragment>
 </Modal>

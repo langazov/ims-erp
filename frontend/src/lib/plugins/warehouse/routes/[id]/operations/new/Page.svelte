@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import { quantityHint, quantityProblem, typeOptions } from '$lib/plugins/warehouse/operations';
   import { warehouseOptions, type Option } from '$lib/shared/utils/options';
   import { loadAll } from '$lib/shared/utils/files';
@@ -51,13 +52,13 @@
       ]);
       warehouse = loaded;
       locationOptions = [
-        { value: '', label: 'No location' },
+        { value: '', label: t('No location') },
         ...locations.filter((l) => l.isActive).map((l) => ({ value: l.id, label: l.name === l.code ? l.code : `${l.code} - ${l.name}` }))
       ];
       productOptions = products.map((p) => ({ value: p.id, label: `${p.sku} · ${p.name}` }));
       warehouses = others.filter((o) => o.value !== warehouseId);
     } catch (err) {
-      error = errorMessage(err, 'Failed to load warehouse');
+      error = errorMessage(err, t('Failed to load warehouse'));
     } finally {
       loading = false;
     }
@@ -83,22 +84,22 @@
         notes: notes.trim(),
         items: items.map((item) => ({ productId: item.productId, locationId: item.locationId || undefined, expectedQty: Number(item.quantity) }))
       });
-      toast.success('Operation created');
+      toast.success(t('Operation created'));
       goto(`/warehouse/${warehouseId}/operations/${operation.id}`);
     } catch (err) {
-      error = errorMessage(err, 'Failed to create operation');
+      error = errorMessage(err, t('Failed to create operation'));
     } finally {
       saving = false;
     }
   }
 
   function check(): string | null {
-    if (items.length === 0) return 'Please add at least one item';
-    if (operationType === 'transfer' && !toWarehouseId) return 'Choose the warehouse to transfer to';
+    if (items.length === 0) return t('Please add at least one item');
+    if (operationType === 'transfer' && !toWarehouseId) return t('Choose the warehouse to transfer to');
     for (const [i, item] of items.entries()) {
-      if (!item.productId) return `Item ${i + 1}: choose a product`;
-      const problem = String(item.quantity).trim() === '' ? 'Enter a quantity' : quantityProblem(operationType, Number(item.quantity));
-      if (problem) return `Item ${i + 1}: ${problem}`;
+      if (!item.productId) return t('Item {0}: choose a product', i + 1);
+      const problem = String(item.quantity).trim() === '' ? t('Enter a quantity') : quantityProblem(operationType, Number(item.quantity));
+      if (problem) return t('Item {0}: {1}', i + 1, problem);
     }
     return null;
   }
@@ -114,7 +115,7 @@
 </script>
 
 <svelte:head>
-  <title>New Operation | ERP System</title>
+  <title>{t('New Operation')} | ERP System</title>
 </svelte:head>
 
 <div class="page-container">
@@ -122,11 +123,11 @@
     <div class="header-content">
       <Button variant="ghost" on:click={handleCancel} class="back-button">
         <ArrowLeft class="w-4 h-4 mr-2" />
-        Back to Operations
+        {t('Back to Operations')}
       </Button>
-      <h1 class="page-title">Create New Operation</h1>
+      <h1 class="page-title">{t('Create New Operation')}</h1>
       <p class="page-description">
-        {warehouse ? `${warehouse.name} (${warehouse.code})` : 'Loading warehouse...'}
+        {warehouse ? `${warehouse.name} (${warehouse.code})` : t('Loading warehouse...')}
       </p>
     </div>
   </div>
@@ -140,30 +141,30 @@
   {#if loading}
     <div class="loading-container">
       <Spinner size="lg" />
-      <p>Loading...</p>
+      <p>{t('Loading...')}</p>
     </div>
   {:else}
     <Form on:submit={handleSubmit} class="space-y-6">
       <!-- Operation Details -->
       <Card>
-        <h2 class="section-title">Operation Details</h2>
+        <h2 class="section-title">{t('Operation Details')}</h2>
         <div class="form-grid">
           <Select
-            label="Operation Type"
+            label={t('Operation Type')}
             bind:value={operationType}
             options={typeOptions}
             helpText={quantityHint(operationType)}
             required
           />
           {#if operationType === 'transfer'}
-            <Select id="toWarehouse" label="To Warehouse" bind:value={toWarehouseId} options={warehouses} required />
+            <Select id="toWarehouse" label={t('To Warehouse')} bind:value={toWarehouseId} options={warehouses} required />
           {/if}
         </div>
         <div class="mt-4">
           <Input
-            label="Notes"
+            label={t('Notes')}
             bind:value={notes}
-            placeholder="For example the purchase order number"
+            placeholder={t('For example the purchase order number')}
           />
         </div>
       </Card>
@@ -171,16 +172,16 @@
       <!-- Items -->
       <Card>
         <div class="items-header">
-          <h2 class="section-title">Items</h2>
+          <h2 class="section-title">{t('Items')}</h2>
           <Button type="button" variant="secondary" size="sm" on:click={addItem}>
             <Plus class="w-4 h-4 mr-2" />
-            Add Item
+            {t('Add Item')}
           </Button>
         </div>
 
         {#if items.length === 0}
           <div class="empty-state">
-            <p>No items added. Click "Add Item" to start.</p>
+            <p>{t('No items added. Click "Add Item" to start.')}</p>
           </div>
         {:else}
           <div class="items-list">
@@ -188,16 +189,16 @@
               <div class="item-row">
                 <div class="item-number">{index + 1}</div>
                 <div class="item-fields">
-                  <Select id="product-{item.id}" label="Product" bind:value={item.productId} options={productOptions} placeholder="Select a product" required />
+                  <Select id="product-{item.id}" label={t('Product')} bind:value={item.productId} options={productOptions} placeholder={t('Select a product')} required />
                   <Input
-                    label="Quantity"
+                    label={t('Quantity')}
                     type="number"
                     bind:value={item.quantity}
                     step="1"
                     required
                   />
                   <Select
-                    label="Location"
+                    label={t('Location')}
                     bind:value={item.locationId}
                     options={locationOptions}
                   />
@@ -220,10 +221,10 @@
       <!-- Actions -->
       <div class="actions">
         <Button type="button" variant="secondary" on:click={handleCancel}>
-          Cancel
+          {t('Cancel')}
         </Button>
         <Button type="submit" variant="primary" loading={saving}>
-          {saving ? 'Creating...' : 'Create Operation'}
+          {saving ? t('Creating...') : t('Create Operation')}
         </Button>
       </div>
     </Form>

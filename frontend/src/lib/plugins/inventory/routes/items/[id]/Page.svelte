@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { label, locale, t } from '$lib/i18n';
   import Input from '$lib/shared/components/forms/Input.svelte';
   import { createReservation, getInventoryById, getMovements, getReservations, type InventoryItem, type StockMovement, type StockReservation } from '$lib/shared/api/inventory';
   import { toast } from '$lib/shared/stores/toast';
@@ -30,18 +31,18 @@
   let reserving = false;
 
   const reservationColumns = [
-    { key: 'reservedFor', label: 'Reserved For', sortable: true },
-    { key: 'quantity', label: 'Quantity', sortable: true },
-    { key: 'status', label: 'Status', sortable: true },
-    { key: 'createdAt', label: 'Created', sortable: true },
-    { key: 'expiresAt', label: 'Expires', sortable: true }
+    { key: 'reservedFor', label: t('Reserved For'), sortable: true },
+    { key: 'quantity', label: t('Quantity'), sortable: true },
+    { key: 'status', label: t('Status'), sortable: true },
+    { key: 'createdAt', label: t('Created'), sortable: true },
+    { key: 'expiresAt', label: t('Expires'), sortable: true }
   ];
 
   const transactionColumns = [
-    { key: 'movementType', label: 'Type', sortable: true },
-    { key: 'quantity', label: 'Quantity', sortable: true },
-    { key: 'reason', label: 'Reason', sortable: true },
-    { key: 'createdAt', label: 'Date', sortable: true },
+    { key: 'movementType', label: t('Type'), sortable: true },
+    { key: 'quantity', label: t('Quantity'), sortable: true },
+    { key: 'reason', label: t('Reason'), sortable: true },
+    { key: 'createdAt', label: t('Date'), sortable: true },
   ];
 
   async function loadItem() {
@@ -56,7 +57,7 @@
       transactions = movements.data;
       reservations = reserved.data;
     } catch (err) {
-      error = errorMessage(err, 'Failed to load item');
+      error = errorMessage(err, t('Failed to load item'));
     } finally {
       loading = false;
     }
@@ -68,7 +69,7 @@
   }
 
   function getStatusLabel(status = ''): string {
-    return status.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase());
+    return label(status);
   }
 
   function getTransactionIcon(type: string) {
@@ -85,7 +86,7 @@
 
   function formatDate(dateStr?: string | null): string {
     if (!dateStr) return '-';
-    return new Date(dateStr).toLocaleDateString('en-US', {
+    return new Date(dateStr).toLocaleDateString(locale, {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
@@ -95,7 +96,7 @@
   }
 
   function formatCurrency(value: number): string {
-    return new Intl.NumberFormat('en-US', {
+    return new Intl.NumberFormat(locale, {
       style: 'currency',
       currency: 'USD'
     }).format(value);
@@ -116,13 +117,13 @@
     reserving = true;
     try {
       await createReservation({ itemId, quantity: reserveQuantity, reservedFor: reserveFor.trim() });
-      toast.success('Stock reserved');
+      toast.success(t('Stock reserved'));
       showReserveModal = false;
       reserveQuantity = 1;
       reserveFor = '';
       await loadItem();
     } catch (err) {
-      toast.error(errorMessage(err, 'Failed to reserve stock'));
+      toast.error(errorMessage(err, t('Failed to reserve stock')));
     } finally {
       reserving = false;
     }
@@ -134,21 +135,21 @@
 </script>
 
 <svelte:head>
-  <title>Inventory Item | ERP System</title>
+  <title>{t('Inventory Item')} | ERP System</title>
 </svelte:head>
 
 <div class="page-container">
   {#if loading}
     <div class="loading-container">
       <Spinner size="lg" />
-      <p>Loading item details...</p>
+      <p>{t('Loading item details...')}</p>
     </div>
   {:else if item}
     <div class="page-header">
       <div class="header-content">
         <Button variant="ghost" on:click={handleBack} class="back-button">
           <ArrowLeft class="w-4 h-4 mr-2" />
-          Back to Items
+          {t('Back to Items')}
         </Button>
         <div class="header-title">
           <h1 class="page-title">{item.productName}</h1>
@@ -157,12 +158,12 @@
           </Badge>
         </div>
         <p class="page-description">
-          SKU: {item.sku} • Location: {(item.location || 'no location')}
+          {t('SKU: {0} • Location: {1}', item.sku, item.location || t('no location'))}
         </p>
       </div>
       <div class="header-actions">
         <Button variant="secondary" on:click={handleReserve}>
-          Reserve Stock
+          {t('Reserve Stock')}
         </Button>
       </div>
     </div>
@@ -174,9 +175,9 @@
     {/if}
 
     <Tabs bind:activeTab tabs={[
-      { id: 'overview', label: 'Overview' },
-      { id: 'transactions', label: 'Transactions' },
-      { id: 'reservations', label: 'Reservations' }
+      { id: 'overview', label: t('Overview') },
+      { id: 'transactions', label: t('Transactions') },
+      { id: 'reservations', label: t('Reservations') }
     ]}>
       {#if activeTab === 'overview'}
         <div class="overview-grid">
@@ -186,7 +187,7 @@
                 <Package class="w-6 h-6" />
               </div>
               <div class="stat-content">
-                <span class="stat-label">Total Quantity</span>
+                <span class="stat-label">{t('Total Quantity')}</span>
                 <span class="stat-value">{item.quantity}</span>
               </div>
             </div>
@@ -198,7 +199,7 @@
                 <TrendingUp class="w-6 h-6" />
               </div>
               <div class="stat-content">
-                <span class="stat-label">Available</span>
+                <span class="stat-label">{t('Available')}</span>
                 <span class="stat-value">{item.availableQuantity}</span>
               </div>
             </div>
@@ -210,7 +211,7 @@
                 <TrendingDown class="w-6 h-6" />
               </div>
               <div class="stat-content">
-                <span class="stat-label">Reserved</span>
+                <span class="stat-label">{t('Reserved')}</span>
                 <span class="stat-value">{item.reservedQuantity}</span>
               </div>
             </div>
@@ -222,7 +223,7 @@
                 <MapPin class="w-6 h-6" />
               </div>
               <div class="stat-content">
-                <span class="stat-label">Unit Cost</span>
+                <span class="stat-label">{t('Unit Cost')}</span>
                 <span class="stat-value">{formatCurrency(item.unitCost)}</span>
               </div>
             </div>
@@ -231,11 +232,11 @@
 
         <div class="details-grid">
           <Card>
-            <h2 class="section-title">Stock Levels</h2>
+            <h2 class="section-title">{t('Stock Levels')}</h2>
             <div class="stock-levels">
               <div class="stock-bar-container">
                 <div class="stock-bar-labels">
-                  <span>Available</span>
+                  <span>{t('Available')}</span>
                   <span>{Math.round(share(item.availableQuantity, item.quantity))}%</span>
                 </div>
                 <div class="stock-bar">
@@ -251,22 +252,22 @@
                 <div class="stock-legend">
                   <div class="legend-item">
                     <div class="legend-dot available"></div>
-                    <span>Available ({item.availableQuantity})</span>
+                    <span>{t('Available ({0})', item.availableQuantity)}</span>
                   </div>
                   <div class="legend-item">
                     <div class="legend-dot reserved"></div>
-                    <span>Reserved ({item.reservedQuantity})</span>
+                    <span>{t('Reserved ({0})', item.reservedQuantity)}</span>
                   </div>
                 </div>
               </div>
 
               <div class="reorder-info">
                 <div class="reorder-item">
-                  <span class="reorder-label">Reorder Point</span>
-                  <span class="reorder-value">{item.lowStockThreshold} units</span>
+                  <span class="reorder-label">{t('Reorder Point')}</span>
+                  <span class="reorder-value">{t('{0} units', item.lowStockThreshold)}</span>
                 </div>
                 <div class="reorder-item">
-                  <span class="reorder-label">Stock Value</span>
+                  <span class="reorder-label">{t('Stock Value')}</span>
                   <span class="reorder-value">{formatCurrency(item.totalValue)}</span>
                 </div>
               </div>
@@ -274,18 +275,18 @@
           </Card>
 
           <Card>
-            <h2 class="section-title">Location</h2>
+            <h2 class="section-title">{t('Location')}</h2>
             <div class="location-info">
               <div class="location-item">
-                <span class="location-label">Warehouse</span>
+                <span class="location-label">{t('Warehouse')}</span>
                 <span class="location-value">{item.warehouseName}</span>
               </div>
               <div class="location-item">
-                <span class="location-label">Location Code</span>
-                <span class="location-value">{(item.location || 'no location')}</span>
+                <span class="location-label">{t('Location Code')}</span>
+                <span class="location-value">{(item.location || t('no location'))}</span>
               </div>
               <div class="location-item">
-                <span class="location-label">Last Movement</span>
+                <span class="location-label">{t('Last Movement')}</span>
                 <span class="location-value">{formatDate(transactions[0]?.createdAt)}</span>
               </div>
             </div>
@@ -298,7 +299,7 @@
               {#if column.key === 'movementType'}
                 <div class="flex items-center gap-2">
                   <svelte:component this={getTransactionIcon(row.movementType)} class="w-4 h-4 text-gray-500" />
-                  <span class="capitalize">{row.movementType.replaceAll('_', ' ')}</span>
+                  {label(row.movementType, 'n')}
                 </div>
               {:else if column.key === 'quantity'}
                 <span class={row.quantity > 0 ? 'text-green-600' : 'text-red-600'}>
@@ -314,7 +315,7 @@
         </Card>
       {:else if activeTab === 'reservations'}
         <Card>
-          <Table columns={reservationColumns} data={reservations} emptyMessage="Nothing is reserved">
+          <Table columns={reservationColumns} data={reservations} emptyMessage={t('Nothing is reserved')}>
             <svelte:fragment slot="cell" let:column let:row let:value>
               {column.key === 'createdAt' || column.key === 'expiresAt' ? formatDate(value) : value}
             </svelte:fragment>
@@ -323,21 +324,21 @@
       {/if}
     </Tabs>
   {:else}
-    <Alert variant="error">{error || 'Item not found'}</Alert>
+    <Alert variant="error">{error || t('Item not found')}</Alert>
   {/if}
 </div>
 
 <Modal
   bind:open={showReserveModal}
-  title="Reserve Stock"
+  title={t('Reserve Stock')}
   size="sm"
 >
   <div class="reserve-form">
     <p class="mb-4">
-      Available to reserve: <strong>{item?.availableQuantity}</strong> units
+      {t('Available to reserve:')} <strong>{t('{0} units', item?.availableQuantity)}</strong>
     </p>
     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-      Quantity to Reserve
+      {t('Quantity to Reserve')}
     </label>
     <input
       type="number"
@@ -347,13 +348,13 @@
       class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 dark:bg-gray-800"
     />
     <div class="mt-4">
-      <Input id="reserveFor" label="Reserved for" placeholder="e.g. a customer or a project" required bind:value={reserveFor} />
+      <Input id="reserveFor" label={t('Reserved for')} placeholder={t('e.g. a customer or a project')} required bind:value={reserveFor} />
     </div>
   </div>
   
   <svelte:fragment slot="footer" let:close>
     <Button variant="secondary" on:click={() => { close(); showReserveModal = false; }} disabled={reserving}>
-      Cancel
+      {t('Cancel')}
     </Button>
     <Button
       variant="primary"
@@ -361,7 +362,7 @@
       loading={reserving}
       disabled={reserveQuantity <= 0 || reserveQuantity > (item?.availableQuantity || 0)}
     >
-      {reserving ? 'Reserving...' : 'Reserve'}
+      {reserving ? t('Reserving...') : t('Reserve')}
     </Button>
   </svelte:fragment>
 </Modal>

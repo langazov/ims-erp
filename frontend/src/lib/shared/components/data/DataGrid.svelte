@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import { createEventDispatcher } from 'svelte';
   import { cn } from '$lib/shared/utils/helpers';
   import Pagination from './Pagination.svelte';
@@ -23,7 +24,7 @@
   export let data: Record<string, unknown>[] = [];
   export let rowKey = 'id';
   export let loading = false;
-  export let emptyMessage = 'No data available';
+  export let emptyMessage = t('No data available');
   export let stickyHeader = false;
   export let selectable = false;
   export let selectedKeys: (string | number)[] = [];
@@ -46,7 +47,7 @@
   // Search
   export let searchable = false;
   export let searchQuery = '';
-  export let searchPlaceholder = 'Search...';
+  export let searchPlaceholder = t('Search...');
 
   const dispatch = createEventDispatcher<{
     sort: { key: string; direction: 'asc' | 'desc' };
@@ -166,7 +167,7 @@
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
             </svg>
-            Filters
+            {t('Filters')}
             {#if Object.keys(filterValues).length > 0}
               <span class="bg-primary-600 text-white text-xs rounded-full px-2 py-0.5">
                 {Object.keys(filterValues).length}
@@ -184,13 +185,13 @@
   {#if showFilters && filters.length > 0}
     <div class="bg-gray-50 dark:bg-gray-800/50 rounded-lg p-4 space-y-4">
       <div class="flex items-center justify-between">
-        <h3 class="text-sm font-medium text-gray-900 dark:text-white">Filters</h3>
+        <h3 class="text-sm font-medium text-gray-900 dark:text-white">{t('Filters')}</h3>
         <button
           type="button"
           class="text-sm text-primary-600 hover:text-primary-700"
           on:click={() => { filterValues = {}; dispatch('filterChange', { filters: {} }); }}
         >
-          Clear all
+          {t('Clear all')}
         </button>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -203,7 +204,7 @@
                 on:change={(e) => handleFilterChange(filter.key, e.currentTarget.value)}
                 class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-sm px-3 py-2"
               >
-                <option value="">All</option>
+                <option value="">{t('All')}</option>
                 {#each filter.options ?? [] as option}
                   <option value={option.value}>{option.label}</option>
                 {/each}
@@ -235,9 +236,9 @@
                 on:change={(e) => handleFilterChange(filter.key, e.currentTarget.value === 'true')}
                 class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-sm px-3 py-2"
               >
-                <option value="">All</option>
-                <option value="true">Yes</option>
-                <option value="false">No</option>
+                <option value="">{t('All')}</option>
+                <option value="true">{t('Yes')}</option>
+                <option value="false">{t('No')}</option>
               </select>
             {/if}
           </div>
@@ -361,7 +362,7 @@
   {#if pagination}
     <div class="flex items-center justify-between">
       <div class="text-sm text-gray-500 dark:text-gray-400">
-        Showing {((page - 1) * pageSize) + 1} to {Math.min(page * pageSize, total)} of {total} results
+        {t('Showing {0} to {1} of {2} results', ((page - 1) * pageSize) + 1, Math.min(page * pageSize, total), total)}
       </div>
       <Pagination
         {page}

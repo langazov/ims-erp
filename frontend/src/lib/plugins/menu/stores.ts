@@ -1,3 +1,4 @@
+import { t } from '$lib/i18n';
 import { writable, derived } from 'svelte/store';
 import type { PluginStores, PluginInstance } from '$lib/core/types';
 
@@ -38,6 +39,15 @@ const categoryOf: Record<string, string> = {
 };
 
 export const categoryOrder = ['Core', 'Management', 'Operations', 'Settings', 'Other'];
+
+/** The categories as the pages show them */
+export const categoryNames: Record<string, string> = {
+  Core: t('Core'),
+  Management: t('Management'),
+  Operations: t('Operations'),
+  Settings: t('Settings'),
+  Other: t('Other')
+};
 
 /** What the pages show about an installed plugin. */
 export function moduleInfo(plugin: PluginInstance): ModuleInfo {

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { locale, t, value } from '$lib/i18n';
   import { deleteWarehouse, getWarehouseById, type Warehouse } from '$lib/shared/api/warehouse';
   import { toast } from '$lib/shared/stores/toast';
   import { errorMessage } from '$lib/shared/api';
@@ -30,7 +31,7 @@
     try {
       warehouse = await getWarehouseById(warehouseId);
     } catch (err) {
-      error = errorMessage(err, 'Failed to load warehouse');
+      error = errorMessage(err, t('Failed to load warehouse'));
     } finally {
       loading = false;
     }
@@ -38,10 +39,10 @@
 
   function getTypeLabel(type: string): string {
     const labels: Record<string, string> = {
-      main: 'Main',
-      distribution: 'Distribution',
-      retail: 'Retail',
-      virtual: 'Virtual'
+      main: t('Main'),
+      distribution: t('Distribution'),
+      retail: t('Retail'),
+      virtual: t('Virtual')
     };
     return labels[type] || type;
   }
@@ -52,7 +53,7 @@
 
 
   function formatDate(dateStr: string): string {
-    return new Date(dateStr).toLocaleDateString('en-US', {
+    return new Date(dateStr).toLocaleDateString(locale, {
       year: 'numeric',
       month: 'long',
       day: 'numeric'
@@ -71,10 +72,10 @@
     deleting = true;
     try {
       await deleteWarehouse(warehouseId);
-      toast.success('Warehouse deleted');
+      toast.success(t('Warehouse deleted'));
       goto('/warehouse');
     } catch (err) {
-      error = errorMessage(err, 'Failed to delete warehouse');
+      error = errorMessage(err, t('Failed to delete warehouse'));
     } finally {
       showDeleteModal = false;
       deleting = false;
@@ -91,14 +92,14 @@
 </script>
 
 <svelte:head>
-  <title>Warehouse Details | ERP System</title>
+  <title>{t('Warehouse Details')} | ERP System</title>
 </svelte:head>
 
 <div class="page-container">
   {#if loading}
     <div class="loading-container">
       <Spinner size="lg" />
-      <p>Loading warehouse details...</p>
+      <p>{t('Loading warehouse details...')}</p>
     </div>
   {:else if warehouse}
     <div class="page-header">
@@ -106,7 +107,7 @@
         <div class="header-title">
           <h1 class="page-title">{warehouse.name}</h1>
           <Badge variant={getStatusVariant(warehouse.status)} size="md">
-            {warehouse.status}
+            {value(warehouse.status)}
           </Badge>
         </div>
         <p class="page-description">
@@ -115,10 +116,10 @@
       </div>
       <div class="header-actions">
         <Button variant="secondary" on:click={handleEdit}>
-          Edit
+          {t('Edit')}
         </Button>
         <Button variant="danger" on:click={handleDelete}>
-          Delete
+          {t('Delete')}
         </Button>
       </div>
     </div>
@@ -137,7 +138,7 @@
           </svg>
         </div>
         <div class="stat-content">
-          <span class="stat-label">Locations</span>
+          <span class="stat-label">{t('Locations')}</span>
           <span class="stat-value">{warehouse.locationCount}</span>
         </div>
       </Card>
@@ -149,7 +150,7 @@
           </svg>
         </div>
         <div class="stat-content">
-          <span class="stat-label">Operations</span>
+          <span class="stat-label">{t('Operations')}</span>
           <span class="stat-value">{warehouse.operationCount}</span>
         </div>
       </Card>
@@ -161,7 +162,7 @@
           </svg>
         </div>
         <div class="stat-content">
-          <span class="stat-label">Created</span>
+          <span class="stat-label">{t('Created')}</span>
           <span class="stat-value text-sm">{formatDate(warehouse.createdAt)}</span>
         </div>
       </Card>
@@ -169,7 +170,7 @@
 
     <div class="details-grid">
       <Card>
-        <h2 class="section-title">Capacity Overview</h2>
+        <h2 class="section-title">{t('Capacity Overview')}</h2>
         <div class="capacity-info">
           <div class="capacity-bar-container">
             <div class="capacity-bar">
@@ -185,17 +186,17 @@
           </div>
           <div class="capacity-details">
             <div class="capacity-item">
-              <span class="capacity-label">Total Capacity</span>
-              <span class="capacity-value">{warehouse.capacity ? `${warehouse.capacity.toLocaleString()} units` : 'No limit'}</span>
+              <span class="capacity-label">{t('Total Capacity')}</span>
+              <span class="capacity-value">{warehouse.capacity ? t('{0} units', warehouse.capacity.toLocaleString(locale)) : t('No limit')}</span>
             </div>
             <div class="capacity-item">
-              <span class="capacity-label">Utilized</span>
-              <span class="capacity-value">{warehouse.utilizedCapacity.toLocaleString()} units</span>
+              <span class="capacity-label">{t('Utilized')}</span>
+              <span class="capacity-value">{t('{0} units', warehouse.utilizedCapacity.toLocaleString(locale))}</span>
             </div>
             <div class="capacity-item">
-              <span class="capacity-label">Available</span>
+              <span class="capacity-label">{t('Available')}</span>
               <span class="capacity-value text-green-600">
-                {warehouse.capacity ? `${Math.max(0, warehouse.capacity - warehouse.utilizedCapacity).toLocaleString()} units` : 'No limit'}
+                {warehouse.capacity ? t('{0} units', Math.max(0, warehouse.capacity - warehouse.utilizedCapacity).toLocaleString(locale)) : t('No limit')}
               </span>
             </div>
           </div>
@@ -203,59 +204,59 @@
       </Card>
 
       <Card>
-        <h2 class="section-title">Address</h2>
+        <h2 class="section-title">{t('Address')}</h2>
         <div class="address-block">
           {#each addressLines as line}
             <p class="address-line">{line}</p>
           {:else}
-            <p class="address-line">No address</p>
+            <p class="address-line">{t('No address')}</p>
           {/each}
         </div>
       </Card>
     </div>
 
     <Card class="actions-card">
-      <h2 class="section-title">Quick Actions</h2>
+      <h2 class="section-title">{t('Quick Actions')}</h2>
       <div class="quick-actions">
         <Button variant="secondary" on:click={handleViewLocations}>
           <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
           </svg>
-          View Locations
+          {t('View Locations')}
         </Button>
         <Button variant="secondary" on:click={() => goto(`/inventory/items?warehouse=${warehouseId}`)}>
           <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
           </svg>
-          View Inventory
+          {t('View Inventory')}
         </Button>
         <Button variant="secondary" on:click={() => goto(`/warehouse/${warehouseId}/operations`)}>
           <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
           </svg>
-          View Operations
+          {t('View Operations')}
         </Button>
       </div>
     </Card>
   {:else}
-    <Alert variant="error">{error ?? 'Warehouse not found'}</Alert>
+    <Alert variant="error">{error ?? t('Warehouse not found')}</Alert>
   {/if}
 </div>
 
 <Modal
   bind:open={showDeleteModal}
-  title="Delete Warehouse"
+  title={t('Delete Warehouse')}
   size="sm"
 >
-  <p>Are you sure you want to delete this warehouse? This action cannot be undone.</p>
+  <p>{t('Are you sure you want to delete this warehouse? This action cannot be undone.')}</p>
   
   <svelte:fragment slot="footer" let:close>
     <Button variant="secondary" on:click={() => { close(); showDeleteModal = false; }} disabled={deleting}>
-      Cancel
+      {t('Cancel')}
     </Button>
     <Button variant="danger" on:click={confirmDelete} loading={deleting}>
-      {deleting ? 'Deleting...' : 'Delete'}
+      {deleting ? t('Deleting...') : t('Delete')}
     </Button>
   </svelte:fragment>
 </Modal>

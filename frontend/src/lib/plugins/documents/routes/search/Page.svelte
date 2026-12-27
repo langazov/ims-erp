@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { locale, t, value } from '$lib/i18n';
   import { excerpt, statusOptions, statusVariant, typeIcon, typeLabel, typeOptions } from '$lib/plugins/documents/format';
   import Marked from '$lib/plugins/documents/components/Marked.svelte';
   import { loadAll, saveFile, toCsv } from '$lib/shared/utils/files';
@@ -71,26 +72,26 @@
   $: hasActiveFilters = Boolean(filters.type || filters.status || filters.uploader || filters.dateFrom || filters.dateTo || filters.tags.length || filters.hasText);
   let searchHighlight = '';
 
-  const typeFilters = [{ value: '', label: 'All Types' }, ...typeOptions];
-  const statusFilters = [{ value: '', label: 'All Statuses' }, ...statusOptions];
+  const typeFilters = [{ value: '', label: t('All Types') }, ...typeOptions];
+  const statusFilters = [{ value: '', label: t('All Statuses') }, ...statusOptions];
   const textOptions = [
-    { value: '', label: 'Any' },
-    { value: 'true', label: 'Has text' },
-    { value: 'false', label: 'No text' }
+    { value: '', label: t('Any') },
+    { value: 'true', label: t('Has text') },
+    { value: 'false', label: t('No text') }
   ];
 
   const columns = [
-    { key: 'name', label: 'Name', sortable: true },
-    { key: 'type', label: 'Type', sortable: true },
-    { key: 'status', label: 'Status', sortable: true },
-    { key: 'uploadedBy', label: 'Uploaded By', sortable: true },
-    { key: 'createdAt', label: 'Date', sortable: true },
-    { key: 'actions', label: 'Actions', sortable: false }
+    { key: 'name', label: t('Name'), sortable: true },
+    { key: 'type', label: t('Type'), sortable: true },
+    { key: 'status', label: t('Status'), sortable: true },
+    { key: 'uploadedBy', label: t('Uploaded By'), sortable: true },
+    { key: 'createdAt', label: t('Date'), sortable: true },
+    { key: 'actions', label: t('Actions'), sortable: false }
   ];
 
 
   function formatDate(date: string): string {
-    return new Date(date).toLocaleDateString('en-US', {
+    return new Date(date).toLocaleDateString(locale, {
       month: 'short',
       day: 'numeric',
       year: 'numeric'
@@ -154,7 +155,7 @@
       totalItems = result.total;
       totalPages = result.totalPages;
     } catch (err) {
-      if (request === latest) error = errorMessage(err, 'Failed to search documents');
+      if (request === latest) error = errorMessage(err, t('Failed to search documents'));
     } finally {
       if (request === latest) loading = false;
     }
@@ -179,7 +180,7 @@
     try {
       await downloadDocument(document.id);
     } catch (err) {
-      error = errorMessage(err, 'Failed to download the document');
+      error = errorMessage(err, t('Failed to download the document'));
     }
   }
 
@@ -188,9 +189,9 @@
     try {
       const found = await loadAll(find);
       const rows = found.map((d) => [d.name, typeLabel(d.type), d.size, d.status, d.uploadedBy, d.createdAt, d.tags.join(', ')]);
-      saveFile(`documents-${new Date().toISOString().slice(0, 10)}.csv`, toCsv([['Name', 'Type', 'Size (bytes)', 'Status', 'Uploaded By', 'Date', 'Tags'], ...rows]), 'text/csv;charset=utf-8');
+      saveFile(`documents-${new Date().toISOString().slice(0, 10)}.csv`, toCsv([[t('Name'), t('Type'), t('Size (bytes)'), t('Status'), t('Uploaded By'), t('Date'), t('Tags')], ...rows]), 'text/csv;charset=utf-8');
     } catch (err) {
-      error = errorMessage(err, 'Failed to export the results');
+      error = errorMessage(err, t('Failed to export the results'));
     } finally {
       exporting = false;
     }
@@ -238,27 +239,27 @@
 </script>
 
 <svelte:head>
-  <title>Search Documents | ERP System</title>
+  <title>{t('Search Documents')} | ERP System</title>
 </svelte:head>
 
 <div class="page-container">
   <div class="page-header">
     <div class="header-content">
-      <h1 class="page-title">Search Documents</h1>
-      <p class="page-description">Advanced search across all your documents</p>
+      <h1 class="page-title">{t('Search Documents')}</h1>
+      <p class="page-description">{t('Advanced search across all your documents')}</p>
     </div>
     <div class="header-actions">
       <Button variant="secondary" on:click={() => showSaveSearchModal = true} disabled={!hasActiveFilters && !filters.query}>
         <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
         </svg>
-        Save Search
+        {t('Save Search')}
       </Button>
       <Button variant="secondary" on:click={exportResults} loading={exporting} disabled={documents.length === 0 || exporting}>
         <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
         </svg>
-        Export
+        {t('Export')}
       </Button>
     </div>
   </div>
@@ -279,13 +280,13 @@
         <input
           type="search"
           class="search-input"
-          placeholder="Search by name, description, or content..."
+          placeholder={t('Search by name, description, or content...')}
           bind:value={filters.query}
           on:keydown={handleSearchInput}
         />
       </div>
       <Button variant="primary" on:click={() => performSearch()} loading={loading}>
-        Search
+        {t('Search')}
       </Button>
       <Button 
         variant="secondary" 
@@ -295,7 +296,7 @@
         <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
         </svg>
-        Filters
+        {t('Filters')}
         {#if hasActiveFilters}
           <span class="filter-badge">!</span>
         {/if}
@@ -309,7 +310,7 @@
           <div class="filter-group">
             <Select
               id="type-filter"
-              label="Document Type"
+              label={t('Document Type')}
               options={typeFilters}
               bind:value={filters.type}
             />
@@ -317,7 +318,7 @@
           <div class="filter-group">
             <Select
               id="status-filter"
-              label="Status"
+              label={t('Status')}
               options={statusFilters}
               bind:value={filters.status}
             />
@@ -325,16 +326,16 @@
           <div class="filter-group">
             <Input
               id="uploader-filter"
-              label="Uploaded By"
+              label={t('Uploaded By')}
               type="email"
-              placeholder="Email address"
+              placeholder={t('Email address')}
               bind:value={filters.uploader}
             />
           </div>
           <div class="filter-group">
             <Select
               id="text-filter"
-              label="Recognised text"
+              label={t('Recognised text')}
               options={textOptions}
               bind:value={filters.hasText}
             />
@@ -345,21 +346,21 @@
           <div class="filter-group">
             <DatePicker
               id="date-from"
-              label="From Date"
+              label={t('From Date')}
               bind:value={filters.dateFrom}
             />
           </div>
           <div class="filter-group">
             <DatePicker
               id="date-to"
-              label="To Date"
+              label={t('To Date')}
               bind:value={filters.dateTo}
             />
           </div>
         </div>
 
         <div class="tags-filter">
-          <label class="filter-label">Tags</label>
+          <label class="filter-label">{t('Tags')}</label>
           <div class="tags-input-container">
             {#each filters.tags as tag}
               <Chip variant="primary" size="md" removable on:click={() => removeTag(tag)}>
@@ -369,7 +370,7 @@
             <input
               type="text"
               class="tags-input"
-              placeholder={filters.tags.length === 0 ? 'Add tags to filter...' : ''}
+              placeholder={filters.tags.length === 0 ? t('Add tags to filter...') : ''}
               bind:value={currentTag}
               on:keydown={handleTagKeydown}
               on:blur={addTag}
@@ -379,10 +380,10 @@
 
         <div class="filter-actions">
           <Button variant="ghost" size="sm" on:click={clearFilters}>
-            Clear All Filters
+            {t('Clear All Filters')}
           </Button>
           <Button variant="primary" size="sm" on:click={() => performSearch()}>
-            Apply Filters
+            {t('Apply Filters')}
           </Button>
         </div>
       </div>
@@ -392,7 +393,7 @@
   <!-- Saved Searches -->
   {#if savedSearches.length > 0}
     <div class="saved-searches">
-      <span class="saved-label">Saved Searches:</span>
+      <span class="saved-label">{t('Saved Searches:')}</span>
       {#each savedSearches as search}
         <div class="saved-search-chip">
           <button class="saved-search-btn" on:click={() => loadSavedSearch(search)}>
@@ -411,35 +412,35 @@
   <!-- Active Filters Display -->
   {#if hasActiveFilters}
     <div class="active-filters">
-      <span class="active-label">Active Filters:</span>
+      <span class="active-label">{t('Active Filters:')}</span>
       {#if filters.type}
         <Chip variant="info" size="sm" removable on:click={() => { filters.type = ''; performSearch(); }}>
-          Type: {typeLabel(filters.type)}
+          {t('Type: {0}', typeLabel(filters.type))}
         </Chip>
       {/if}
       {#if filters.status}
         <Chip variant="info" size="sm" removable on:click={() => { filters.status = ''; performSearch(); }}>
-          Status: {filters.status}
+          {t('Status: {0}', value(filters.status))}
         </Chip>
       {/if}
       {#if filters.uploader}
         <Chip variant="info" size="sm" removable on:click={() => { filters.uploader = ''; performSearch(); }}>
-          Uploader: {filters.uploader}
+          {t('Uploader: {0}', filters.uploader)}
         </Chip>
       {/if}
       {#if filters.dateFrom}
         <Chip variant="info" size="sm" removable on:click={() => { filters.dateFrom = ''; performSearch(); }}>
-          From: {formatDate(filters.dateFrom)}
+          {t('From: {0}', formatDate(filters.dateFrom))}
         </Chip>
       {/if}
       {#if filters.dateTo}
         <Chip variant="info" size="sm" removable on:click={() => { filters.dateTo = ''; performSearch(); }}>
-          To: {formatDate(filters.dateTo)}
+          {t('To: {0}', formatDate(filters.dateTo))}
         </Chip>
       {/if}
       {#each filters.tags as tag}
         <Chip variant="info" size="sm" removable on:click={() => removeTag(tag)}>
-          Tag: {tag}
+          {t('Tag: {0}', tag)}
         </Chip>
       {/each}
     </div>
@@ -449,23 +450,23 @@
   <Card class="results-card">
     <div class="results-header">
       <h2 class="results-title">
-        Search Results
-        <span class="results-count">({totalItems} found)</span>
+        {t('Search Results')}
+        <span class="results-count">{t('({0} found)', totalItems)}</span>
       </h2>
     </div>
 
     {#if loading}
       <div class="loading-container">
         <Spinner size="lg" />
-        <p>Searching documents...</p>
+        <p>{t('Searching documents...')}</p>
       </div>
     {:else if documents.length === 0}
       <div class="empty-container">
         <svg class="w-16 h-16 text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
         </svg>
-        <p class="text-gray-500 mb-2">No documents found</p>
-        <p class="text-gray-400 text-sm">Try adjusting your search criteria</p>
+        <p class="text-gray-500 mb-2">{t('No documents found')}</p>
+        <p class="text-gray-400 text-sm">{t('Try adjusting your search criteria')}</p>
       </div>
     {:else}
       <Table {columns}>
@@ -497,10 +498,10 @@
                   </div>
                 </div>
               </td>
-              <td class="capitalize">{typeLabel(doc.type)}</td>
+              <td>{typeLabel(doc.type)}</td>
               <td>
                 <Badge variant={statusVariant(doc.status)}>
-                  {doc.status}
+                  {value(doc.status)}
                 </Badge>
               </td>
               <td>{doc.uploadedBy}</td>
@@ -508,7 +509,7 @@
               <td>
                 <div class="actions-cell">
                   <Button variant="ghost" size="sm" on:click={(e) => handleDownload(doc, e)}>
-                    Download
+                    {t('Download')}
                   </Button>
                 </div>
               </td>
@@ -533,7 +534,7 @@
   <div class="modal-overlay" on:click={() => showSaveSearchModal = false}>
     <div class="modal-content" on:click|stopPropagation>
       <div class="modal-header">
-        <h3 class="modal-title">Save Search</h3>
+        <h3 class="modal-title">{t('Save Search')}</h3>
         <button class="modal-close" on:click={() => showSaveSearchModal = false}>
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
@@ -543,19 +544,19 @@
       <div class="modal-body">
         <Input
           id="search-name"
-          label="Search Name"
+          label={t('Search Name')}
           type="text"
-          placeholder="e.g., Q1 Invoices"
+          placeholder={t('e.g., Q1 Invoices')}
           bind:value={newSearchName}
           required
         />
       </div>
       <div class="modal-footer">
         <Button variant="secondary" on:click={() => showSaveSearchModal = false}>
-          Cancel
+          {t('Cancel')}
         </Button>
         <Button variant="primary" on:click={saveSearch} disabled={!newSearchName.trim()}>
-          Save
+          {t('Save')}
         </Button>
       </div>
     </div>

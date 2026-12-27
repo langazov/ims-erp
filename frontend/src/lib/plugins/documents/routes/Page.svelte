@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { locale, t, value } from '$lib/i18n';
   import { formatFileSize, statusOptions, statusVariant, typeIcon, typeLabel, typeOptions } from '$lib/plugins/documents/format';
   import { errorMessage } from '$lib/shared/api';
   import { goto } from '$lib/router';
@@ -31,22 +32,22 @@
   let pageSize = 10;
   let deleteDocumentId: string | null = null;
 
-  const typeFilters = [{ value: '', label: 'All Types' }, ...typeOptions];
-  const statusFilters = [{ value: '', label: 'All Statuses' }, ...statusOptions];
+  const typeFilters = [{ value: '', label: t('All Types') }, ...typeOptions];
+  const statusFilters = [{ value: '', label: t('All Statuses') }, ...statusOptions];
 
   const columns = [
-    { key: 'name', label: 'Name', sortable: true },
-    { key: 'type', label: 'Type', sortable: true },
-    { key: 'size', label: 'Size', sortable: true },
-    { key: 'status', label: 'Status', sortable: true },
-    { key: 'uploadedBy', label: 'Uploaded By', sortable: true },
-    { key: 'createdAt', label: 'Date', sortable: true },
-    { key: 'actions', label: 'Actions', sortable: false }
+    { key: 'name', label: t('Name'), sortable: true },
+    { key: 'type', label: t('Type'), sortable: true },
+    { key: 'size', label: t('Size'), sortable: true },
+    { key: 'status', label: t('Status'), sortable: true },
+    { key: 'uploadedBy', label: t('Uploaded By'), sortable: true },
+    { key: 'createdAt', label: t('Date'), sortable: true },
+    { key: 'actions', label: t('Actions'), sortable: false }
   ];
 
 
   function formatDate(date: string): string {
-    return new Date(date).toLocaleDateString('en-US', {
+    return new Date(date).toLocaleDateString(locale, {
       month: 'short',
       day: 'numeric',
       year: 'numeric',
@@ -68,7 +69,7 @@
       totalItems = response.total;
       totalPages = response.totalPages;
     } catch (err) {
-      error = err instanceof Error ? err.message : 'Failed to load documents';
+      error = err instanceof Error ? err.message : t('Failed to load documents');
     } finally {
       loading = false;
     }
@@ -88,7 +89,7 @@
     try {
       await downloadDocument(document.id);
     } catch (err) {
-      error = errorMessage(err, 'Failed to download the document');
+      error = errorMessage(err, t('Failed to download the document'));
     }
   }
 
@@ -103,7 +104,7 @@
       await deleteDocument(deleteDocumentId);
       await loadDocuments();
     } catch (err) {
-      error = errorMessage(err, 'Failed to delete document');
+      error = errorMessage(err, t('Failed to delete document'));
     } finally {
       deleteDocumentId = null;
     }
@@ -121,21 +122,21 @@
 </script>
 
 <svelte:head>
-  <title>Documents | ERP System</title>
+  <title>{t('Documents')} | ERP System</title>
 </svelte:head>
 
 <div class="page-container">
   <div class="page-header">
     <div class="header-content">
-      <h1 class="page-title">Documents</h1>
-      <p class="page-description">Manage and organize your documents</p>
+      <h1 class="page-title">{t('Documents')}</h1>
+      <p class="page-description">{t('Manage and organize your documents')}</p>
     </div>
     <div class="header-actions">
       <Button variant="secondary" on:click={() => goto('/documents/search')}>
-        Advanced Search
+        {t('Advanced Search')}
       </Button>
       <Button variant="primary" on:click={() => goto('/documents/upload')}>
-        Upload Document
+        {t('Upload Document')}
       </Button>
     </div>
   </div>
@@ -152,9 +153,9 @@
         <div class="filter-item search-filter">
           <Input
             id="search"
-            label="Search"
+            label={t('Search')}
             type="search"
-            placeholder="Search documents..."
+            placeholder={t('Search documents...')}
             bind:value={searchQuery}
             on:keydown={(e) => e.key === 'Enter' && handleSearch()}
           />
@@ -162,7 +163,7 @@
         <div class="filter-item">
           <Select
             id="type"
-            label="Type"
+            label={t('Type')}
             options={typeFilters}
             bind:value={typeFilter}
             on:change={() => handleSearch()}
@@ -171,7 +172,7 @@
         <div class="filter-item">
           <Select
             id="status"
-            label="Status"
+            label={t('Status')}
             options={statusFilters}
             bind:value={statusFilter}
             on:change={() => handleSearch()}
@@ -179,7 +180,7 @@
         </div>
         <div class="filter-item">
           <Button variant="secondary" on:click={handleSearch}>
-            Search
+            {t('Search')}
           </Button>
         </div>
       </div>
@@ -188,16 +189,16 @@
     {#if loading}
       <div class="loading-container">
         <Spinner size="lg" />
-        <p>Loading documents...</p>
+        <p>{t('Loading documents...')}</p>
       </div>
     {:else if documents.length === 0}
       <div class="empty-container">
         <svg class="w-16 h-16 text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
         </svg>
-        <p class="text-gray-500 mb-4">No documents found</p>
+        <p class="text-gray-500 mb-4">{t('No documents found')}</p>
         <Button variant="primary" on:click={() => goto('/documents/upload')}>
-          Upload Your First Document
+          {t('Upload Your First Document')}
         </Button>
       </div>
     {:else}
@@ -223,11 +224,11 @@
                   </div>
                 </div>
               </td>
-              <td class="capitalize">{typeLabel(document.type)}</td>
+              <td>{typeLabel(document.type)}</td>
               <td>{formatFileSize(document.size)}</td>
               <td>
                 <Badge variant={statusVariant(document.status)}>
-                  {document.status}
+                  {value(document.status)}
                 </Badge>
               </td>
               <td>{document.uploadedBy}</td>
@@ -235,10 +236,10 @@
               <td>
                 <div class="actions-cell">
                   <Button variant="ghost" size="sm" on:click={(e) => handleDownload(document, e)}>
-                    Download
+                    {t('Download')}
                   </Button>
                   <Button variant="ghost" size="sm" on:click={(e) => handleDelete(document, e)}>
-                    Delete
+                    {t('Delete')}
                   </Button>
                 </div>
               </td>
@@ -261,14 +262,14 @@
 {#if deleteDocumentId}
   <Modal
     open={true}
-    title="Delete Document"
+    title={t('Delete Document')}
     size="sm"
   >
-    <p>Are you sure you want to delete this document? This action cannot be undone.</p>
+    <p>{t('Are you sure you want to delete this document? This action cannot be undone.')}</p>
     
     <svelte:fragment slot="footer" let:close>
-      <Button variant="secondary" on:click={() => { close(); deleteDocumentId = null; }}>Cancel</Button>
-      <Button variant="danger" on:click={confirmDelete}>Delete</Button>
+      <Button variant="secondary" on:click={() => { close(); deleteDocumentId = null; }}>{t('Cancel')}</Button>
+      <Button variant="danger" on:click={confirmDelete}>{t('Delete')}</Button>
     </svelte:fragment>
   </Modal>
 {/if}

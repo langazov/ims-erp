@@ -510,7 +510,7 @@ func (a *API) approveBill(r *httpapi.Request) (interface{}, error) {
 			return apperr.Conflict("the bill was changed by someone else, reload and try again")
 		}
 		if warnings := b.Warnings(supplier.IBAN); b.Status == domain.BillStatusReceived && len(warnings) > 0 && !in.Confirm {
-			return apperr.Conflict("check and confirm the warnings first: %s", strings.Join(warnings, " "))
+			return apperr.Conflict("check and confirm the warnings first: %s", strings.Join(warnings, "\n"))
 		}
 		account = b.IBAN
 		if err := b.Approve(approval); err != nil && !errors.Is(err, domain.ErrBillStatus) {

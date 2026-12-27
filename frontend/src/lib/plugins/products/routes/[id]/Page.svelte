@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { locale, t, value } from '$lib/i18n';
   import { goto } from '$lib/router';
   import { onMount } from 'svelte';
   import { page } from '$lib/router';
@@ -25,7 +26,7 @@
   }
 
   function formatCurrency(val: string | number) {
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(val) || 0);
+    return new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).format(Number(val) || 0);
   }
 
   function stockPercent(qty: number, threshold: number) {
@@ -45,7 +46,7 @@
       await deleteProduct(id);
       goto('/products');
     } catch (e: any) {
-      error = e.message || 'Delete failed';
+      error = e.message || t('Delete failed');
       deleting = false;
     }
   }
@@ -54,7 +55,7 @@
     try {
       product = await getProductById(id);
     } catch (e: any) {
-      error = e.message || 'Failed to load product';
+      error = e.message || t('Failed to load product');
     } finally {
       loading = false;
     }
@@ -63,17 +64,17 @@
 
 <div class="page-container">
   <div class="page-header">
-    <Button variant="secondary" on:click={() => goto('/products')}>← Products</Button>
+    <Button variant="secondary" on:click={() => goto('/products')}>{t('← Products')}</Button>
     {#if product}
       <div class="header-actions">
-        <Button variant="secondary" on:click={() => goto(`/products/${id}/edit`)}>Edit</Button>
-        <Button variant="danger" on:click={() => showDeleteConfirm = true}>Delete</Button>
+        <Button variant="secondary" on:click={() => goto(`/products/${id}/edit`)}>{t('Edit')}</Button>
+        <Button variant="danger" on:click={() => showDeleteConfirm = true}>{t('Delete')}</Button>
       </div>
     {/if}
   </div>
 
   {#if loading}
-    <div class="loading-container"><Spinner size="lg" /><span>Loading product...</span></div>
+    <div class="loading-container"><Spinner size="lg" /><span>{t('Loading product...')}</span></div>
   {:else if error}
     <div class="error-container"><p class="error-message">{error}</p></div>
   {:else if product}
@@ -87,31 +88,31 @@
               <p class="product-desc">{product.description}</p>
             {/if}
           </div>
-          <Badge variant={statusVariant(product.status)}>{product.status}</Badge>
+          <Badge variant={statusVariant(product.status)}>{value(product.status)}</Badge>
         </div>
         <div class="detail-grid">
-          <div class="detail-item"><span class="detail-label">Category</span><span class="detail-value">{product.category || '—'}</span></div>
-          <div class="detail-item"><span class="detail-label">Unit</span><span class="detail-value">{product.unit || '—'}</span></div>
-          <div class="detail-item"><span class="detail-label">Price</span><span class="detail-value price">{formatCurrency(product.price)}</span></div>
-          <div class="detail-item"><span class="detail-label">Cost</span><span class="detail-value">{formatCurrency(product.cost)}</span></div>
+          <div class="detail-item"><span class="detail-label">{t('Category')}</span><span class="detail-value">{product.category || '—'}</span></div>
+          <div class="detail-item"><span class="detail-label">{t('Unit')}</span><span class="detail-value">{product.unit || '—'}</span></div>
+          <div class="detail-item"><span class="detail-label">{t('Price')}</span><span class="detail-value price">{formatCurrency(product.price)}</span></div>
+          <div class="detail-item"><span class="detail-label">{t('Cost')}</span><span class="detail-value">{formatCurrency(product.cost)}</span></div>
           {#if Number(product.price) > 0 && Number(product.cost) > 0}
             <div class="detail-item">
-              <span class="detail-label">Margin</span>
+              <span class="detail-label">{t('Margin')}</span>
               <span class="detail-value">{(((Number(product.price) - Number(product.cost)) / Number(product.price)) * 100).toFixed(1)}%</span>
             </div>
           {/if}
-          <div class="detail-item"><span class="detail-label">Created</span><span class="detail-value">{new Date(product.createdAt).toLocaleDateString()}</span></div>
+          <div class="detail-item"><span class="detail-label">{t('Created')}</span><span class="detail-value">{new Date(product.createdAt).toLocaleDateString(locale)}</span></div>
         </div>
       </Card>
 
-      <Card title="Stock Level">
+      <Card title={t('Stock Level')}>
         <div class="stock-section">
           <div class="stock-numbers">
             <div class="stock-main">
               <span class="stock-qty">{product.stockQuantity}</span>
               <span class="stock-unit">{product.unit || 'units'}</span>
             </div>
-            <div class="stock-threshold">Reorder at: {product.lowStockThreshold}</div>
+            <div class="stock-threshold">{t('Reorder at: {0}', product.lowStockThreshold)}</div>
           </div>
           <Progress
             value={product.stockQuantity}
@@ -121,11 +122,11 @@
             showLabel
           />
           {#if product.stockQuantity === 0}
-            <Badge variant="red">Out of Stock</Badge>
+            <Badge variant="red">{t('Out of Stock')}</Badge>
           {:else if product.stockQuantity <= product.lowStockThreshold}
-            <Badge variant="yellow">Low Stock</Badge>
+            <Badge variant="yellow">{t('Low Stock')}</Badge>
           {:else}
-            <Badge variant="green">In Stock</Badge>
+            <Badge variant="green">{t('In Stock')}</Badge>
           {/if}
         </div>
       </Card>
@@ -136,11 +137,11 @@
 {#if showDeleteConfirm}
   <div class="modal-overlay">
     <div class="modal">
-      <h3>Delete Product</h3>
-      <p>Are you sure you want to delete <strong>{product?.name}</strong>? This action cannot be undone.</p>
+      <h3>{t('Delete Product')}</h3>
+      <p>{t('Are you sure you want to delete')} <strong>{product?.name}</strong>{t('? This action cannot be undone.')}</p>
       <div class="modal-actions">
-        <Button variant="secondary" on:click={() => showDeleteConfirm = false}>Cancel</Button>
-        <Button variant="danger" disabled={deleting} on:click={handleDelete}>{deleting ? 'Deleting...' : 'Delete'}</Button>
+        <Button variant="secondary" on:click={() => showDeleteConfirm = false}>{t('Cancel')}</Button>
+        <Button variant="danger" disabled={deleting} on:click={handleDelete}>{deleting ? t('Deleting...') : t('Delete')}</Button>
       </div>
     </div>
   </div>

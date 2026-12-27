@@ -207,3 +207,39 @@ test('unknown URLs show the 404 page', async ({ page }) => {
   await page.goto('/nope');
   await expect(page.locator('.error-code')).toHaveText('404');
 });
+
+// Values of the stubs, names and abbreviations that are the same in Bulgarian
+const LATIN = new Set(
+  `${JSON.stringify(record)} ERP System Ada Min Smoke Record IMS Team Stripe Peppol English SKU PDF CSV TSV XML IBAN BIC EUR USD INV PROD Word Excel PowerPoint Enter
+  active inactive suspended name email phone status creditLimit clients vie example com contact acme Acme Corp NaN`.match(/[A-Za-z]+/g)
+);
+
+for (const path of ['/login', '/forgot-password', '/reset-password?token=1', ...PAGES]) {
+  test(`is in Bulgarian: ${path}`, async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('language', 'bg'));
+    if (PAGES.includes(path)) await signIn(page);
+    await page.goto(path);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'bg');
+    await page.waitForLoadState('networkidle');
+    await expect(page.locator('.page-loading')).toHaveCount(0);
+    const text = await page.evaluate(() => {
+      const attributes = ['placeholder', 'title', 'aria-label', 'alt'];
+      const hints = [...document.querySelectorAll('body *')].flatMap((e) => attributes.map((name) => e.getAttribute(name) ?? ''));
+      return [document.title, document.body.innerText, ...hints].join('\n');
+    });
+    expect(text).toMatch(/[а-я]{4}/);
+    const lines = text.split('\n').filter((line) => (line.match(/[A-Za-z]{3,}/g) ?? []).some((word) => !LATIN.has(word)));
+    expect([...new Set(lines)]).toEqual([]);
+  });
+}
+
+test('the language can be changed and is remembered', async ({ page }) => {
+  await page.goto('/login');
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
+  await page.getByRole('button', { name: 'Български' }).click();
+  await expect(page.getByRole('button', { name: 'Вход', exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Вход', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'English' }).click();
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
+});

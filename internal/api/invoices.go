@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/ims-erp/system/internal/domain"
 	"github.com/ims-erp/system/internal/httpapi"
+	"github.com/ims-erp/system/internal/lang"
 	apperr "github.com/ims-erp/system/pkg/errors"
 	"github.com/shopspring/decimal"
 	"go.mongodb.org/mongo-driver/bson"
@@ -600,7 +601,7 @@ func (a *API) invoiceFile(r *httpapi.Request) (interface{}, error) {
 	if err := a.fillParties(r, invoice, company); err != nil {
 		return nil, err
 	}
-	data, err := renderInvoice(invoice)
+	data, err := renderInvoice(invoice, lang.From(r.Context()))
 	if err != nil {
 		return nil, err
 	}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { label, t } from '$lib/i18n';
   import { onMount } from 'svelte';
   import { goto, page } from '$lib/router';
   import Button from '$lib/shared/components/forms/Button.svelte';
@@ -37,7 +38,7 @@
       show(await action());
       if (done) toast.success(done);
     } catch (err) {
-      error = errorMessage(err, 'The operation could not be changed');
+      error = errorMessage(err, t('The operation could not be changed'));
     } finally {
       showCancelModal = false;
       working = false;
@@ -56,14 +57,14 @@
       if (problem) errors[item.id] = problem;
       return { id: item.id, actualQty: quantity };
     });
-    if (Object.keys(errors).length === 0) run(() => completeOperation(warehouseId, operationId, actual), 'Operation completed, stock updated');
+    if (Object.keys(errors).length === 0) run(() => completeOperation(warehouseId, operationId, actual), t('Operation completed, stock updated'));
   }
 
   onMount(async () => {
     try {
       show(await getOperation(warehouseId, operationId));
     } catch (err) {
-      error = errorMessage(err, 'Failed to load operation');
+      error = errorMessage(err, t('Failed to load operation'));
     } finally {
       loading = false;
     }
@@ -71,11 +72,11 @@
 </script>
 
 <svelte:head>
-  <title>{operation?.reference ?? 'Operation'} | ERP System</title>
+  <title>{operation?.reference ?? t('Operation')} | ERP System</title>
 </svelte:head>
 
 <div class="p-6 max-w-5xl mx-auto space-y-6">
-  <Button variant="ghost" on:click={() => goto(`/warehouse/${warehouseId}/operations`)}>← Back to Operations</Button>
+  <Button variant="ghost" on:click={() => goto(`/warehouse/${warehouseId}/operations`)}>{t('← Back to Operations')}</Button>
 
   {#if error}
     <Alert variant="error">{error}</Alert>
@@ -91,43 +92,43 @@
       </div>
       <div class="flex gap-2">
         {#if operation.status === 'pending' || operation.status === 'in_progress'}
-          <Button variant="secondary" on:click={() => (showCancelModal = true)} disabled={working}>Cancel Operation</Button>
+          <Button variant="secondary" on:click={() => (showCancelModal = true)} disabled={working}>{t('Cancel Operation')}</Button>
         {/if}
         {#if operation.status === 'pending'}
-          <Button on:click={() => run(() => startOperation(warehouseId, operationId), 'Operation started')} loading={working}>Start</Button>
+          <Button on:click={() => run(() => startOperation(warehouseId, operationId), 'Operation started')} loading={working}>{t('Start')}</Button>
         {:else if operation.status === 'in_progress'}
-          <Button on:click={complete} loading={working}>Complete</Button>
+          <Button on:click={complete} loading={working}>{t('Complete')}</Button>
         {/if}
       </div>
     </div>
 
     <Card>
       <dl class="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-        <div><dt class="text-gray-500">Created</dt><dd>{formatDateTime(operation.createdAt)}</dd></div>
-        <div><dt class="text-gray-500">Created by</dt><dd>{operation.createdByName || '-'}</dd></div>
-        <div><dt class="text-gray-500">Started</dt><dd>{operation.startedAt ? formatDateTime(operation.startedAt) : '-'}</dd></div>
-        <div><dt class="text-gray-500">Completed</dt><dd>{operation.completedAt ? formatDateTime(operation.completedAt) : '-'}</dd></div>
+        <div><dt class="text-gray-500">{t('Created')}</dt><dd>{formatDateTime(operation.createdAt)}</dd></div>
+        <div><dt class="text-gray-500">{t('Created by')}</dt><dd>{operation.createdByName || '-'}</dd></div>
+        <div><dt class="text-gray-500">{t('Started')}</dt><dd>{operation.startedAt ? formatDateTime(operation.startedAt) : '-'}</dd></div>
+        <div><dt class="text-gray-500">{label('completed', 'f')}</dt><dd>{operation.completedAt ? formatDateTime(operation.completedAt) : '-'}</dd></div>
         {#if operation.toWarehouseId}
-          <div><dt class="text-gray-500">To warehouse</dt><dd>{operation.toWarehouseName}</dd></div>
+          <div><dt class="text-gray-500">{t('To warehouse')}</dt><dd>{operation.toWarehouseName}</dd></div>
         {/if}
         {#if operation.notes}
-          <div class="col-span-2"><dt class="text-gray-500">Notes</dt><dd class="whitespace-pre-wrap">{operation.notes}</dd></div>
+          <div class="col-span-2"><dt class="text-gray-500">{t('Notes')}</dt><dd class="whitespace-pre-wrap">{operation.notes}</dd></div>
         {/if}
       </dl>
     </Card>
 
     <Card>
-      <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Items</h2>
+      <h2 class="text-lg font-semibold text-gray-900 dark:text-white">{t('Items')}</h2>
       <p class="mb-4 text-sm text-gray-500">{quantityHint(operation.type)}</p>
       <div class="overflow-x-auto">
         <table class="w-full text-sm">
           <thead>
             <tr class="border-b border-gray-200 dark:border-gray-700 text-left text-gray-500">
-              <th class="py-2 pr-4 font-medium">Product</th>
-              <th class="py-2 pr-4 font-medium">SKU</th>
-              <th class="py-2 pr-4 font-medium">Location</th>
-              <th class="py-2 pr-4 font-medium text-right">Planned</th>
-              <th class="py-2 font-medium text-right">Done</th>
+              <th class="py-2 pr-4 font-medium">{t('Product')}</th>
+              <th class="py-2 pr-4 font-medium">{t('SKU')}</th>
+              <th class="py-2 pr-4 font-medium">{t('Location')}</th>
+              <th class="py-2 pr-4 font-medium text-right">{t('Planned')}</th>
+              <th class="py-2 font-medium text-right">{t('Done')}</th>
             </tr>
           </thead>
           <tbody>
@@ -155,10 +156,10 @@
   {/if}
 </div>
 
-<Modal bind:open={showCancelModal} title="Cancel Operation" size="sm">
-  <p>Cancel this operation? It cannot be started again. The stock does not change.</p>
+<Modal bind:open={showCancelModal} title={t('Cancel Operation')} size="sm">
+  <p>{t('Cancel this operation? It cannot be started again. The stock does not change.')}</p>
   <svelte:fragment slot="footer" let:close>
-    <Button variant="secondary" on:click={close} disabled={working}>Keep</Button>
-    <Button variant="danger" on:click={() => run(() => cancelOperation(warehouseId, operationId), 'Operation cancelled')} loading={working}>Cancel Operation</Button>
+    <Button variant="secondary" on:click={close} disabled={working}>{t('Keep')}</Button>
+    <Button variant="danger" on:click={() => run(() => cancelOperation(warehouseId, operationId), 'Operation cancelled')} loading={working}>{t('Cancel Operation')}</Button>
   </svelte:fragment>
 </Modal>

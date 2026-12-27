@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import type { Option } from '$lib/shared/utils/options';
   import { roleOptions as loadRoleOptions } from '$lib/plugins/users/permissions';
   import { onMount } from 'svelte';
@@ -32,9 +33,9 @@
   let roleOptions: Option[] = [];
 
   const statusOptions = [
-    { value: 'active', label: 'Active' },
-    { value: 'inactive', label: 'Inactive' },
-    { value: 'suspended', label: 'Suspended' }
+    { value: 'active', label: t('Active') },
+    { value: 'inactive', label: t('Inactive') },
+    { value: 'suspended', label: t('Suspended') }
   ];
 
   async function loadUser() {
@@ -49,7 +50,7 @@
       role = user.role;
       status = user.status;
     } catch (err) {
-      error = err instanceof Error ? err.message : 'Failed to load user';
+      error = err instanceof Error ? err.message : t('Failed to load user');
     } finally {
       loading = false;
     }
@@ -60,15 +61,15 @@
     submitError = null;
 
     if (!name.trim()) {
-      errors.name = 'Name is required';
+      errors.name = t('Name is required');
     } else if (name.trim().length < 2) {
-      errors.name = 'Name must be at least 2 characters';
+      errors.name = t('Name must be at least 2 characters');
     }
 
     if (!email.trim()) {
-      errors.email = 'Email is required';
+      errors.email = t('Email is required');
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      errors.email = 'Invalid email format';
+      errors.email = t('Invalid email format');
     }
 
     return Object.keys(errors).length === 0;
@@ -101,7 +102,7 @@
       await updateUser(userId, updateData);
       goto(`/users/${userId}`);
     } catch (err) {
-      submitError = err instanceof Error ? err.message : 'Failed to update user. Please try again.';
+      submitError = err instanceof Error ? err.message : t('Failed to update user. Please try again.');
     } finally {
       submitting = false;
     }
@@ -117,27 +118,27 @@
 </script>
 
 <svelte:head>
-  <title>Edit {user ? user.name : 'User'} | ERP System</title>
+  <title>{t('Edit {0}', user ? user.name : t('User'))} | ERP System</title>
 </svelte:head>
 
 <div class="page-container">
   {#if loading}
     <div class="loading-container">
       <Spinner size="lg" />
-      <p>Loading user details...</p>
+      <p>{t('Loading user details...')}</p>
     </div>
   {:else if error}
     <div class="error-container">
       <Alert variant="error">{error}</Alert>
       <Button variant="secondary" on:click={() => goto('/users')}>
-        Back to Users
+        {t('Back to Users')}
       </Button>
     </div>
   {:else if user}
     <div class="page-header">
       <div class="header-content">
-        <h1 class="page-title">Edit User</h1>
-        <p class="page-description">Update {user.name}'s information</p>
+        <h1 class="page-title">{t('Edit User')}</h1>
+        <p class="page-description">{t('Update {0}\'s information', user.name)}</p>
       </div>
     </div>
 
@@ -150,14 +151,14 @@
     <Card>
       <form on:submit|preventDefault={handleSubmit}>
         <div class="form-section">
-          <h2 class="section-title">Basic Information</h2>
+          <h2 class="section-title">{t('Basic Information')}</h2>
           <div class="form-grid">
             <div class="form-item full-width">
               <Input
                 id="name"
-                label="Full Name"
+                label={t('Full Name')}
                 type="text"
-                placeholder="Enter user's full name"
+                placeholder={t('Enter user\'s full name')}
                 bind:value={name}
                 required
                 error={errors.name}
@@ -167,26 +168,26 @@
             <div class="form-item full-width">
               <Input
                 id="email"
-                label="Email Address"
+                label={t('Email Address')}
                 type="email"
-                placeholder="Enter email address"
+                placeholder={t('Enter email address')}
                 bind:value={email}
                 required
                 error={errors.email}
                 disabled={true}
-                helpText="Email cannot be changed"
+                helpText={t('Email cannot be changed')}
               />
             </div>
           </div>
         </div>
 
         <div class="form-section">
-          <h2 class="section-title">Role & Status</h2>
+          <h2 class="section-title">{t('Role & Status')}</h2>
           <div class="form-grid two-col">
             <div class="form-item">
               <Select
                 id="role"
-                label="Role"
+                label={t('Role')}
                 options={roleOptions}
                 bind:value={role}
                 required
@@ -196,7 +197,7 @@
             <div class="form-item">
               <Select
                 id="status"
-                label="Status"
+                label={t('Status')}
                 options={statusOptions}
                 bind:value={status}
                 required
@@ -208,16 +209,16 @@
 
         <div class="form-actions">
           <Button variant="secondary" on:click={handleCancel} disabled={submitting}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button variant="primary" type="submit" loading={submitting}>
-            {submitting ? 'Saving...' : 'Save Changes'}
+            {submitting ? t('Saving...') : t('Save Changes')}
           </Button>
         </div>
       </form>
     </Card>
   {:else}
-    <Alert variant="error">User not found</Alert>
+    <Alert variant="error">{t('User not found')}</Alert>
   {/if}
 </div>
 

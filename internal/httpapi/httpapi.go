@@ -19,6 +19,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/ims-erp/system/internal/auth"
 	"github.com/ims-erp/system/internal/domain"
+	"github.com/ims-erp/system/internal/lang"
 	"github.com/ims-erp/system/internal/repository"
 	apperr "github.com/ims-erp/system/pkg/errors"
 	"github.com/ims-erp/system/pkg/logger"
@@ -166,7 +167,7 @@ func (rt *Router) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}()
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Cache-Control", "no-store")
-	rt.mux.ServeHTTP(w, r)
+	rt.mux.ServeHTTP(w, r.WithContext(lang.With(r.Context(), lang.Parse(r.Header.Get("Accept-Language")))))
 }
 
 // Authenticate verifies the bearer token of a request.

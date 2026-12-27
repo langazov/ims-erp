@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { locale, t, value } from '$lib/i18n';
   import { warehouseOptions as loadWarehouses, type Option } from '$lib/shared/utils/options';
   import { changeCycleCount, createCycleCount, getCycleCounts, recordCount, type CycleCount } from '$lib/shared/api/inventory';
   import { toast } from '$lib/shared/stores/toast';
@@ -37,22 +38,22 @@
   };
 
   const statusOptions = [
-    { value: '', label: 'All Statuses' },
-    { value: 'pending', label: 'Pending' },
-    { value: 'in_progress', label: 'In Progress' },
-    { value: 'completed', label: 'Completed' },
-    { value: 'cancelled', label: 'Cancelled' }
+    { value: '', label: t('All Statuses') },
+    { value: 'pending', label: t('Pending') },
+    { value: 'in_progress', label: t('In Progress') },
+    { value: 'completed', label: t('Completed') },
+    { value: 'cancelled', label: t('Cancelled') }
   ];
 
-  let warehouseOptions: Option[] = [{ value: '', label: 'Select Warehouse' }];
+  let warehouseOptions: Option[] = [{ value: '', label: t('Select Warehouse') }];
 
   const columns = [
-    { key: 'name', label: 'Count Name', sortable: true },
-    { key: 'warehouse', label: 'Warehouse', sortable: true },
-    { key: 'status', label: 'Status', sortable: true },
-    { key: 'progress', label: 'Progress', sortable: false },
-    { key: 'created', label: 'Created', sortable: true },
-    { key: 'actions', label: 'Actions', sortable: false }
+    { key: 'name', label: t('Count Name'), sortable: true },
+    { key: 'warehouse', label: t('Warehouse'), sortable: true },
+    { key: 'status', label: t('Status'), sortable: true },
+    { key: 'progress', label: t('Progress'), sortable: false },
+    { key: 'created', label: t('Created'), sortable: true },
+    { key: 'actions', label: t('Actions'), sortable: false }
   ];
 
   function getStatusVariant(status: string): 'gray' | 'blue' | 'green' | 'yellow' | 'red' {
@@ -89,7 +90,7 @@
       totalItems = response.total;
       totalPages = response.totalPages;
     } catch (err) {
-      error = errorMessage(err, 'Failed to load cycle counts');
+      error = errorMessage(err, t('Failed to load cycle counts'));
     } finally {
       loading = false;
     }
@@ -118,11 +119,11 @@
 
   async function handleCreateCount() {
     if (!newCount.name.trim() || !newCount.warehouseId) {
-      toast.error('Enter a name and choose a warehouse');
+      toast.error(t('Enter a name and choose a warehouse'));
       return;
     }
     const create = () => createCycleCount({ ...newCount, varianceThreshold: Number(newCount.varianceThreshold) || 0 });
-    if (!(await change(create, 'Failed to create cycle count'))) return;
+    if (!(await change(create, t('Failed to create cycle count')))) return;
     showCreateModal = false;
     newCount = { name: '', warehouseId: '', varianceThreshold: 5 };
     handleSearch();
@@ -134,29 +135,29 @@
   }
 
   async function handleStartCount(count: CycleCount) {
-    const started = await change(() => changeCycleCount(count.id, 'start'), 'Failed to start the count');
+    const started = await change(() => changeCycleCount(count.id, 'start'), t('Failed to start the count'));
     if (started) handleViewCount(started);
   }
 
   async function handleCompleteCount(count: CycleCount) {
-    if (await change(() => changeCycleCount(count.id, 'complete'), 'Failed to complete the count')) {
-      toast.success('Count completed, the stock was corrected');
+    if (await change(() => changeCycleCount(count.id, 'complete'), t('Failed to complete the count'))) {
+      toast.success(t('Count completed, the stock was corrected'));
       showDetailModal = false;
     }
   }
 
   async function handleCancelCount(count: CycleCount) {
-    await change(() => changeCycleCount(count.id, 'cancel'), 'Failed to cancel the count');
+    await change(() => changeCycleCount(count.id, 'cancel'), t('Failed to cancel the count'));
   }
 
   async function handleRecordCount(itemId: string, value: string) {
     const quantity = Number(value);
     if (value === '' || !Number.isInteger(quantity) || quantity < 0) {
-      toast.error('Enter a whole number, 0 or more');
+      toast.error(t('Enter a whole number, 0 or more'));
       return;
     }
     const { id } = selectedCount!;
-    await change(() => recordCount(id, itemId, quantity), 'Failed to record the count');
+    await change(() => recordCount(id, itemId, quantity), t('Failed to record the count'));
   }
 
   function handlePageChange(newPage: number) {
@@ -165,7 +166,7 @@
   }
 
   function formatDate(dateString: string): string {
-    return new Date(dateString).toLocaleDateString('en-US', {
+    return new Date(dateString).toLocaleDateString(locale, {
       year: 'numeric',
       month: 'short',
       day: 'numeric'
@@ -174,23 +175,23 @@
 
   onMount(async () => {
     loadCycleCounts();
-    warehouseOptions = await loadWarehouses('Select Warehouse');
+    warehouseOptions = await loadWarehouses(t('Select Warehouse'));
   });
 </script>
 
 <svelte:head>
-  <title>Cycle Counts | ERP System</title>
+  <title>{t('Cycle Counts')} | ERP System</title>
 </svelte:head>
 
 <div class="page-container">
   <div class="page-header">
     <div class="header-content">
-      <h1 class="page-title">Cycle Counts</h1>
-      <p class="page-description">Manage inventory cycle counts and audits</p>
+      <h1 class="page-title">{t('Cycle Counts')}</h1>
+      <p class="page-description">{t('Manage inventory cycle counts and audits')}</p>
     </div>
     <div class="header-actions">
       <Button variant="primary" on:click={() => showCreateModal = true}>
-        New Cycle Count
+        {t('New Cycle Count')}
       </Button>
     </div>
   </div>
@@ -207,9 +208,9 @@
         <div class="filter-item search-filter">
           <Input
             id="search"
-            label="Search"
+            label={t('Search')}
             type="search"
-            placeholder="Search cycle counts..."
+            placeholder={t('Search cycle counts...')}
             bind:value={searchQuery}
             on:keydown={(e) => e.key === 'Enter' && handleSearch()}
           />
@@ -217,7 +218,7 @@
         <div class="filter-item">
           <Select
             id="status"
-            label="Status"
+            label={t('Status')}
             options={statusOptions}
             bind:value={statusFilter}
             on:change={() => handleSearch()}
@@ -225,7 +226,7 @@
         </div>
         <div class="filter-item">
           <Button variant="secondary" on:click={handleSearch}>
-            Search
+            {t('Search')}
           </Button>
         </div>
       </div>
@@ -234,16 +235,16 @@
     {#if loading}
       <div class="loading-container">
         <Spinner size="lg" />
-        <p>Loading cycle counts...</p>
+        <p>{t('Loading cycle counts...')}</p>
       </div>
     {:else if cycleCounts.length === 0}
       <div class="empty-container">
         <svg class="w-16 h-16 text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
         </svg>
-        <p class="text-gray-500">No cycle counts found</p>
+        <p class="text-gray-500">{t('No cycle counts found')}</p>
         <Button variant="primary" on:click={() => showCreateModal = true}>
-          Create First Count
+          {t('Create First Count')}
         </Button>
       </div>
     {:else}
@@ -270,21 +271,21 @@
               <td>
                 <div class="actions-cell">
                   <Button variant="ghost" size="sm" on:click={() => handleViewCount(count)}>
-                    View
+                    {t('View')}
                   </Button>
                   {#if count.status === 'pending'}
                     <Button variant="secondary" size="sm" on:click={() => handleStartCount(count)}>
-                      Start
+                      {t('Start')}
                     </Button>
                   {/if}
                   {#if count.status === 'in_progress'}
                     <Button variant="primary" size="sm" on:click={() => handleCompleteCount(count)}>
-                      Complete
+                      {t('Complete')}
                     </Button>
                   {/if}
                   {#if count.status === 'pending' || count.status === 'in_progress'}
                     <Button variant="ghost" size="sm" on:click={() => handleCancelCount(count)}>
-                      Cancel
+                      {t('Cancel')}
                     </Button>
                   {/if}
                 </div>
@@ -306,13 +307,13 @@
 </div>
 
 {#if showCreateModal}
-  <Modal open title="New Cycle Count" size="md" on:close={() => showCreateModal = false}>
+  <Modal open title={t('New Cycle Count')} size="md" on:close={() => showCreateModal = false}>
     <form on:submit|preventDefault={handleCreateCount}>
       <div class="form-group">
         <Input
           id="countName"
-          label="Count Name"
-          placeholder="e.g., Q1 2024 Annual Count"
+          label={t('Count Name')}
+          placeholder={t('e.g., Q1 2024 Annual Count')}
           bind:value={newCount.name}
           required
         />
@@ -320,7 +321,7 @@
       <div class="form-group">
         <Select
           id="warehouse"
-          label="Warehouse"
+          label={t('Warehouse')}
           options={warehouseOptions}
           bind:value={newCount.warehouseId}
           required
@@ -329,18 +330,18 @@
       <div class="form-group">
         <Input
           id="varianceThreshold"
-          label="Variance Threshold (units)"
+          label={t('Variance Threshold (units)')}
           type="number"
           bind:value={newCount.varianceThreshold}
         />
-        <p class="help-text">Items with variance above this threshold will be flagged for recount</p>
+        <p class="help-text">{t('Items with variance above this threshold will be flagged for recount')}</p>
       </div>
       <div class="form-actions">
         <Button variant="secondary" on:click={() => showCreateModal = false}>
-          Cancel
+          {t('Cancel')}
         </Button>
         <Button variant="primary" type="submit">
-          Create Count
+          {t('Create Count')}
         </Button>
       </div>
     </form>
@@ -352,42 +353,42 @@
     <div class="detail-header">
       <div class="detail-info">
         <div class="info-item">
-          <span class="info-label">Warehouse:</span>
+          <span class="info-label">{t('Warehouse:')}</span>
           <span class="info-value">{selectedCount.warehouseName}</span>
         </div>
         <div class="info-item">
-          <span class="info-label">Status:</span>
+          <span class="info-label">{t('Status:')}</span>
           <Badge variant={getStatusVariant(selectedCount.status)}>
             {selectedCount.status.replace('_', ' ')}
           </Badge>
         </div>
         <div class="info-item">
-          <span class="info-label">Created:</span>
+          <span class="info-label">{t('Created:')}</span>
           <span class="info-value">{formatDate(selectedCount.createdAt)}</span>
         </div>
         <div class="info-item">
-          <span class="info-label">Created By:</span>
+          <span class="info-label">{t('Created By:')}</span>
           <span class="info-value">{selectedCount.createdBy}</span>
         </div>
       </div>
       <div class="progress-section">
-        <span class="progress-label">Progress</span>
+        <span class="progress-label">{t('Progress')}</span>
         <Progress value={getProgress(selectedCount)} size="md" showLabel />
       </div>
     </div>
 
     {#if selectedCount.items.length > 0}
       <div class="items-section">
-        <h3 class="section-title">Items to Count</h3>
+        <h3 class="section-title">{t('Items to Count')}</h3>
         <div class="items-table">
           <div class="items-header">
-            <span>SKU</span>
-            <span>Product</span>
-            <span>Location</span>
-            <span>System Qty</span>
-            <span>Counted Qty</span>
-            <span>Variance</span>
-            <span>Status</span>
+            <span>{t('SKU')}</span>
+            <span>{t('Product')}</span>
+            <span>{t('Location')}</span>
+            <span>{t('System Qty')}</span>
+            <span>{t('Counted Qty')}</span>
+            <span>{t('Variance')}</span>
+            <span>{t('Status')}</span>
           </div>
           {#each selectedCount.items as item}
             <div class="items-row">
@@ -400,9 +401,9 @@
                   <input
                     type="number"
                     class="count-input"
-                    placeholder="Enter count"
+                    placeholder={t('Enter count')}
                     min="0"
-                    aria-label="Counted quantity of {item.productName}"
+                    aria-label={t('Counted quantity of {0}', item.productName)}
                     value={item.countedQuantity}
                     disabled={saving}
                     on:change={(e) => handleRecordCount(item.id, (e.target as HTMLInputElement).value)}
@@ -416,7 +417,7 @@
               </span>
               <span>
                 <Badge variant={getItemStatusVariant(item.status)} size="sm">
-                  {item.status}
+                  {value(item.status, 'n')}
                 </Badge>
               </span>
             </div>
@@ -425,17 +426,17 @@
       </div>
     {:else}
       <div class="empty-items">
-        <p>{selectedCount.status === 'pending' ? 'The items are listed when the count starts' : 'No items'}</p>
+        <p>{selectedCount.status === 'pending' ? t('The items are listed when the count starts') : t('No items')}</p>
       </div>
     {/if}
 
     <div class="modal-actions">
       <Button variant="secondary" on:click={() => showDetailModal = false}>
-        Close
+        {t('Close')}
       </Button>
       {#if selectedCount.status === 'in_progress'}
         <Button variant="primary" on:click={() => { if (selectedCount) handleCompleteCount(selectedCount); }}>
-          Complete Count
+          {t('Complete Count')}
         </Button>
       {/if}
     </div>

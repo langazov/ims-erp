@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, value } from '$lib/i18n';
   import { goto } from '$lib/router';
   import { onMount } from 'svelte';
   import Button from '$lib/shared/components/forms/Button.svelte';
@@ -31,27 +32,27 @@
   let deleteWarehouseId: string | null = null;
 
   const statusOptions = [
-    { value: '', label: 'All Statuses' },
-    { value: 'active', label: 'Active' },
-    { value: 'inactive', label: 'Inactive' }
+    { value: '', label: t('All Statuses') },
+    { value: 'active', label: t('Active') },
+    { value: 'inactive', label: t('Inactive') }
   ];
 
   const typeOptions = [
-    { value: '', label: 'All Types' },
-    { value: 'main', label: 'Main' },
-    { value: 'distribution', label: 'Distribution' },
-    { value: 'retail', label: 'Retail' },
-    { value: 'virtual', label: 'Virtual' }
+    { value: '', label: t('All Types') },
+    { value: 'main', label: t('Main') },
+    { value: 'distribution', label: t('Distribution') },
+    { value: 'retail', label: t('Retail') },
+    { value: 'virtual', label: t('Virtual') }
   ];
 
   const columns = [
-    { key: 'code', label: 'Code', sortable: true },
-    { key: 'name', label: 'Name', sortable: true },
-    { key: 'type', label: 'Type', sortable: true },
-    { key: 'status', label: 'Status', sortable: true },
-    { key: 'capacity', label: 'Capacity', sortable: true },
-    { key: 'locationCount', label: 'Locations', sortable: true },
-    { key: 'actions', label: 'Actions', sortable: false }
+    { key: 'code', label: t('Code'), sortable: true },
+    { key: 'name', label: t('Name'), sortable: true },
+    { key: 'type', label: t('Type'), sortable: true },
+    { key: 'status', label: t('Status'), sortable: true },
+    { key: 'capacity', label: t('Capacity'), sortable: true },
+    { key: 'locationCount', label: t('Locations'), sortable: true },
+    { key: 'actions', label: t('Actions'), sortable: false }
   ];
 
   function getStatusVariant(status: string): 'green' | 'gray' | 'yellow' | 'red' {
@@ -64,10 +65,10 @@
 
   function getTypeLabel(type: string): string {
     const labels: Record<string, string> = {
-      main: 'Main',
-      distribution: 'Distribution',
-      retail: 'Retail',
-      virtual: 'Virtual'
+      main: t('Main'),
+      distribution: t('Distribution'),
+      retail: t('Retail'),
+      virtual: t('Virtual')
     };
     return labels[type] || type;
   }
@@ -93,7 +94,7 @@
       totalItems = response.total;
       totalPages = response.totalPages;
     } catch (err) {
-      error = err instanceof Error ? err.message : 'Failed to load warehouses';
+      error = err instanceof Error ? err.message : t('Failed to load warehouses');
     } finally {
       loading = false;
     }
@@ -125,7 +126,7 @@
       deleteWarehouseId = null;
       await loadWarehouses();
     } catch (err) {
-      error = 'Failed to delete warehouse';
+      error = t('Failed to delete warehouse');
     }
   }
 
@@ -140,18 +141,18 @@
 </script>
 
 <svelte:head>
-  <title>Warehouses | ERP System</title>
+  <title>{t('Warehouses')} | ERP System</title>
 </svelte:head>
 
 <div class="page-container">
   <div class="page-header">
     <div class="header-content">
-      <h1 class="page-title">Warehouses</h1>
-      <p class="page-description">Manage your warehouse locations and storage facilities</p>
+      <h1 class="page-title">{t('Warehouses')}</h1>
+      <p class="page-description">{t('Manage your warehouse locations and storage facilities')}</p>
     </div>
     <div class="header-actions">
       <Button variant="primary" on:click={() => showCreateModal = true}>
-        Add Warehouse
+        {t('Add Warehouse')}
       </Button>
     </div>
   </div>
@@ -168,9 +169,9 @@
         <div class="filter-item search-filter">
           <Input
             id="search"
-            label="Search"
+            label={t('Search')}
             type="search"
-            placeholder="Search warehouses..."
+            placeholder={t('Search warehouses...')}
             bind:value={searchQuery}
             on:keydown={(e) => e.key === 'Enter' && handleSearch()}
           />
@@ -178,7 +179,7 @@
         <div class="filter-item">
           <Select
             id="status"
-            label="Status"
+            label={t('Status')}
             options={statusOptions}
             bind:value={statusFilter}
             on:change={() => handleSearch()}
@@ -187,7 +188,7 @@
         <div class="filter-item">
           <Select
             id="type"
-            label="Type"
+            label={t('Type')}
             options={typeOptions}
             bind:value={typeFilter}
             on:change={() => handleSearch()}
@@ -195,7 +196,7 @@
         </div>
         <div class="filter-item">
           <Button variant="secondary" on:click={handleSearch}>
-            Search
+            {t('Search')}
           </Button>
         </div>
       </div>
@@ -204,16 +205,16 @@
     {#if loading}
       <div class="loading-container">
         <Spinner size="lg" />
-        <p>Loading warehouses...</p>
+        <p>{t('Loading warehouses...')}</p>
       </div>
     {:else if warehouses.length === 0}
       <div class="empty-container">
         <svg class="w-16 h-16 text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
         </svg>
-        <p class="text-gray-500 mb-4">No warehouses found</p>
+        <p class="text-gray-500 mb-4">{t('No warehouses found')}</p>
         <Button variant="primary" on:click={() => showCreateModal = true}>
-          Add Your First Warehouse
+          {t('Add Your First Warehouse')}
         </Button>
       </div>
     {:else}
@@ -226,7 +227,7 @@
               <td>{getTypeLabel(warehouse.type)}</td>
               <td>
                 <Badge variant={getStatusVariant(warehouse.status)}>
-                  {warehouse.status}
+                  {value(warehouse.status)}
                 </Badge>
               </td>
               <td>
@@ -246,10 +247,10 @@
               <td>
                 <div class="actions-cell">
                   <Button variant="ghost" size="sm" on:click={(e) => handleEdit(warehouse, e)}>
-                    Edit
+                    {t('Edit')}
                   </Button>
                   <Button variant="ghost" size="sm" on:click={(e) => handleDelete(warehouse, e)}>
-                    Delete
+                    {t('Delete')}
                   </Button>
                 </div>
               </td>
@@ -271,31 +272,31 @@
 
 <Modal
   bind:open={showCreateModal}
-  title="Create Warehouse"
+  title={t('Create Warehouse')}
   size="lg"
 >
-  <p class="text-gray-600">Warehouse creation form will be implemented here.</p>
+  <p class="text-gray-600">{t('Warehouse creation form will be implemented here.')}</p>
   
   <svelte:fragment slot="footer" let:close>
-    <Button variant="secondary" on:click={close}>Cancel</Button>
+    <Button variant="secondary" on:click={close}>{t('Cancel')}</Button>
     <Button variant="primary" on:click={() => {
       showCreateModal = false;
       // Handle create
-    }}>Create</Button>
+    }}>{t('Create')}</Button>
   </svelte:fragment>
 </Modal>
 
 {#if deleteWarehouseId}
   <Modal
     open={true}
-    title="Delete Warehouse"
+    title={t('Delete Warehouse')}
     size="sm"
   >
-    <p>Are you sure you want to delete this warehouse? This action cannot be undone.</p>
+    <p>{t('Are you sure you want to delete this warehouse? This action cannot be undone.')}</p>
     
     <svelte:fragment slot="footer" let:close>
-      <Button variant="secondary" on:click={() => { close(); deleteWarehouseId = null; }}>Cancel</Button>
-      <Button variant="danger" on:click={confirmDelete}>Delete</Button>
+      <Button variant="secondary" on:click={() => { close(); deleteWarehouseId = null; }}>{t('Cancel')}</Button>
+      <Button variant="danger" on:click={confirmDelete}>{t('Delete')}</Button>
     </svelte:fragment>
   </Modal>
 {/if}

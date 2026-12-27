@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { decimal, locale, server, t } from '$lib/i18n';
   import { errorMessage } from '$lib/shared/api';
   import { assignCreditLimit, getClientById, getCreditHistory, type CreditEntry } from '$lib/shared/api/clients';
   import { onMount } from 'svelte';
@@ -32,11 +33,11 @@
   let saving = false;
 
   const transactionColumns = [
-    { key: 'date', label: 'Date', sortable: true },
-    { key: 'type', label: 'Type', sortable: true },
-    { key: 'description', label: 'Description', sortable: false },
-    { key: 'amount', label: 'Amount', sortable: true, align: 'right' as const },
-    { key: 'balance', label: 'Balance', sortable: true, align: 'right' as const }
+    { key: 'date', label: t('Date'), sortable: true },
+    { key: 'type', label: t('Type'), sortable: true },
+    { key: 'description', label: t('Description'), sortable: false },
+    { key: 'amount', label: t('Amount'), sortable: true, align: 'right' as const },
+    { key: 'balance', label: t('Balance'), sortable: true, align: 'right' as const }
   ];
 
   async function loadCreditData() {
@@ -54,7 +55,7 @@
       };
       transactions = history;
     } catch (err) {
-      error = errorMessage(err, 'Failed to load credit data');
+      error = errorMessage(err, t('Failed to load credit data'));
     } finally {
       loading = false;
     }
@@ -77,14 +78,14 @@
   }
 
   function formatCurrency(amount: number): string {
-    return new Intl.NumberFormat('en-US', {
+    return new Intl.NumberFormat(locale, {
       style: 'currency',
       currency: 'USD'
     }).format(amount);
   }
 
   function formatDate(dateStr: string): string {
-    return new Date(dateStr).toLocaleDateString('en-US', {
+    return new Date(dateStr).toLocaleDateString(locale, {
       year: 'numeric',
       month: 'short',
       day: 'numeric'
@@ -100,7 +101,7 @@
   async function handleAdjustCredit() {
     const limit = parseFloat(newCreditLimit);
     if (isNaN(limit) || limit < 0) {
-      error = 'Please enter a valid credit limit';
+      error = t('Please enter a valid credit limit');
       return;
     }
     saving = true;
@@ -109,7 +110,7 @@
       await assignCreditLimit(clientId, limit, adjustmentReason.trim());
       await loadCreditData();
     } catch (err) {
-      error = errorMessage(err, 'Failed to update credit limit');
+      error = errorMessage(err, t('Failed to update credit limit'));
     } finally {
       saving = false;
       showAdjustModal = false;
@@ -122,18 +123,18 @@
 </script>
 
 <svelte:head>
-  <title>Client Credit | ERP System</title>
+  <title>{t('Client Credit')} | ERP System</title>
 </svelte:head>
 
 <div class="page-container">
   <div class="page-header">
     <div class="header-content">
-      <h1 class="page-title">Credit Management</h1>
-      <p class="page-description">Monitor and manage client credit limits and balances</p>
+      <h1 class="page-title">{t('Credit Management')}</h1>
+      <p class="page-description">{t('Monitor and manage client credit limits and balances')}</p>
     </div>
     <div class="header-actions">
       <Button variant="primary" on:click={openAdjustModal}>
-        Adjust Credit Limit
+        {t('Adjust Credit Limit')}
       </Button>
     </div>
   </div>
@@ -147,13 +148,13 @@
   {#if loading}
     <div class="loading-container">
       <Spinner size="lg" />
-      <p>Loading credit information...</p>
+      <p>{t('Loading credit information...')}</p>
     </div>
   {:else if creditStatus}
     <div class="credit-overview">
       <Card class="stat-card">
         <div class="stat-header">
-          <span class="stat-label">Credit Limit</span>
+          <span class="stat-label">{t('Credit Limit')}</span>
           <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
@@ -163,7 +164,7 @@
 
       <Card class="stat-card">
         <div class="stat-header">
-          <span class="stat-label">Current Balance</span>
+          <span class="stat-label">{t('Current Balance')}</span>
           <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
           </svg>
@@ -175,7 +176,7 @@
 
       <Card class="stat-card">
         <div class="stat-header">
-          <span class="stat-label">Available Credit</span>
+          <span class="stat-label">{t('Available Credit')}</span>
           <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
@@ -188,9 +189,9 @@
 
     <Card class="utilization-card">
       <div class="utilization-header">
-        <h3 class="section-title">Credit Utilization</h3>
+        <h3 class="section-title">{t('Credit Utilization')}</h3>
         <Badge variant={getUtilizationColor(creditStatus.utilizationPercentage)} size="md">
-          {creditStatus.utilizationPercentage.toFixed(1)}%
+          {decimal(creditStatus.utilizationPercentage, 1)}%
         </Badge>
       </div>
       <div class="progress-container">
@@ -211,20 +212,20 @@
       </div>
       <p class="utilization-note">
         {#if creditStatus.utilizationPercentage >= 80}
-          <span class="text-red-600">High utilization - consider reviewing credit limit</span>
+          <span class="text-red-600">{t('High utilization - consider reviewing credit limit')}</span>
         {:else if creditStatus.utilizationPercentage >= 50}
-          <span class="text-yellow-600">Moderate utilization</span>
+          <span class="text-yellow-600">{t('Moderate utilization')}</span>
         {:else}
-          <span class="text-green-600">Healthy credit utilization</span>
+          <span class="text-green-600">{t('Healthy credit utilization')}</span>
         {/if}
       </p>
     </Card>
 
     <Card>
-      <h3 class="section-title mb-4">Credit History</h3>
+      <h3 class="section-title mb-4">{t('Credit History')}</h3>
       {#if transactions.length === 0}
         <div class="empty-state">
-          <p class="text-gray-500">No transactions found</p>
+          <p class="text-gray-500">{t('No transactions found')}</p>
         </div>
       {:else}
         <Table columns={transactionColumns} data={transactions}>
@@ -237,7 +238,7 @@
                     {transaction.type.replaceAll('_', ' ')}
                   </Badge>
                 </td>
-                <td class="max-w-xs truncate">{transaction.description}</td>
+                <td class="max-w-xs truncate">{server(transaction.description)}</td>
                 <td class="text-right">
                   {#if transaction.amount !== 0}
                     <span class={transaction.amount > 0 ? 'text-red-600' : 'text-green-600'}>
@@ -255,36 +256,36 @@
       {/if}
     </Card>
   {:else}
-    <Alert variant="error">Credit information not found</Alert>
+    <Alert variant="error">{t('Credit information not found')}</Alert>
   {/if}
 </div>
 
 <Modal
   bind:open={showAdjustModal}
-  title="Adjust Credit Limit"
+  title={t('Adjust Credit Limit')}
   size="md"
 >
   <div class="adjust-form">
     <div class="current-limit">
-      <span class="label">Current Limit:</span>
+      <span class="label">{t('Current Limit:')}</span>
       <span class="value">{creditStatus ? formatCurrency(creditStatus.creditLimit) : '—'}</span>
     </div>
     <Input
       id="newCreditLimit"
-      label="New Credit Limit"
+      label={t('New Credit Limit')}
       type="number"
-      placeholder="Enter new credit limit"
+      placeholder={t('Enter new credit limit')}
       bind:value={newCreditLimit}
       min="0"
       step="0.01"
       required
     />
     <div class="form-row">
-      <label class="input-label" for="reason">Reason (Optional)</label>
+      <label class="input-label" for="reason">{t('Reason (Optional)')}</label>
       <textarea
         id="reason"
         class="reason-textarea"
-        placeholder="Enter reason for adjustment..."
+        placeholder={t('Enter reason for adjustment...')}
         bind:value={adjustmentReason}
         rows="3"
       />
@@ -292,9 +293,9 @@
   </div>
   
   <svelte:fragment slot="footer" let:close>
-    <Button variant="secondary" on:click={close} disabled={saving}>Cancel</Button>
+    <Button variant="secondary" on:click={close} disabled={saving}>{t('Cancel')}</Button>
     <Button variant="primary" on:click={handleAdjustCredit} loading={saving}>
-      {saving ? 'Saving...' : 'Save Changes'}
+      {saving ? t('Saving...') : t('Save Changes')}
     </Button>
   </svelte:fragment>
 </Modal>

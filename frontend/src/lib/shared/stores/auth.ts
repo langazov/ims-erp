@@ -1,3 +1,4 @@
+import { t } from '$lib/i18n';
 import { writable, derived, get } from 'svelte/store';
 import type { User, TokenPair, AuthState } from '../api/auth';
 import { login as loginApi, logout as logoutApi, refreshToken as refreshTokenApi } from '../api/auth';
@@ -87,7 +88,7 @@ function createAuthStore() {
 
         return { success: true, user: response.user };
       } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : 'Login failed';
+        const errorMessage = error instanceof Error ? error.message : t('Login failed');
         update((state) => ({ ...state, isLoading: false }));
         return { success: false, error: errorMessage };
       }

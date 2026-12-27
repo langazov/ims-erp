@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { locale, t } from '$lib/i18n';
   import { statusOptions, statusVariant, typeLabels } from '$lib/plugins/warehouse/operations';
   import { cancelOperation, completeOperation, getOperations, startOperation, type OperationType, type WarehouseOperation } from '$lib/shared/api/warehouse';
   import { errorMessage } from '$lib/shared/api';
@@ -21,7 +22,7 @@
   let loading = true;
   let error: string | null = null;
   let statusFilter = '';
-  const statusFilters = [{ value: '', label: 'All Statuses' }, ...statusOptions];
+  const statusFilters = [{ value: '', label: t('All Statuses') }, ...statusOptions];
   $: rows = operations.filter((o) => !statusFilter || o.status === statusFilter).map((o) => ({ ...o, itemCount: o.items.length }));
   let selectedOperation: WarehouseOperation | null = null;
   let showActionModal = false;
@@ -29,21 +30,21 @@
   let processing = false;
 
   const actions = {
-    start: { title: 'Start Operation', message: 'Start this operation?' },
+    start: { title: t('Start Operation'), message: t('Start this operation?') },
     complete: {
-      title: 'Complete Operation',
-      message: 'All planned quantities count as done and the stock changes. To enter other quantities, open the operation instead.'
+      title: t('Complete Operation'),
+      message: t('All planned quantities count as done and the stock changes. To enter other quantities, open the operation instead.')
     },
-    cancel: { title: 'Cancel Operation', message: 'Cancel this operation? It cannot be started again.' }
+    cancel: { title: t('Cancel Operation'), message: t('Cancel this operation? It cannot be started again.') }
   };
 
   const columns = [
-    { key: 'type', label: 'Type', sortable: true },
-    { key: 'reference', label: 'Reference', sortable: true },
-    { key: 'status', label: 'Status', sortable: true },
-    { key: 'itemCount', label: 'Items', sortable: true },
-    { key: 'createdAt', label: 'Created', sortable: true },
-    { key: 'actions', label: 'Actions', sortable: false },
+    { key: 'type', label: t('Type'), sortable: true },
+    { key: 'reference', label: t('Reference'), sortable: true },
+    { key: 'status', label: t('Status'), sortable: true },
+    { key: 'itemCount', label: t('Items'), sortable: true },
+    { key: 'createdAt', label: t('Created'), sortable: true },
+    { key: 'actions', label: t('Actions'), sortable: false },
   ];
 
   async function loadOperations() {
@@ -52,7 +53,7 @@
     try {
       operations = await getOperations(warehouseId);
     } catch (err) {
-      error = errorMessage(err, 'Failed to load operations');
+      error = errorMessage(err, t('Failed to load operations'));
     } finally {
       loading = false;
     }
@@ -74,7 +75,7 @@
 
   function formatDate(dateStr?: string): string {
     if (!dateStr) return '-';
-    return new Date(dateStr).toLocaleDateString('en-US', {
+    return new Date(dateStr).toLocaleDateString(locale, {
       month: 'short',
       day: 'numeric',
       hour: '2-digit',
@@ -109,7 +110,7 @@
       const changed = await change(warehouseId, selectedOperation.id);
       operations = operations.map((o) => (o.id === changed.id ? changed : o));
     } catch (err) {
-      error = errorMessage(err, `Failed to ${actionType} operation`);
+      error = errorMessage(err, t('The operation could not be changed'));
     } finally {
       showActionModal = false;
       processing = false;
@@ -123,7 +124,7 @@
 </script>
 
 <svelte:head>
-  <title>Warehouse Operations | ERP System</title>
+  <title>{t('Warehouse Operations')} | ERP System</title>
 </svelte:head>
 
 <div class="page-container">
@@ -131,15 +132,15 @@
     <div class="header-content">
       <Button variant="ghost" on:click={handleBack} class="back-button">
         <ArrowLeft class="w-4 h-4 mr-2" />
-        Back to Warehouse
+        {t('Back to Warehouse')}
       </Button>
-      <h1 class="page-title">Warehouse Operations</h1>
-      <p class="page-description">Manage inventory operations for this warehouse</p>
+      <h1 class="page-title">{t('Warehouse Operations')}</h1>
+      <p class="page-description">{t('Manage inventory operations for this warehouse')}</p>
     </div>
     <div class="header-actions">
       <Button variant="primary" on:click={handleCreateOperation}>
         <Plus class="w-4 h-4 mr-2" />
-        New Operation
+        {t('New Operation')}
       </Button>
     </div>
   </div>
@@ -152,12 +153,12 @@
 
   <Card>
     <div class="mb-4 max-w-xs">
-      <Select id="status" label="Status" options={statusFilters} bind:value={statusFilter} />
+      <Select id="status" label={t('Status')} options={statusFilters} bind:value={statusFilter} />
     </div>
     {#if loading}
       <div class="loading-container">
         <Spinner size="lg" />
-        <p>Loading operations...</p>
+        <p>{t('Loading operations...')}</p>
       </div>
     {:else}
       <Table {columns} data={rows}>
@@ -180,7 +181,7 @@
                 size="sm"
                 on:click={() => handleViewOperation(row)}
               >
-                View
+                {t('View')}
               </Button>
               {#if row.status === 'pending'}
                 <Button
@@ -188,7 +189,7 @@
                   size="sm"
                   on:click={() => handleAction(row, 'start')}
                 >
-                  Start
+                  {t('Start')}
                 </Button>
                 <Button
                   variant="ghost"
@@ -196,7 +197,7 @@
                   class="text-red-600 hover:text-red-700"
                   on:click={() => handleAction(row, 'cancel')}
                 >
-                  Cancel
+                  {t('Cancel')}
                 </Button>
               {:else if row.status === 'in_progress'}
                 <Button
@@ -204,7 +205,7 @@
                   size="sm"
                   on:click={() => handleAction(row, 'complete')}
                 >
-                  Complete
+                  {t('Complete')}
                 </Button>
                 <Button
                   variant="ghost"
@@ -212,7 +213,7 @@
                   class="text-red-600 hover:text-red-700"
                   on:click={() => handleAction(row, 'cancel')}
                 >
-                  Cancel
+                  {t('Cancel')}
                 </Button>
               {/if}
             </div>
@@ -234,14 +235,14 @@
   
   <svelte:fragment slot="footer" let:close>
     <Button variant="secondary" on:click={() => { close(); showActionModal = false; }} disabled={processing}>
-      Cancel
+      {t('Cancel')}
     </Button>
     <Button
       variant={actionType === 'cancel' ? 'danger' : 'primary'}
       on:click={confirmAction}
       loading={processing}
     >
-      {processing ? 'Processing...' : 'Confirm'}
+      {processing ? t('Processing...') : t('Confirm')}
     </Button>
   </svelte:fragment>
 </Modal>

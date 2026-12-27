@@ -1,8 +1,9 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import { cn } from '$lib/shared/utils/helpers';
 
   export let size: 'sm' | 'md' | 'lg' = 'md';
-  export let label = 'Loading...';
+  export let label = t('Loading...');
 </script>
 
 <div class="inline-flex items-center justify-center" role="status" aria-live="polite">

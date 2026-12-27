@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { locale, t, value } from '$lib/i18n';
   import { goto } from '$lib/router';
   import { onMount } from 'svelte';
   import Button from '$lib/shared/components/forms/Button.svelte';
@@ -28,10 +29,10 @@
   let deleting = false;
 
   const statusOptions = [
-    { value: '', label: 'All Statuses' },
-    { value: 'active', label: 'Active' },
-    { value: 'inactive', label: 'Inactive' },
-    { value: 'discontinued', label: 'Discontinued' }
+    { value: '', label: t('All Statuses') },
+    { value: 'active', label: t('Active') },
+    { value: 'inactive', label: t('Inactive') },
+    { value: 'discontinued', label: t('Discontinued') }
   ];
 
   function statusVariant(status: ProductStatus): 'green' | 'gray' | 'red' {
@@ -41,7 +42,7 @@
   }
 
   function formatCurrency(val: string | number) {
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(val) || 0);
+    return new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).format(Number(val) || 0);
   }
 
   async function load() {
@@ -59,7 +60,7 @@
       total = res.total;
       totalPages = res.totalPages;
     } catch (e: any) {
-      error = e.message || 'Failed to load products';
+      error = e.message || t('Failed to load products');
     } finally {
       loading = false;
     }
@@ -82,7 +83,7 @@
       await load();
       await loadStats();
     } catch (e: any) {
-      error = e.message || 'Delete failed';
+      error = e.message || t('Delete failed');
     } finally {
       deleting = false;
     }
@@ -94,18 +95,18 @@
 <div class="page-container">
   <div class="page-header">
     <div>
-      <h1 class="page-title">Products</h1>
-      <p class="page-description">Manage your product catalog</p>
+      <h1 class="page-title">{t('Products')}</h1>
+      <p class="page-description">{t('Manage your product catalog')}</p>
     </div>
-    <Button variant="primary" on:click={() => goto('/products/new')}>+ Add Product</Button>
+    <Button variant="primary" on:click={() => goto('/products/new')}>{t('+ Add Product')}</Button>
   </div>
 
   {#if stats}
     <div class="stats-grid">
-      <Card><div class="stat"><span class="stat-label">Total</span><span class="stat-value">{stats.total}</span></div></Card>
-      <Card><div class="stat"><span class="stat-label">Active</span><span class="stat-value text-green">{stats.active}</span></div></Card>
-      <Card><div class="stat"><span class="stat-label">Low Stock</span><span class="stat-value text-yellow">{stats.lowStock}</span></div></Card>
-      <Card><div class="stat"><span class="stat-label">Out of Stock</span><span class="stat-value text-red">{stats.outOfStock}</span></div></Card>
+      <Card><div class="stat"><span class="stat-label">{t('Total')}</span><span class="stat-value">{stats.total}</span></div></Card>
+      <Card><div class="stat"><span class="stat-label">{t('Active')}</span><span class="stat-value text-green">{stats.active}</span></div></Card>
+      <Card><div class="stat"><span class="stat-label">{t('Low Stock')}</span><span class="stat-value text-yellow">{stats.lowStock}</span></div></Card>
+      <Card><div class="stat"><span class="stat-label">{t('Out of Stock')}</span><span class="stat-value text-red">{stats.outOfStock}</span></div></Card>
     </div>
   {/if}
 
@@ -113,10 +114,10 @@
     <div class="filters">
       <div class="filter-row">
         <div class="filter-item search-filter">
-          <Input placeholder="Search by name or SKU..." bind:value={searchQuery} on:input={load} />
+          <Input placeholder={t('Search by name or SKU...')} bind:value={searchQuery} on:input={load} />
         </div>
         <div class="filter-item">
-          <Input placeholder="Filter by category..." bind:value={categoryFilter} on:input={load} />
+          <Input placeholder={t('Filter by category...')} bind:value={categoryFilter} on:input={load} />
         </div>
         <div class="filter-item">
           <Select options={statusOptions} bind:value={statusFilter} on:change={load} />
@@ -125,19 +126,19 @@
     </div>
 
     {#if loading}
-      <div class="loading-container"><Spinner size="lg" /><span>Loading products...</span></div>
+      <div class="loading-container"><Spinner size="lg" /><span>{t('Loading products...')}</span></div>
     {:else if error}
-      <div class="error-container"><p class="error-message">{error}</p><Button variant="secondary" on:click={load}>Retry</Button></div>
+      <div class="error-container"><p class="error-message">{error}</p><Button variant="secondary" on:click={load}>{t('Retry')}</Button></div>
     {:else if products.length === 0}
       <div class="empty-container">
-        <p>No products found.</p>
-        <Button variant="primary" on:click={() => goto('/products/new')}>Add First Product</Button>
+        <p>{t('No products found.')}</p>
+        <Button variant="primary" on:click={() => goto('/products/new')}>{t('Add First Product')}</Button>
       </div>
     {:else}
       <table class="data-table">
         <thead>
           <tr>
-            <th>SKU</th><th>Name</th><th>Category</th><th>Price</th><th>Cost</th><th>Stock</th><th>Status</th><th>Actions</th>
+            <th>{t('SKU')}</th><th>{t('Name')}</th><th>{t('Category')}</th><th>{t('Price')}</th><th>{t('Cost')}</th><th>{t('Stock')}</th><th>{t('Status')}</th><th>{t('Actions')}</th>
           </tr>
         </thead>
         <tbody>
@@ -150,18 +151,18 @@
               <td>{formatCurrency(p.cost)}</td>
               <td>
                 {#if p.stockQuantity <= p.lowStockThreshold && p.stockQuantity > 0}
-                  <Badge variant="yellow">{p.stockQuantity} {p.unit || 'units'}</Badge>
+                  <Badge variant="yellow">{p.stockQuantity} {value(p.unit || 'units')}</Badge>
                 {:else if p.stockQuantity === 0}
-                  <Badge variant="red">Out of stock</Badge>
+                  <Badge variant="red">{t('Out of stock')}</Badge>
                 {:else}
-                  {p.stockQuantity} {p.unit || 'units'}
+                  {p.stockQuantity} {value(p.unit || 'units')}
                 {/if}
               </td>
-              <td><Badge variant={statusVariant(p.status)}>{p.status}</Badge></td>
+              <td><Badge variant={statusVariant(p.status)}>{value(p.status)}</Badge></td>
               <td>
                 <div class="actions-cell" on:click|stopPropagation>
-                  <Button size="sm" variant="secondary" on:click={() => goto(`/products/${p.id}/edit`)}>Edit</Button>
-                  <Button size="sm" variant="danger" on:click={() => confirmDelete(p.id, p.name)}>Delete</Button>
+                  <Button size="sm" variant="secondary" on:click={() => goto(`/products/${p.id}/edit`)}>{t('Edit')}</Button>
+                  <Button size="sm" variant="danger" on:click={() => confirmDelete(p.id, p.name)}>{t('Delete')}</Button>
                 </div>
               </td>
             </tr>
@@ -171,9 +172,9 @@
 
       {#if totalPages > 1}
         <div class="pagination">
-          <Button variant="secondary" disabled={currentPage === 1} on:click={() => { currentPage--; load(); }}>Previous</Button>
-          <span class="pagination-info">Page {currentPage} of {totalPages} ({total} total)</span>
-          <Button variant="secondary" disabled={currentPage === totalPages} on:click={() => { currentPage++; load(); }}>Next</Button>
+          <Button variant="secondary" disabled={currentPage === 1} on:click={() => { currentPage--; load(); }}>{t('Previous')}</Button>
+          <span class="pagination-info">{t('Page {0} of {1} ({2} total)', currentPage, totalPages, total)}</span>
+          <Button variant="secondary" disabled={currentPage === totalPages} on:click={() => { currentPage++; load(); }}>{t('Next')}</Button>
         </div>
       {/if}
     {/if}
@@ -183,11 +184,11 @@
 {#if deleteConfirmId}
   <div class="modal-overlay">
     <div class="modal">
-      <h3>Delete Product</h3>
-      <p>Are you sure you want to delete <strong>{deleteConfirmName}</strong>?</p>
+      <h3>{t('Delete Product')}</h3>
+      <p>{t('Are you sure you want to delete')} <strong>{deleteConfirmName}</strong>?</p>
       <div class="modal-actions">
-        <Button variant="secondary" on:click={() => deleteConfirmId = ''}>Cancel</Button>
-        <Button variant="danger" disabled={deleting} on:click={doDelete}>{deleting ? 'Deleting...' : 'Delete'}</Button>
+        <Button variant="secondary" on:click={() => deleteConfirmId = ''}>{t('Cancel')}</Button>
+        <Button variant="danger" disabled={deleting} on:click={doDelete}>{deleting ? t('Deleting...') : t('Delete')}</Button>
       </div>
     </div>
   </div>

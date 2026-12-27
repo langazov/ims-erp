@@ -1,10 +1,11 @@
+import { t } from '$lib/i18n';
 import type { PluginManifest } from '$lib/core/types';
 
 export const manifest: PluginManifest = {
   id: 'clients',
-  name: 'Clients',
+  name: t('Clients'),
   version: '1.0.0',
-  description: 'Client management for maintaining customer relationships',
+  description: t('Client management for maintaining customer relationships'),
   author: 'IMS Team',
   icon: 'users',
 

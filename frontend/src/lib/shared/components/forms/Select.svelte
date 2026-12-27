@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import { createEventDispatcher } from 'svelte';
   import { cn } from '$lib/shared/utils/helpers';
 
@@ -6,7 +7,7 @@
   export let label = '';
   export let value: any = '';
   export let options: { value: string | number | boolean | null; label: string; disabled?: boolean }[] = [];
-  export let placeholder = 'Select an option';
+  export let placeholder = t('Select an option');
   export let error = '';
   export let helpText = '';
   export let required = false;

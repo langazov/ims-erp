@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { decimal, label, locale, server, t, value } from '$lib/i18n';
   import { saveFile } from '$lib/shared/utils/files';
   import { getPaymentsByInvoice, type Payment } from '$lib/shared/api/payments';
   import { methodLabels } from '$lib/plugins/payments/methods';
@@ -56,12 +57,12 @@
   }
 
   function formatCurrency(value: number): string {
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency: invoice?.currency || 'USD' }).format(value);
+    return new Intl.NumberFormat(locale, { style: 'currency', currency: invoice?.currency || 'USD' }).format(value);
   }
 
   function formatDate(date: string | null | undefined): string {
     if (!date) return '—';
-    return new Date(date).toLocaleDateString('en-US', {
+    return new Date(date).toLocaleDateString(locale, {
       month: 'long',
       day: 'numeric',
       year: 'numeric'
@@ -71,9 +72,9 @@
   // Status timeline steps
   type Step = { key: string; label: string };
   const timelineSteps: Step[] = [
-    { key: 'draft', label: 'Draft' },
-    { key: 'sent',  label: 'Sent' },
-    { key: 'paid',  label: 'Paid' }
+    { key: 'draft', label: t('Draft') },
+    { key: 'sent',  label: label('sent', 'f') },
+    { key: 'paid',  label: label('paid', 'f') }
   ];
 
   function stepState(stepKey: string): 'completed' | 'active' | 'upcoming' {
@@ -96,7 +97,7 @@
       const loaded = await Promise.all([getInvoiceById(id), getPaymentsByInvoice(id), getCreditNotes(id)]);
       if (id === invoiceId) [invoice, payments, creditNotes] = loaded;
     } catch (err) {
-      error = err instanceof Error ? err.message : 'Failed to load invoice';
+      error = err instanceof Error ? err.message : t('Failed to load invoice');
     } finally {
       loading = false;
     }
@@ -107,9 +108,9 @@
     processingSend = true;
     try {
       invoice = await updateInvoice(invoice.id, { status: 'sent' });
-      toast.success('Invoice marked as sent');
+      toast.success(t('Invoice marked as sent'));
     } catch (err) {
-      toast.error(errorMessage(err, 'Failed to send invoice'));
+      toast.error(errorMessage(err, t('Failed to send invoice')));
     } finally {
       processingSend = false;
     }
@@ -117,7 +118,7 @@
 
   async function handlePaymentSaved(payment: Payment) {
     showPaymentModal = false;
-    toast.success(payment.checkoutUrl ? 'Payment page opened' : 'Payment recorded');
+    toast.success(payment.checkoutUrl ? t('Payment page opened') : t('Payment recorded'));
     if (payment.checkoutUrl) goto(`/payments/${payment.id}`);
     else await loadInvoice();
   }
@@ -127,10 +128,10 @@
     processingVoid = true;
     try {
       invoice = await updateInvoice(invoice.id, { status: 'cancelled' });
-      toast.success('Invoice voided');
+      toast.success(t('Invoice voided'));
       showVoidModal = false;
     } catch (err) {
-      toast.error(errorMessage(err, 'Failed to void invoice'));
+      toast.error(errorMessage(err, t('Failed to void invoice')));
     } finally {
       processingVoid = false;
     }
@@ -142,7 +143,7 @@
     try {
       saveFile(`${invoice.invoiceNumber}.pdf`, await getInvoicePdf(invoice.id));
     } catch (err) {
-      toast.error(errorMessage(err, 'Failed to download the PDF'));
+      toast.error(errorMessage(err, t('Failed to download the PDF')));
     } finally {
       downloading = false;
     }
@@ -153,7 +154,7 @@
     try {
       saveFile(`${invoice.invoiceNumber}.xml`, await getInvoiceXml(invoice.id));
     } catch (err) {
-      toast.error(errorMessage(err, 'Failed to download the e-invoice'));
+      toast.error(errorMessage(err, t('Failed to download the e-invoice')));
     }
   }
 
@@ -161,15 +162,15 @@
     if (!invoice) return;
     try {
       invoice = await deliverInvoice(invoice.id);
-      toast.success('The e-invoice will be sent in a moment');
+      toast.success(t('The e-invoice will be sent in a moment'));
     } catch (err) {
-      toast.error(errorMessage(err, 'The e-invoice could not be sent'));
+      toast.error(errorMessage(err, t('The e-invoice could not be sent')));
     }
   }
 
   function handleCredited(note: Invoice) {
     showCreditModal = false;
-    toast.success(`Credit note ${note.invoiceNumber} created`);
+    toast.success(t('Credit note {0} created', note.invoiceNumber));
     goto(`/invoices/${note.id}`);
   }
 
@@ -185,25 +186,25 @@
 
 <svelte:head>
   <title>
-    {invoice ? `${isCreditNote ? 'Credit note' : 'Invoice'} ${invoice.invoiceNumber}` : 'Invoice Detail'} | ERP System
+    {invoice ? `${isCreditNote ? t('Credit note') : t('Invoice')} ${invoice.invoiceNumber}` : t('Invoice')} | ERP System
   </title>
 </svelte:head>
 
 <div class="page-container">
   <!-- Back link -->
   <button class="back-link" on:click={() => goto('/invoices')}>
-    ← Back to Invoices
+    {t('← Back to Invoices')}
   </button>
 
   {#if loading}
     <div class="loading-container">
       <Spinner size="lg" />
-      <p>Loading invoice…</p>
+      <p>{t('Loading invoice…')}</p>
     </div>
   {:else if error}
     <Alert variant="error">{error}</Alert>
     <div class="mt-4">
-      <Button variant="secondary" on:click={() => goto('/invoices')}>Back to Invoices</Button>
+      <Button variant="secondary" on:click={() => goto('/invoices')}>{t('Back to Invoices')}</Button>
     </div>
   {:else if invoice}
     <!-- Header card -->
@@ -213,22 +214,22 @@
           <h1 class="invoice-number">{invoice.invoiceNumber}</h1>
           <div class="invoice-client">{invoice.clientName}</div>
           <div class="invoice-dates">
-            <span>Issued: {formatDate(invoice.issueDate)}</span>
+            <span>{t('Issued: {0}', formatDate(invoice.issueDate))}</span>
             <span class="date-sep">·</span>
             {#if invoice.supplyDate}
-              <span>Supplied: {formatDate(invoice.supplyDate)}</span>
+              <span>{t('Supplied: {0}', formatDate(invoice.supplyDate))}</span>
               <span class="date-sep">·</span>
             {/if}
             {#if isCreditNote}
-              <span>Credit note for <a class="text-primary-600 hover:underline" href="/invoices/{invoice.correctsId}">{invoice.correctsNumber}</a>: {invoice.creditReason}</span>
+              <span>{t('Credit note for')} <a class="text-primary-600 hover:underline" href="/invoices/{invoice.correctsId}">{invoice.correctsNumber}</a>: {invoice.creditReason}</span>
             {:else}
               <span class:overdue-text={invoice.status === 'overdue'}>
-                Due: {formatDate(invoice.dueDate)}
+                {t('Due: {0}', formatDate(invoice.dueDate))}
               </span>
             {/if}
             {#if invoice.paidDate}
               <span class="date-sep">·</span>
-              <span class="paid-text">Paid: {formatDate(invoice.paidDate)}</span>
+              <span class="paid-text">{t('Paid: {0}', formatDate(invoice.paidDate))}</span>
             {/if}
           </div>
         </div>
@@ -236,7 +237,7 @@
         <div class="invoice-right">
           <div class="status-badge-wrap">
             <Badge variant={getStatusVariant(invoice.status)} size="md">
-              {invoice.status.toUpperCase()}
+              {value(invoice.status, isCreditNote ? 'n' : 'f').toUpperCase()}
             </Badge>
           </div>
           <div class="invoice-total-display">{formatCurrency(invoice.total)}</div>
@@ -245,29 +246,29 @@
           <div class="action-buttons">
             {#if invoice.status === 'draft'}
               <Button variant="primary" size="sm" loading={processingSend} on:click={handleSend}>
-                Send Invoice
+                {t('Send Invoice')}
               </Button>
               <Button variant="secondary" size="sm" on:click={() => goto(`/invoices/${invoice?.id}/edit`)}>
-                Edit
+                {t('Edit')}
               </Button>
             {/if}
             {#if invoice.status === 'sent' || invoice.status === 'overdue'}
               <Button variant="primary" size="sm" on:click={() => (showPaymentModal = true)}>
-                Record Payment
+                {t('Record Payment')}
               </Button>
             {/if}
             <Button variant="secondary" size="sm" loading={downloading} on:click={handleDownloadPdf}>
-              Download PDF
+              {t('Download PDF')}
             </Button>
             {#if invoice.status !== 'draft' && invoice.status !== 'cancelled'}
-              <Button variant="secondary" size="sm" on:click={handleDownloadXml}>Download E-Invoice</Button>
+              <Button variant="secondary" size="sm" on:click={handleDownloadXml}>{t('Download E-Invoice')}</Button>
             {/if}
             {#if canCredit}
-              <Button variant="secondary" size="sm" on:click={() => (showCreditModal = true)}>Create Credit Note</Button>
+              <Button variant="secondary" size="sm" on:click={() => (showCreditModal = true)}>{t('Create Credit Note')}</Button>
             {/if}
             {#if invoice.status === 'draft'}
               <Button variant="danger" size="sm" on:click={() => (showVoidModal = true)}>
-                Void
+                {t('Void')}
               </Button>
             {/if}
           </div>
@@ -294,7 +295,7 @@
         </div>
       {:else}
         <div class="cancelled-banner">
-          <Badge variant="yellow">CANCELLED / VOID</Badge>
+          <Badge variant="yellow">{t('CANCELLED / VOID')}</Badge>
         </div>
       {/if}
     </Card>
@@ -302,12 +303,12 @@
     {#if invoice.delivery}
       <Alert variant={invoice.delivery.status === 'failed' ? 'error' : invoice.delivery.status === 'sent' ? 'success' : 'info'}>
         {#if invoice.delivery.status === 'sent'}
-          The e-invoice was handed to the e-invoice provider on {formatDate(invoice.delivery.sentAt)}.
+          {t('The e-invoice was handed to the e-invoice provider on {0}.', formatDate(invoice.delivery.sentAt))}
         {:else if invoice.delivery.status === 'queued'}
-          The e-invoice is waiting to be sent.{invoice.delivery.error ? ` The last attempt failed: ${invoice.delivery.error}` : ''}
+          {t('The e-invoice is waiting to be sent.{0}', invoice.delivery.error ? t(' The last attempt failed: {0}', server(invoice.delivery.error)) : '')}
         {:else}
-          The e-invoice could not be sent: {invoice.delivery.error}
-          <button class="ml-2 font-medium underline" on:click={handleDeliver}>Send again</button>
+          {t('The e-invoice could not be sent: {0}', server(invoice.delivery.error))}
+          <button class="ml-2 font-medium underline" on:click={handleDeliver}>{t('Send again')}</button>
         {/if}
       </Alert>
     {/if}
@@ -315,14 +316,14 @@
     {#if invoice.seller && invoice.buyer}
       <Card>
         <div class="grid gap-6 text-sm text-gray-700 dark:text-gray-300 sm:grid-cols-2">
-          {#each [{ title: 'Seller', party: invoice.seller }, { title: 'Bill to', party: invoice.buyer }] as { title, party } (title)}
+          {#each [{ title: t('Seller'), party: invoice.seller }, { title: t('Bill to'), party: invoice.buyer }] as { title, party } (title)}
             <div>
               <h2 class="section-title">{title}</h2>
               <p class="font-medium">{party.name}</p>
               <p>{party.address.street}</p>
               <p>{party.address.postalCode} {party.address.city}, {party.address.country}</p>
-              {#if party.vatNumber}<p>VAT number {party.vatNumber}</p>{/if}
-              {#if party.registrationNumber}<p>Registration number {party.registrationNumber}</p>{/if}
+              {#if party.vatNumber}<p>{t('VAT number {0}', party.vatNumber)}</p>{/if}
+              {#if party.registrationNumber}<p>{t('Registration number {0}', party.registrationNumber)}</p>{/if}
             </div>
           {/each}
         </div>
@@ -331,16 +332,16 @@
 
     <!-- Line items -->
     <Card>
-      <h2 class="section-title">Line Items</h2>
+      <h2 class="section-title">{t('Line Items')}</h2>
       <div class="line-items-wrapper">
         <table class="line-items-table">
           <thead>
             <tr>
-              <th>Description</th>
-              <th class="text-right">Qty</th>
-              <th class="text-right">Unit Price</th>
-              <th class="text-right">VAT</th>
-              <th class="text-right">Net Amount</th>
+              <th>{t('Description')}</th>
+              <th class="text-right">{t('Qty')}</th>
+              <th class="text-right">{t('Unit Price')}</th>
+              <th class="text-right">{t('VAT')}</th>
+              <th class="text-right">{t('Net Amount')}</th>
             </tr>
           </thead>
           <tbody>
@@ -356,49 +357,49 @@
           </tbody>
           <tfoot>
             <tr class="subtotal-row">
-              <td colspan="4" class="text-right">Total without VAT</td>
+              <td colspan="4" class="text-right">{t('Total without VAT')}</td>
               <td class="text-right">{formatCurrency(invoice.subtotal)}</td>
             </tr>
             {#if invoice.discount > 0}
               <tr class="subtotal-row">
-                <td colspan="4" class="text-right">Discount included</td>
+                <td colspan="4" class="text-right">{t('Discount included')}</td>
                 <td class="text-right">{formatCurrency(invoice.discount)}</td>
               </tr>
             {/if}
             {#each invoice.vatBreakdown ?? [] as vat}
               <tr class="tax-row">
-                <td colspan="4" class="text-right">VAT {vat.rate}% on {formatCurrency(vat.taxable)}{vat.reason ? ` (${vat.reason})` : ''}</td>
+                <td colspan="4" class="text-right">{t('VAT {0}% on {1}{2}', vat.rate, formatCurrency(vat.taxable), vat.reason ? ` (${server(vat.reason)})` : '')}</td>
                 <td class="text-right">{formatCurrency(vat.tax)}</td>
               </tr>
             {:else}
               <tr class="tax-row">
-                <td colspan="4" class="text-right">VAT</td>
+                <td colspan="4" class="text-right">{t('VAT')}</td>
                 <td class="text-right">{formatCurrency(invoice.tax)}</td>
               </tr>
             {/each}
             {#if invoice.taxCurrency}
               <tr class="tax-row">
-                <td colspan="4" class="text-right">VAT in {invoice.taxCurrency} (1 {invoice.currency} = {invoice.exchangeRate} {invoice.taxCurrency})</td>
-                <td class="text-right">{invoice.taxTotalLocal.toFixed(2)} {invoice.taxCurrency}</td>
+                <td colspan="4" class="text-right">{t('VAT in {0} (1 {1} = {2} {3})', invoice.taxCurrency, invoice.currency, invoice.exchangeRate?.toLocaleString(locale, { maximumFractionDigits: 6 }), invoice.taxCurrency)}</td>
+                <td class="text-right">{decimal(invoice.taxTotalLocal)} {invoice.taxCurrency}</td>
               </tr>
             {/if}
             <tr class="total-row">
-              <td colspan="4" class="text-right font-bold">Total</td>
+              <td colspan="4" class="text-right font-bold">{t('Total')}</td>
               <td class="text-right font-bold grand-total">{formatCurrency(invoice.total)}</td>
             </tr>
             {#if invoice.creditedTotal > 0}
               <tr class="subtotal-row">
-                <td colspan="4" class="text-right">Credited</td>
+                <td colspan="4" class="text-right">{label('credited', 'n')}</td>
                 <td class="text-right">−{formatCurrency(invoice.creditedTotal)}</td>
               </tr>
             {/if}
             {#if invoice.amountPaid > 0 || invoice.creditedTotal > 0}
               <tr class="subtotal-row">
-                <td colspan="4" class="text-right">Paid</td>
+                <td colspan="4" class="text-right">{label('paid', 'n')}</td>
                 <td class="text-right">{formatCurrency(invoice.amountPaid)}</td>
               </tr>
               <tr class="subtotal-row">
-                <td colspan="4" class="text-right">Due</td>
+                <td colspan="4" class="text-right">{t('Due')}</td>
                 <td class="text-right">{formatCurrency(invoice.amountDue)}</td>
               </tr>
             {/if}
@@ -409,7 +410,7 @@
 
     {#if creditNotes.length}
       <Card>
-        <h2 class="section-title">Credit Notes</h2>
+        <h2 class="section-title">{t('Credit Notes')}</h2>
         {#each creditNotes as note (note.id)}
           <p class="text-sm text-gray-700 dark:text-gray-300">
             <a class="text-primary-600 hover:underline" href="/invoices/{note.id}">{note.invoiceNumber}</a> · {formatCurrency(note.total)} · {note.creditReason}
@@ -421,20 +422,20 @@
     <!-- Payment history -->
     {#if !isCreditNote}
     <Card>
-      <h2 class="section-title">Payment History</h2>
+      <h2 class="section-title">{t('Payment History')}</h2>
       {#each payments as payment (payment.id)}
         <div class="payment-entry">
           <div class="payment-info">
             <div class="payment-amount">
               <a href="/payments/{payment.id}">{payment.paymentNumber}</a> · {formatCurrency(payment.amount)}
-              {#if payment.refundedAmount > 0}({formatCurrency(payment.refundedAmount)} refunded){/if}
+              {#if payment.refundedAmount > 0}{t('({0} refunded)', formatCurrency(payment.refundedAmount))}{/if}
             </div>
             <div class="payment-date">{methodLabels[payment.method] ?? payment.method} · {formatDate(payment.paidAt ?? payment.createdAt)}</div>
           </div>
-          <Badge variant={payment.status === 'completed' ? 'green' : 'gray'}>{payment.status}</Badge>
+          <Badge variant={payment.status === 'completed' ? 'green' : 'gray'}>{value(payment.status, 'n')}</Badge>
         </div>
       {:else}
-        <p class="no-payments">No payments recorded yet.</p>
+        <p class="no-payments">{t('No payments recorded yet.')}</p>
       {/each}
     </Card>
     {/if}
@@ -442,13 +443,13 @@
     <!-- Notes -->
     {#if invoice.terms}
       <Card>
-        <h2 class="section-title">Terms</h2>
+        <h2 class="section-title">{t('Terms')}</h2>
         <p class="notes-text">{invoice.terms}</p>
       </Card>
     {/if}
     {#if invoice.notes}
       <Card>
-        <h2 class="section-title">Notes</h2>
+        <h2 class="section-title">{t('Notes')}</h2>
         <p class="notes-text">{invoice.notes}</p>
       </Card>
     {/if}
@@ -456,13 +457,13 @@
 </div>
 
 <!-- Record Payment modal -->
-<Modal bind:open={showPaymentModal} title="Record Payment" size="sm">
+<Modal bind:open={showPaymentModal} title={t('Record Payment')} size="sm">
   {#if invoice}
     <PaymentForm {invoice} on:cancel={() => (showPaymentModal = false)} on:saved={(event) => handlePaymentSaved(event.detail)} />
   {/if}
 </Modal>
 
-<Modal bind:open={showCreditModal} title="Create Credit Note" size="sm">
+<Modal bind:open={showCreditModal} title={t('Create Credit Note')} size="sm">
   {#if invoice && showCreditModal}
     <CreditNoteForm {invoice} onsaved={handleCredited} oncancel={() => (showCreditModal = false)} />
   {/if}
@@ -471,9 +472,9 @@
 <!-- Void confirmation -->
 <ConfirmModal
   bind:open={showVoidModal}
-  title="Void Invoice"
-  message={`Are you sure you want to void invoice ${invoice?.invoiceNumber}? This will cancel it and cannot be undone.`}
-  confirmLabel="Void Invoice"
+  title={t('Void Invoice')}
+  message={t('Are you sure you want to void invoice {0}? This will cancel it and cannot be undone.', invoice?.invoiceNumber)}
+  confirmLabel={t('Void Invoice')}
   variant="danger"
   loading={processingVoid}
   on:confirm={handleVoid}

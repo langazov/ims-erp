@@ -1,11 +1,12 @@
 <script lang="ts">
+  import { t, value } from '$lib/i18n';
   import { getContext } from 'svelte';
   import { goto, page } from '$lib/router';
   import type { Core } from '$lib/core';
   import Button from '$lib/shared/components/forms/Button.svelte';
   import Card from '$lib/shared/components/layout/Card.svelte';
   import Badge from '$lib/shared/components/display/Badge.svelte';
-  import { moduleInfo } from '../../stores';
+  import { categoryNames, moduleInfo } from '../../stores';
   import { statusVariant } from '../../status';
 
   const core = getContext<Core>('core');
@@ -20,15 +21,15 @@
 </script>
 
 <svelte:head>
-  <title>{module ? module.name : 'Module'} | ERP System</title>
+  <title>{module ? module.name : t('Module')} | ERP System</title>
 </svelte:head>
 
 <div class="page-container">
   {#if !module}
     <div class="error-container">
-      <p>Module not found</p>
+      <p>{t('Module not found')}</p>
       <Button variant="secondary" on:click={() => goto('/modules')}>
-        Back to Modules
+        {t('Back to Modules')}
       </Button>
     </div>
   {:else}
@@ -36,60 +37,60 @@
       <div class="header-content">
         <div class="header-nav">
           <Button variant="ghost" size="sm" on:click={() => goto('/modules')}>
-            ← Back to Modules
+            {t('← Back to Modules')}
           </Button>
         </div>
         <h1 class="page-title">{module.name}</h1>
         <div class="header-meta">
           <Badge variant={statusVariant(module.status)}>
-            {module.status}
+            {value(module.status)}
           </Badge>
           <span class="meta-item">v{module.version}</span>
-          <span class="meta-item">Category: {module.category}</span>
+          <span class="meta-item">{t('Category: {0}', categoryNames[module.category] ?? module.category)}</span>
         </div>
       </div>
       <div class="header-actions">
         <Button variant="primary" on:click={navigateToModule}>
-          Open Module
+          {t('Open Module')}
         </Button>
       </div>
     </div>
 
     <div class="content-grid">
       <Card>
-        <h2 class="card-title">Module Information</h2>
+        <h2 class="card-title">{t('Module Information')}</h2>
         <dl class="info-list">
           <div class="info-item">
-            <dt>Module ID</dt>
+            <dt>{t('Module ID')}</dt>
             <dd>{module.id}</dd>
           </div>
           <div class="info-item">
-            <dt>Name</dt>
+            <dt>{t('Name')}</dt>
             <dd>{module.name}</dd>
           </div>
           <div class="info-item">
-            <dt>Version</dt>
+            <dt>{t('Version')}</dt>
             <dd>{module.version}</dd>
           </div>
           <div class="info-item">
-            <dt>Category</dt>
-            <dd>{module.category}</dd>
+            <dt>{t('Category')}</dt>
+            <dd>{categoryNames[module.category] ?? module.category}</dd>
           </div>
           <div class="info-item">
-            <dt>Status</dt>
+            <dt>{t('Status')}</dt>
             <dd>
               <Badge variant={statusVariant(module.status)}>
-                {module.status}
+                {value(module.status)}
               </Badge>
             </dd>
           </div>
           <div class="info-item">
-            <dt>Priority</dt>
+            <dt>{t('Priority')}</dt>
             <dd>{module.priority}</dd>
           </div>
           {#if module.author}
             <div class="info-item">
-              <dt>Author</dt>
+              <dt>{t('Author')}</dt>
               <dd>{module.author}</dd>
             </div>
           {/if}
@@ -97,16 +98,16 @@
       </Card>
 
       <Card>
-        <h2 class="card-title">Description</h2>
+        <h2 class="card-title">{t('Description')}</h2>
         <p class="description">{module.description}</p>
       </Card>
 
       <Card>
-        <h2 class="card-title">Route</h2>
+        <h2 class="card-title">{t('Route')}</h2>
         <div class="route-info">
           <code class="route-code">{module.route || '/' + module.id}</code>
           <Button variant="secondary" size="sm" on:click={navigateToModule}>
-            Navigate
+            {t('Navigate')}
           </Button>
         </div>
       </Card>

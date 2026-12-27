@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { label, locale, t } from '$lib/i18n';
   import { errorMessage } from '$lib/shared/api';
   import { onMount } from 'svelte';
   import { goto } from '$lib/router';
@@ -49,11 +50,11 @@
   function formatCurrency(s: string | number): string {
     const num = typeof s === 'string' ? parseFloat(s) : s;
     if (isNaN(num)) return String(s);
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(num);
+    return new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).format(num);
   }
 
   function formatDate(s: string): string {
-    return new Date(s).toLocaleDateString('en-US', {
+    return new Date(s).toLocaleDateString(locale, {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
@@ -74,9 +75,6 @@
     }
   }
 
-  function capitalizeFirst(s: string): string {
-    return s.charAt(0).toUpperCase() + s.slice(1);
-  }
 
   async function loadOrder() {
     loading = true;
@@ -84,7 +82,7 @@
     try {
       order = await getOrderById(orderId);
     } catch (e) {
-      error = e instanceof Error ? e.message : 'Failed to load order';
+      error = e instanceof Error ? e.message : t('Failed to load order');
     } finally {
       loading = false;
     }
@@ -98,22 +96,22 @@
       toast.success(successMsg);
       await loadOrder();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Failed to update order status');
+      toast.error(e instanceof Error ? e.message : t('Failed to update order status'));
     } finally {
       actionLoading = false;
     }
   }
 
   async function handleConfirmOrder() {
-    await performStatusUpdate('confirmed', 'Order confirmed');
+    await performStatusUpdate('confirmed', t('Order confirmed'));
   }
 
   async function handleMarkProcessing() {
-    await performStatusUpdate('processing', 'Order marked as processing');
+    await performStatusUpdate('processing', t('Order marked as processing'));
   }
 
   async function handleMarkDelivered() {
-    await performStatusUpdate('delivered', 'Order marked as delivered');
+    await performStatusUpdate('delivered', t('Order marked as delivered'));
   }
 
   async function handleShipSubmit() {
@@ -121,12 +119,12 @@
     shipping = true;
     try {
       await updateOrderStatus(order.id, 'shipped', trackingNumber.trim());
-      toast.success('Order marked as shipped');
+      toast.success(t('Order marked as shipped'));
       shipModalOpen = false;
       trackingNumber = '';
       await loadOrder();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Failed to mark order as shipped');
+      toast.error(e instanceof Error ? e.message : t('Failed to mark order as shipped'));
     } finally {
       shipping = false;
     }
@@ -137,10 +135,10 @@
     actionLoading = true;
     try {
       const invoice = await invoiceOrder(order.id);
-      toast.success(`Draft invoice ${invoice.invoiceNumber} created`);
+      toast.success(t('Draft invoice {0} created', invoice.invoiceNumber));
       goto(`/invoices/${invoice.id}`);
     } catch (e) {
-      toast.error(errorMessage(e, 'Failed to create the invoice'));
+      toast.error(errorMessage(e, t('Failed to create the invoice')));
     } finally {
       actionLoading = false;
     }
@@ -151,11 +149,11 @@
     cancelling = true;
     try {
       await updateOrderStatus(order.id, 'cancelled');
-      toast.success('Order cancelled');
+      toast.success(t('Order cancelled'));
       cancelModalOpen = false;
       await loadOrder();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Failed to cancel order');
+      toast.error(e instanceof Error ? e.message : t('Failed to cancel order'));
     } finally {
       cancelling = false;
     }
@@ -172,18 +170,18 @@
   {:else if error}
     <div class="error-wrap">
       <Alert variant="error">{error}</Alert>
-      <Button variant="secondary" on:click={() => goto('/orders')}>← Back to Orders</Button>
+      <Button variant="secondary" on:click={() => goto('/orders')}>{t('← Back to Orders')}</Button>
     </div>
   {:else if order}
     <!-- Header -->
     <div class="page-header">
       <div class="header-left">
-        <Button variant="ghost" size="sm" on:click={() => goto('/orders')}>← Back to Orders</Button>
+        <Button variant="ghost" size="sm" on:click={() => goto('/orders')}>{t('← Back to Orders')}</Button>
         <div class="header-info">
           <div class="header-top">
             <h1 class="order-number">{order.orderNumber}</h1>
             <Badge variant={getStatusVariant(order.status)} dot>
-              {capitalizeFirst(order.status)}
+              {label(order.status, 'f')}
             </Badge>
           </div>
           <p class="order-meta">{order.clientName} · {formatDate(order.createdAt)}</p>
@@ -212,7 +210,7 @@
                   <div class="step-line {state === 'complete' ? 'active' : ''}"></div>
                 {/if}
               </div>
-              <span class="step-label {state}">{capitalizeFirst(step)}</span>
+              <span class="step-label {state}">{label(step, 'f')}</span>
             </div>
           {/each}
         </div>
@@ -221,7 +219,7 @@
       <Card>
         <div class="cancelled-indicator">
           <span class="cancelled-icon">✕</span>
-          <span class="cancelled-text">This order has been cancelled</span>
+          <span class="cancelled-text">{t('This order has been cancelled')}</span>
         </div>
       </Card>
     {/if}
@@ -230,14 +228,14 @@
       <div class="main-col">
         <!-- Line Items -->
         <Card>
-          <h2 class="section-title">Order Items</h2>
+          <h2 class="section-title">{t('Order Items')}</h2>
           <table class="items-table">
             <thead>
               <tr>
-                <th>Product</th>
-                <th class="text-right">Qty</th>
-                <th class="text-right">Unit Price</th>
-                <th class="text-right">Total</th>
+                <th>{t('Product')}</th>
+                <th class="text-right">{t('Qty')}</th>
+                <th class="text-right">{t('Unit Price')}</th>
+                <th class="text-right">{t('Total')}</th>
               </tr>
             </thead>
             <tbody>
@@ -252,15 +250,15 @@
             </tbody>
             <tfoot>
               <tr class="subtotal-row">
-                <td colspan="3" class="text-right label-cell">Subtotal</td>
+                <td colspan="3" class="text-right label-cell">{t('Subtotal')}</td>
                 <td class="text-right">{formatCurrency(order.subtotal)}</td>
               </tr>
               <tr class="tax-row">
-                <td colspan="3" class="text-right label-cell">Tax</td>
+                <td colspan="3" class="text-right label-cell">{t('Tax')}</td>
                 <td class="text-right">{formatCurrency(order.tax)}</td>
               </tr>
               <tr class="total-row">
-                <td colspan="3" class="text-right label-cell">Total</td>
+                <td colspan="3" class="text-right label-cell">{t('Total')}</td>
                 <td class="text-right total-value">{formatCurrency(order.total)}</td>
               </tr>
             </tfoot>
@@ -270,7 +268,7 @@
         <!-- Shipping Address -->
         {#if order.shippingAddress}
           <Card>
-            <h2 class="section-title">Shipping Address</h2>
+            <h2 class="section-title">{t('Shipping Address')}</h2>
             <address class="address-block">
               {#if order.shippingAddress.street}<div>{order.shippingAddress.street}</div>{/if}
               {#if order.shippingAddress.city || order.shippingAddress.state}
@@ -287,7 +285,7 @@
         <!-- Notes -->
         {#if order.notes}
           <Card>
-            <h2 class="section-title">Notes</h2>
+            <h2 class="section-title">{t('Notes')}</h2>
             <p class="notes-text">{order.notes}</p>
           </Card>
         {/if}
@@ -296,7 +294,7 @@
       <!-- Actions Panel -->
       <div class="actions-col">
         <Card>
-          <h2 class="section-title">Order Actions</h2>
+          <h2 class="section-title">{t('Order Actions')}</h2>
           <div class="actions-list">
             {#if order.status === 'pending'}
               <Button
@@ -305,7 +303,7 @@
                 loading={actionLoading}
                 disabled={actionLoading}
               >
-                Confirm Order
+                {t('Confirm Order')}
               </Button>
             {/if}
             {#if order.status === 'confirmed'}
@@ -315,7 +313,7 @@
                 loading={actionLoading}
                 disabled={actionLoading}
               >
-                Mark Processing
+                {t('Mark Processing')}
               </Button>
             {/if}
             {#if order.status === 'processing'}
@@ -324,7 +322,7 @@
                 on:click={() => (shipModalOpen = true)}
                 disabled={actionLoading}
               >
-                Mark Shipped
+                {t('Mark Shipped')}
               </Button>
             {/if}
             {#if order.status === 'shipped'}
@@ -334,13 +332,13 @@
                 loading={actionLoading}
                 disabled={actionLoading}
               >
-                Mark Delivered
+                {t('Mark Delivered')}
               </Button>
             {/if}
             {#if order.invoiceId}
-              <Button variant="secondary" on:click={() => goto(`/invoices/${order?.invoiceId}`)}>View Invoice</Button>
+              <Button variant="secondary" on:click={() => goto(`/invoices/${order?.invoiceId}`)}>{t('View Invoice')}</Button>
             {:else if order.status !== 'pending' && order.status !== 'cancelled'}
-              <Button variant="secondary" on:click={handleInvoice} disabled={actionLoading}>Create Invoice</Button>
+              <Button variant="secondary" on:click={handleInvoice} disabled={actionLoading}>{t('Create Invoice')}</Button>
             {/if}
             {#if order.status !== 'shipped' && order.status !== 'delivered' && order.status !== 'cancelled'}
               <Button
@@ -348,7 +346,7 @@
                 on:click={() => (cancelModalOpen = true)}
                 disabled={actionLoading}
               >
-                Cancel Order
+                {t('Cancel Order')}
               </Button>
             {/if}
           </div>
@@ -356,28 +354,28 @@
 
         <!-- Order Summary Card -->
         <Card>
-          <h2 class="section-title">Summary</h2>
+          <h2 class="section-title">{t('Summary')}</h2>
           <div class="summary-rows">
             <div class="summary-row">
-              <span class="summary-label">Order #</span>
+              <span class="summary-label">{t('Order #')}</span>
               <span class="summary-value mono">{order.orderNumber}</span>
             </div>
             <div class="summary-row">
-              <span class="summary-label">Client</span>
+              <span class="summary-label">{t('Client')}</span>
               <span class="summary-value">{order.clientName}</span>
             </div>
             <div class="summary-row">
-              <span class="summary-label">Total</span>
+              <span class="summary-label">{t('Total')}</span>
               <span class="summary-value font-bold">{formatCurrency(order.total)}</span>
             </div>
             {#if order.trackingNumber}
               <div class="summary-row">
-                <span class="summary-label">Tracking #</span>
+                <span class="summary-label">{t('Tracking #')}</span>
                 <span class="summary-value mono">{order.trackingNumber}</span>
               </div>
             {/if}
             <div class="summary-row">
-              <span class="summary-label">Created</span>
+              <span class="summary-label">{t('Created')}</span>
               <span class="summary-value">{formatDate(order.createdAt)}</span>
             </div>
           </div>
@@ -388,21 +386,21 @@
 </div>
 
 <!-- Ship Modal -->
-<Modal bind:open={shipModalOpen} title="Mark as Shipped" size="sm">
+<Modal bind:open={shipModalOpen} title={t('Mark as Shipped')} size="sm">
   <div class="modal-body">
-    <p class="modal-text">Enter a tracking number for this shipment (optional).</p>
+    <p class="modal-text">{t('Enter a tracking number for this shipment (optional).')}</p>
     <Input
       id="tracking"
-      label="Tracking Number"
+      label={t('Tracking Number')}
       type="text"
-      placeholder="e.g. 1Z999AA1012345678"
+      placeholder={t('e.g. 1Z999AA1012345678')}
       bind:value={trackingNumber}
     />
   </div>
   <svelte:fragment slot="footer" let:close>
-    <Button variant="secondary" on:click={close} disabled={shipping}>Cancel</Button>
+    <Button variant="secondary" on:click={close} disabled={shipping}>{t('Cancel')}</Button>
     <Button variant="primary" on:click={handleShipSubmit} loading={shipping}>
-      Mark Shipped
+      {t('Mark Shipped')}
     </Button>
   </svelte:fragment>
 </Modal>
@@ -410,10 +408,10 @@
 <!-- Cancel Modal -->
 <ConfirmModal
   bind:open={cancelModalOpen}
-  title="Cancel Order"
-  message="Are you sure you want to cancel this order? This action cannot be undone."
-  confirmLabel="Yes, Cancel Order"
-  cancelLabel="Keep Order"
+  title={t('Cancel Order')}
+  message={t('Are you sure you want to cancel this order? This action cannot be undone.')}
+  confirmLabel={t('Yes, Cancel Order')}
+  cancelLabel={t('Keep Order')}
   variant="danger"
   loading={cancelling}
   on:confirm={handleCancelConfirm}

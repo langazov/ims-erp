@@ -1,3 +1,4 @@
+import { label, server, t, value } from '$lib/i18n';
 import type { Activity } from '../api/activity';
 
 const icons: Record<string, string> = {
@@ -28,25 +29,24 @@ const pages: Record<string, string> = {
 
 /** Actions on something else than the module's own records. Their name does not lead to a page. */
 const special: Record<string, string> = {
-  'warehouse:operation_created': 'New operation in warehouse',
-  'warehouse:operation_completed': 'Operation completed:',
-  'user:role_created': 'Role created:',
-  'user:role_updated': 'Role updated:',
-  'user:role_deleted': 'Role deleted:',
-  'client:imported': 'Import:',
-  'client:bulk_updated': 'Bulk change:',
-  'inventory:stock_added': 'Stock added:',
-  'inventory:reserved': 'Stock reserved:',
-  'inventory:adjusted': 'Stock adjusted:'
+  'warehouse:operation_created': t('New operation in warehouse'),
+  'warehouse:operation_completed': t('Operation completed:'),
+  'user:role_created': t('Role created:'),
+  'user:role_updated': t('Role updated:'),
+  'user:role_deleted': t('Role deleted:'),
+  'client:imported': t('Import:'),
+  'client:bulk_updated': t('Bulk change:'),
+  'inventory:stock_added': t('Stock added:'),
+  'inventory:reserved': t('Stock reserved:'),
+  'inventory:adjusted': t('Stock adjusted:')
 };
 
 /** One line about an entry of the activity log, e.g. "Order ORD-1 confirmed". */
 export function describe(entry: Pick<Activity, 'module' | 'action' | 'entityName' | 'detail'>): string {
-  const detail = entry.detail ? ` (${entry.detail})` : '';
+  const detail = entry.detail ? ` (${server(entry.detail)})` : '';
   const text = special[`${entry.module}:${entry.action}`];
-  if (text) return `${text} ${entry.entityName}${detail}`;
-  const module = entry.module.charAt(0).toUpperCase() + entry.module.slice(1);
-  return `${module} ${entry.entityName} ${entry.action.replace(/_/g, ' ')}${detail}`;
+  if (text) return `${text} ${server(entry.entityName)}${detail}`;
+  return t('{0} {1} {2}', label(entry.module), entry.entityName, value(`action:${entry.action}`).replace('action:', '')) + detail;
 }
 
 export function activityIcon(module: string): string {

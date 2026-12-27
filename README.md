@@ -130,6 +130,8 @@ ims-erp/
 
 ## Key Features
 
+- **English and Bulgarian:** pages, server messages, printed invoices and password emails; change the language on the sign-in page or under Settings
+
 ### Reads, Writes and Events
 - Clients are read and changed by separate services
 - Every change is recorded in the activity log and published to NATS

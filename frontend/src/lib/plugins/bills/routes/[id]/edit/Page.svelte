@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import { onMount } from 'svelte';
   import { goto, page } from '$lib/router';
   import Alert from '$lib/shared/components/display/Alert.svelte';
@@ -15,17 +16,17 @@
     try {
       bill = await getBill(id);
     } catch (err) {
-      error = errorMessage(err, 'The bill could not be loaded');
+      error = errorMessage(err, t('The bill could not be loaded'));
     }
   });
 </script>
 
-<svelte:head><title>Edit Bill | ERP System</title></svelte:head>
+<svelte:head><title>{t('Edit Bill')} | ERP System</title></svelte:head>
 
 <div class="mx-auto flex max-w-4xl flex-col gap-6 p-6">
-  <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Edit Bill {bill?.number ?? ''}</h1>
+  <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{t('Edit Bill {0}', bill?.number ?? '')}</h1>
   {#if error}<Alert variant="error">{error}</Alert>{/if}
   {#if bill}
-    <BillEditor {bill} onsaved={() => { toast.success('Bill saved'); goto(`/bills/${id}`); }} oncancel={() => goto(`/bills/${id}`)} />
+    <BillEditor {bill} onsaved={() => { toast.success(t('Bill saved')); goto(`/bills/${id}`); }} oncancel={() => goto(`/bills/${id}`)} />
   {/if}
 </div>

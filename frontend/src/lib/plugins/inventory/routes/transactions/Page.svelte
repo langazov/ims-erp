@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { locale, t } from '$lib/i18n';
   import { warehouseOptions as loadWarehouses, type Option } from '$lib/shared/utils/options';
   import { getMovements, type StockMovement } from '$lib/shared/api/inventory';
   import { errorMessage } from '$lib/shared/api';
@@ -30,26 +31,26 @@
   let pageSize = 10;
 
   const typeOptions = [
-    { value: '', label: 'All Types' },
-    { value: 'receipt', label: 'Receipt' },
-    { value: 'shipment', label: 'Shipment' },
-    { value: 'transfer_in', label: 'Transfer in' },
-    { value: 'transfer_out', label: 'Transfer out' },
-    { value: 'adjustment', label: 'Adjustment' },
-    { value: 'cycle_count', label: 'Cycle count' },
-    { value: 'return', label: 'Return' }
+    { value: '', label: t('All Types') },
+    { value: 'receipt', label: t('Receipt') },
+    { value: 'shipment', label: t('Shipment') },
+    { value: 'transfer_in', label: t('Transfer in') },
+    { value: 'transfer_out', label: t('Transfer out') },
+    { value: 'adjustment', label: t('Adjustment') },
+    { value: 'cycle_count', label: t('Cycle count') },
+    { value: 'return', label: t('Return') }
   ];
 
-  let warehouseOptions: Option[] = [{ value: '', label: 'All Warehouses' }];
+  let warehouseOptions: Option[] = [{ value: '', label: t('All Warehouses') }];
 
   const columns = [
-    { key: 'date', label: 'Date', sortable: true },
-    { key: 'type', label: 'Type', sortable: true },
-    { key: 'reason', label: 'Reason', sortable: true },
-    { key: 'product', label: 'Product', sortable: true },
-    { key: 'warehouse', label: 'Warehouse', sortable: true },
-    { key: 'quantity', label: 'Qty', sortable: true, align: 'right' as const },
-    { key: 'user', label: 'User', sortable: true }
+    { key: 'date', label: t('Date'), sortable: true },
+    { key: 'type', label: t('Type'), sortable: true },
+    { key: 'reason', label: t('Reason'), sortable: true },
+    { key: 'product', label: t('Product'), sortable: true },
+    { key: 'warehouse', label: t('Warehouse'), sortable: true },
+    { key: 'quantity', label: t('Qty'), sortable: true, align: 'right' as const },
+    { key: 'user', label: t('User'), sortable: true }
   ];
 
   function getTypeVariant(type: string): 'green' | 'red' | 'blue' | 'yellow' | 'purple' | 'gray' {
@@ -82,7 +83,7 @@
       totalItems = response.total;
       totalPages = response.totalPages;
     } catch (err) {
-      error = errorMessage(err, 'Failed to load transactions');
+      error = errorMessage(err, t('Failed to load transactions'));
     } finally {
       loading = false;
     }
@@ -101,7 +102,7 @@
 
   function formatDate(dateStr: string): string {
     const date = new Date(dateStr);
-    return date.toLocaleDateString('en-US', {
+    return date.toLocaleDateString(locale, {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
@@ -121,19 +122,19 @@
 
   onMount(async () => {
     loadTransactions();
-    warehouseOptions = await loadWarehouses('All Warehouses');
+    warehouseOptions = await loadWarehouses(t('All Warehouses'));
   });
 </script>
 
 <svelte:head>
-  <title>Inventory Transactions | ERP System</title>
+  <title>{t('Inventory Transactions')} | ERP System</title>
 </svelte:head>
 
 <div class="page-container">
   <div class="page-header">
     <div class="header-content">
-      <h1 class="page-title">Inventory Transactions</h1>
-      <p class="page-description">View transaction history and stock movements</p>
+      <h1 class="page-title">{t('Inventory Transactions')}</h1>
+      <p class="page-description">{t('View transaction history and stock movements')}</p>
     </div>
   </div>
 
@@ -149,9 +150,9 @@
         <div class="filter-item search-filter">
           <Input
             id="search"
-            label="Search"
+            label={t('Search')}
             type="search"
-            placeholder="Search by reference or product..."
+            placeholder={t('Search by reference or product...')}
             bind:value={searchQuery}
             on:keydown={(e) => e.key === 'Enter' && handleSearch()}
           />
@@ -159,7 +160,7 @@
         <div class="filter-item">
           <Select
             id="type"
-            label="Type"
+            label={t('Type')}
             options={typeOptions}
             bind:value={typeFilter}
             on:change={() => handleSearch()}
@@ -168,7 +169,7 @@
         <div class="filter-item">
           <Select
             id="warehouse"
-            label="Warehouse"
+            label={t('Warehouse')}
             options={warehouseOptions}
             bind:value={warehouseFilter}
             on:change={() => handleSearch()}
@@ -180,7 +181,7 @@
         <div class="filter-item">
           <Input
             id="startDate"
-            label="Start Date"
+            label={t('Start Date')}
             type="date"
             bind:value={startDate}
           />
@@ -188,17 +189,17 @@
         <div class="filter-item">
           <Input
             id="endDate"
-            label="End Date"
+            label={t('End Date')}
             type="date"
             bind:value={endDate}
           />
         </div>
         <div class="filter-item filter-actions">
           <Button variant="secondary" on:click={handleSearch}>
-            Search
+            {t('Search')}
           </Button>
           <Button variant="ghost" on:click={clearFilters}>
-            Clear
+            {t('Clear')}
           </Button>
         </div>
       </div>
@@ -207,14 +208,14 @@
     {#if loading}
       <div class="loading-container">
         <Spinner size="lg" />
-        <p>Loading transactions...</p>
+        <p>{t('Loading transactions...')}</p>
       </div>
     {:else if transactions.length === 0}
       <div class="empty-container">
         <svg class="w-16 h-16 text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
         </svg>
-        <p class="text-gray-500">No transactions found</p>
+        <p class="text-gray-500">{t('No transactions found')}</p>
       </div>
     {:else}
       <Table columns={columns} data={transactions}>

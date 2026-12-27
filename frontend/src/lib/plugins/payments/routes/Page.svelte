@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { label, locale, t } from '$lib/i18n';
   import { methodLabels, methodOptions } from '$lib/plugins/payments/methods';
   import { onMount } from 'svelte';
   import { goto } from '$lib/router';
@@ -45,35 +46,35 @@
   let cancelling = false;
 
   const statusOptions = [
-    { value: '', label: 'All Statuses' },
-    { value: 'pending', label: 'Pending' },
-    { value: 'processing', label: 'Processing' },
-    { value: 'completed', label: 'Completed' },
-    { value: 'failed', label: 'Failed' },
-    { value: 'refunded', label: 'Refunded' },
-    { value: 'cancelled', label: 'Cancelled' }
+    { value: '', label: t('All Statuses') },
+    { value: 'pending', label: t('Pending') },
+    { value: 'processing', label: t('Processing') },
+    { value: 'completed', label: t('Completed') },
+    { value: 'failed', label: t('Failed') },
+    { value: 'refunded', label: t('Refunded') },
+    { value: 'cancelled', label: t('Cancelled') }
   ];
 
-  const methodFilters = [{ value: '', label: 'All Methods' }, ...methodOptions];
+  const methodFilters = [{ value: '', label: t('All Methods') }, ...methodOptions];
 
   const columns = [
-    { key: 'paymentNumber', label: 'Payment #', sortable: true },
-    { key: 'clientName', label: 'Client', sortable: true },
-    { key: 'invoiceNumber', label: 'Invoice #', sortable: false },
-    { key: 'amount', label: 'Amount', sortable: true },
-    { key: 'method', label: 'Method', sortable: true },
-    { key: 'status', label: 'Status', sortable: true },
-    { key: 'paidAt', label: 'Date', sortable: true },
-    { key: 'actions', label: 'Actions', sortable: false }
+    { key: 'paymentNumber', label: t('Payment #'), sortable: true },
+    { key: 'clientName', label: t('Client'), sortable: true },
+    { key: 'invoiceNumber', label: t('Invoice #'), sortable: false },
+    { key: 'amount', label: t('Amount'), sortable: true },
+    { key: 'method', label: t('Method'), sortable: true },
+    { key: 'status', label: t('Status'), sortable: true },
+    { key: 'paidAt', label: t('Date'), sortable: true },
+    { key: 'actions', label: t('Actions'), sortable: false }
   ];
 
   function formatCurrency(amount: number, currency = 'USD'): string {
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(amount);
+    return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(amount);
   }
 
   function formatDate(dateStr: string | null): string {
     if (!dateStr) return '—';
-    return new Date(dateStr).toLocaleDateString('en-US', {
+    return new Date(dateStr).toLocaleDateString(locale, {
       year: 'numeric',
       month: 'short',
       day: 'numeric'
@@ -118,7 +119,7 @@
       totalPages = response.totalPages;
       totalItems = response.total;
     } catch (e) {
-      error = e instanceof Error ? e.message : 'Failed to load payments';
+      error = e instanceof Error ? e.message : t('Failed to load payments');
     } finally {
       loading = false;
     }
@@ -139,12 +140,12 @@
     cancelling = true;
     try {
       await cancelPayment(cancelTarget.id);
-      toast.success(`Payment ${cancelTarget.paymentNumber} cancelled`);
+      toast.success(t('Payment {0} cancelled', cancelTarget.paymentNumber));
       cancelModalOpen = false;
       cancelTarget = null;
       await loadPayments();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Failed to cancel payment');
+      toast.error(e instanceof Error ? e.message : t('Failed to cancel payment'));
     } finally {
       cancelling = false;
     }
@@ -159,8 +160,8 @@
 <div class="page-container">
   <div class="page-header">
     <div>
-      <h1 class="page-title">Payments</h1>
-      <p class="page-subtitle">Track and manage all payment transactions</p>
+      <h1 class="page-title">{t('Payments')}</h1>
+      <p class="page-subtitle">{t('Track and manage all payment transactions')}</p>
     </div>
   </div>
 
@@ -168,30 +169,30 @@
   {#if stats}
     <div class="stats-bar">
       <div class="stat-item">
-        <span class="stat-label">Today</span>
+        <span class="stat-label">{t('Today')}</span>
         <span class="stat-value">{formatCurrency(stats.totalAmountToday)}</span>
       </div>
       <div class="stat-divider"></div>
       <div class="stat-item">
-        <span class="stat-label">This Month</span>
+        <span class="stat-label">{t('This Month')}</span>
         <span class="stat-value">{formatCurrency(stats.totalAmountThisMonth)}</span>
       </div>
       <div class="stat-divider"></div>
       <div class="stat-item">
-        <span class="stat-label">Total Collected</span>
+        <span class="stat-label">{t('Total Collected')}</span>
         <span class="stat-value">{formatCurrency(stats.totalAmountCollected)}</span>
       </div>
       <div class="stat-divider"></div>
       <div class="stat-item">
-        <span class="stat-label">Pending</span>
+        <span class="stat-label">{t('Pending')}</span>
         <span class="stat-value stat-pending">{stats.pending}</span>
       </div>
       <div class="stat-item">
-        <span class="stat-label">Completed</span>
+        <span class="stat-label">{t('Completed')}</span>
         <span class="stat-value stat-completed">{stats.completed}</span>
       </div>
       <div class="stat-item">
-        <span class="stat-label">Failed</span>
+        <span class="stat-label">{t('Failed')}</span>
         <span class="stat-value stat-failed">{stats.failed}</span>
       </div>
     </div>
@@ -205,7 +206,7 @@
           id="search"
           label=""
           type="text"
-          placeholder="Search payments..."
+          placeholder={t('Search payments...')}
           bind:value={searchQuery}
         />
       </div>
@@ -227,7 +228,7 @@
           on:change={handleFilterChange}
         />
       </div>
-      <Button variant="secondary" on:click={handleFilterChange}>Search</Button>
+      <Button variant="secondary" on:click={handleFilterChange}>{t('Search')}</Button>
     </div>
 
     {#if error}
@@ -240,8 +241,8 @@
       </div>
     {:else if payments.length === 0}
       <EmptyState
-        title="No payments found"
-        description="No payments match your current filters."
+        title={t('No payments found')}
+        description={t('No payments match your current filters.')}
         icon="💳"
       />
     {:else}
@@ -270,7 +271,7 @@
               <td class="td">{methodLabels[payment.method] ?? payment.method}</td>
               <td class="td">
                 <Badge variant={getStatusVariant(payment.status)} dot>
-                  {payment.status.charAt(0).toUpperCase() + payment.status.slice(1)}
+                  {label(payment.status, 'n')}
                 </Badge>
               </td>
               <td class="td">{formatDate(payment.paidAt ?? payment.createdAt)}</td>
@@ -281,7 +282,7 @@
                     size="sm"
                     on:click={() => openCancelModal(payment)}
                   >
-                    Cancel
+                    {t('Cancel')}
                   </Button>
                 {/if}
                 <Button
@@ -289,7 +290,7 @@
                   size="sm"
                   on:click={() => goto(`/payments/${payment.id}`)}
                 >
-                  View
+                  {t('View')}
                 </Button>
               </td>
             </tr>
@@ -317,10 +318,10 @@
 
 <ConfirmModal
   bind:open={cancelModalOpen}
-  title="Cancel Payment"
-  message="Are you sure you want to cancel payment {cancelTarget?.paymentNumber}? This action cannot be undone."
-  confirmLabel="Cancel Payment"
-  cancelLabel="Keep Payment"
+  title={t('Cancel Payment')}
+  message={t('Are you sure you want to cancel payment {0}? This action cannot be undone.', cancelTarget?.paymentNumber)}
+  confirmLabel={t('Cancel Payment')}
+  cancelLabel={t('Keep Payment')}
   variant="danger"
   loading={cancelling}
   on:confirm={handleCancelConfirm}

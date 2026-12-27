@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { plural, t, value } from '$lib/i18n';
   import { goto } from '$lib/router';
   import { createEventDispatcher, onDestroy } from 'svelte';
   import { errorMessage } from '$lib/shared/api';
@@ -8,7 +9,7 @@
   import { clickOutside } from '$lib/shared/utils/helpers';
 
   export let isOpen = false;
-  export let placeholder = 'Search anything...';
+  export let placeholder = t('Search anything...');
 
   const dispatch = createEventDispatcher();
 
@@ -61,7 +62,7 @@
       } catch (err) {
         if (request !== latest) return;
         results = [];
-        error = errorMessage(err, 'The search failed');
+        error = errorMessage(err, t('The search failed'));
       }
       isLoading = false;
     }, 250);
@@ -136,7 +137,7 @@
       type="button"
       class="absolute inset-0 bg-black/50 backdrop-blur-sm"
       on:click={close}
-      aria-label="Close global search"
+      aria-label={t('Close global search')}
     ></button>
 
     <!-- Search Modal -->
@@ -170,7 +171,7 @@
           <button
             class="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800"
             on:click={() => { searchQuery = ''; performSearch(); inputRef.focus(); }}
-            aria-label="Clear search"
+            aria-label={t('Clear search')}
           >
             <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
@@ -179,7 +180,7 @@
         {/if}
         
         <div class="ml-2 px-2 py-1 text-xs text-gray-400 border border-gray-200 dark:border-gray-700 rounded">
-          ESC
+          {t('ESC')}
         </div>
       </div>
 
@@ -188,7 +189,7 @@
         {#if results.length > 0}
           <div class="py-2">
             <div class="px-4 py-2 text-xs font-medium text-gray-500 uppercase tracking-wider">
-              {results.length} result{results.length === 1 ? '' : 's'}
+              {plural(results.length, '{0} result', '{0} results')}
             </div>
             
             {#each results as result, index}
@@ -218,7 +219,7 @@
                   'px-2 py-1 text-xs font-medium rounded-full capitalize',
                   getTypeColor(result.type)
                 )}>
-                  {result.type}
+                  {value(result.type)}
                 </span>
               </button>
             {/each}
@@ -230,13 +231,13 @@
             <svg class="w-12 h-12 mx-auto mb-3 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
-            <p>No results found for "{searchQuery}"</p>
+            <p>{t('No results found for "{0}"', searchQuery)}</p>
           </div>
         {:else}
           <div class="py-6 px-4">
             {#if recent.length}
             <div class="text-xs font-medium text-gray-500 uppercase tracking-wider mb-3">
-              Recent searches
+              {t('Recent searches')}
             </div>
             <div class="flex flex-wrap gap-2">
               {#each recent as term}
@@ -251,21 +252,21 @@
             {/if}
 
             <div class="mt-6 text-xs font-medium text-gray-500 uppercase tracking-wider mb-3">
-              Keyboard shortcuts
+              {t('Keyboard shortcuts')}
             </div>
             
             <div class="space-y-2 text-sm text-gray-600 dark:text-gray-400">
               <div class="flex justify-between">
-                <span>Navigate</span>
+                <span>{t('Navigate')}</span>
                 <span class="font-mono">↑ ↓</span>
               </div>
               <div class="flex justify-between">
-                <span>Select</span>
-                <span class="font-mono">Enter</span>
+                <span>{t('Select')}</span>
+                <span class="font-mono">{t('Enter')}</span>
               </div>
               <div class="flex justify-between">
-                <span>Close</span>
-                <span class="font-mono">ESC</span>
+                <span>{t('Close')}</span>
+                <span class="font-mono">{t('ESC')}</span>
               </div>
             </div>
           </div>

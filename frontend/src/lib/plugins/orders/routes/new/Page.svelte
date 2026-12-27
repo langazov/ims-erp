@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { locale, t } from '$lib/i18n';
   import { loadAll } from '$lib/shared/utils/files';
   import { clientOptions as loadClients, type Option } from '$lib/shared/utils/options';
   import { getProducts, type Product } from '$lib/shared/api/products';
@@ -41,8 +42,8 @@
   let error: string | null = null;
 
   $: productOptions = [
-    { value: '', label: 'Other (type a name)' },
-    ...products.map((p) => ({ value: p.id, label: `${p.sku} · ${p.name}${p.trackStock ? ` (${p.availableQuantity} available)` : ''}` }))
+    { value: '', label: t('Other (type a name)') },
+    ...products.map((p) => ({ value: p.id, label: `${p.sku} · ${p.name}${p.trackStock ? ` (${t('{0} available', p.availableQuantity)})` : ''}` }))
   ];
   $: tax = (subtotal * (parseFloat(taxRate) || 0)) / 100;
 
@@ -53,7 +54,7 @@
   }, 0);
 
   function formatCurrency(amount: number): string {
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
+    return new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).format(amount);
   }
 
   function addLineItem() {
@@ -73,15 +74,15 @@
   }
 
   function validate(): string | null {
-    if (!selectedClientId) return 'Please select a client';
-    if (lineItems.length === 0) return 'Please add at least one item';
+    if (!selectedClientId) return t('Please select a client');
+    if (lineItems.length === 0) return t('Please add at least one item');
     for (let i = 0; i < lineItems.length; i++) {
       const item = lineItems[i];
       const qty = parseFloat(item.quantityStr);
       const price = parseFloat(item.unitPriceStr);
-      if (!item.productName.trim()) return `Item ${i + 1}: product name is required`;
-      if (!Number.isInteger(qty) || qty <= 0) return `Item ${i + 1}: quantity must be a whole number above 0`;
-      if (isNaN(price) || price <= 0) return `Item ${i + 1}: unit price must be greater than 0`;
+      if (!item.productName.trim()) return t('Item {0}: product name is required', i + 1);
+      if (!Number.isInteger(qty) || qty <= 0) return t('Item {0}: quantity must be a whole number above 0', i + 1);
+      if (isNaN(price) || price <= 0) return t('Item {0}: unit price must be greater than 0', i + 1);
     }
     return null;
   }
@@ -126,7 +127,7 @@
 
       goto(`/orders/${newOrder.id}`);
     } catch (e) {
-      error = errorMessage(e, 'Failed to create order');
+      error = errorMessage(e, t('Failed to create order'));
     } finally {
       submitting = false;
     }
@@ -139,7 +140,7 @@
         loadAll((page, pageSize) => getProducts({ page, pageSize, status: 'active', includeVariants: true, sortBy: 'name', sortOrder: 'asc' }))
       ]);
     } catch (e) {
-      error = errorMessage(e, 'Failed to load clients and products');
+      error = errorMessage(e, t('Failed to load clients and products'));
     } finally {
       clientsLoading = false;
     }
@@ -149,8 +150,8 @@
 <div class="page-container">
   <div class="page-header">
     <div>
-      <Button variant="ghost" size="sm" on:click={() => goto('/orders')}>← Back to Orders</Button>
-      <h1 class="page-title">New Order</h1>
+      <Button variant="ghost" size="sm" on:click={() => goto('/orders')}>{t('← Back to Orders')}</Button>
+      <h1 class="page-title">{t('New Order')}</h1>
     </div>
   </div>
 
@@ -162,13 +163,13 @@
     <div class="main-col">
       <!-- Client Selection -->
       <Card>
-        <h2 class="section-title">Customer</h2>
+        <h2 class="section-title">{t('Customer')}</h2>
         {#if clientsLoading}
           <div class="inline-spinner"><Spinner size="lg" /></div>
         {:else}
           <Select
             id="client"
-            label="Client *"
+            label={t('Client *')}
             options={clientOptions}
             bind:value={selectedClientId}
           />
@@ -178,16 +179,16 @@
       <!-- Line Items -->
       <Card>
         <div class="section-header">
-          <h2 class="section-title">Order Items</h2>
-          <Button variant="secondary" size="sm" on:click={addLineItem}>+ Add Item</Button>
+          <h2 class="section-title">{t('Order Items')}</h2>
+          <Button variant="secondary" size="sm" on:click={addLineItem}>{t('+ Add Item')}</Button>
         </div>
 
         <div class="line-items">
           <div class="line-items-header">
-            <span class="col-product">Product</span>
-            <span class="col-qty">Qty</span>
-            <span class="col-price">Unit Price</span>
-            <span class="col-total">Total</span>
+            <span class="col-product">{t('Product')}</span>
+            <span class="col-qty">{t('Qty')}</span>
+            <span class="col-price">{t('Unit Price')}</span>
+            <span class="col-total">{t('Total')}</span>
             <span class="col-action"></span>
           </div>
 
@@ -196,7 +197,7 @@
               <div class="col-product">
                 <Select id="product-{i}" options={productOptions} bind:value={item.productId} on:change={() => chooseProduct(i)} />
                 {#if !item.productId}
-                  <Input id="product-name-{i}" placeholder="Product name" bind:value={item.productName} class="mt-2" />
+                  <Input id="product-name-{i}" placeholder={t('Product name')} bind:value={item.productName} class="mt-2" />
                 {/if}
               </div>
               <div class="col-qty">
@@ -226,7 +227,7 @@
                     class="remove-btn"
                     type="button"
                     on:click={() => removeLineItem(i)}
-                    aria-label="Remove item"
+                    aria-label={t('Remove item')}
                   >
                     ✕
                   </button>
@@ -236,7 +237,7 @@
           {/each}
 
           <div class="subtotal-row">
-            <span class="subtotal-label">Subtotal</span>
+            <span class="subtotal-label">{t('Subtotal')}</span>
             <span class="subtotal-value">{formatCurrency(subtotal)}</span>
           </div>
         </div>
@@ -244,11 +245,11 @@
 
       <!-- Notes -->
       <Card>
-        <h2 class="section-title">Order Notes</h2>
+        <h2 class="section-title">{t('Order Notes')}</h2>
         <Textarea
           id="notes"
           label=""
-          placeholder="Add any special instructions or notes..."
+          placeholder={t('Add any special instructions or notes...')}
           bind:value={notes}
           rows={3}
         />
@@ -258,41 +259,41 @@
     <div class="side-col">
       <!-- Shipping Address -->
       <Card>
-        <h2 class="section-title">Shipping Address</h2>
+        <h2 class="section-title">{t('Shipping Address')}</h2>
         <div class="address-fields">
-          <Input id="street" label="Street" type="text" placeholder="123 Main St" bind:value={shippingStreet} />
+          <Input id="street" label={t('Street')} type="text" placeholder={t('123 Main St')} bind:value={shippingStreet} />
           <div class="two-col">
-            <Input id="city" label="City" type="text" placeholder="City" bind:value={shippingCity} />
-            <Input id="state" label="State" type="text" placeholder="State" bind:value={shippingState} />
+            <Input id="city" label={t('City')} type="text" placeholder={t('City')} bind:value={shippingCity} />
+            <Input id="state" label={t('State')} type="text" placeholder={t('State')} bind:value={shippingState} />
           </div>
           <div class="two-col">
-            <Input id="postal" label="Postal Code" type="text" placeholder="12345" bind:value={shippingPostalCode} />
-            <Input id="country" label="Country" type="text" placeholder="US" bind:value={shippingCountry} />
+            <Input id="postal" label={t('Postal Code')} type="text" placeholder="12345" bind:value={shippingPostalCode} />
+            <Input id="country" label={t('Country')} type="text" placeholder={t('US')} bind:value={shippingCountry} />
           </div>
         </div>
       </Card>
 
       <!-- Summary & Submit -->
       <Card>
-        <h2 class="section-title">Order Summary</h2>
+        <h2 class="section-title">{t('Order Summary')}</h2>
         <div class="summary-rows">
           <div class="summary-row">
-            <span>Items</span>
+            <span>{t('Items')}</span>
             <span>{lineItems.length}</span>
           </div>
           <div class="summary-row total-row">
-            <span>Subtotal</span>
+            <span>{t('Subtotal')}</span>
             <span>{formatCurrency(subtotal)}</span>
           </div>
         </div>
         <div class="mt-4">
-          <Input id="taxRate" label="Tax %" type="number" min="0" max="100" step="0.1" bind:value={taxRate} />
+          <Input id="taxRate" label={t('Tax %')} type="number" min="0" max="100" step="0.1" bind:value={taxRate} />
         </div>
         <div class="summary-rows mt-4">
-          <div class="summary-row"><span>Tax</span><span>{formatCurrency(tax)}</span></div>
-          <div class="summary-row total-row"><span>Total</span><span>{formatCurrency(subtotal + tax)}</span></div>
+          <div class="summary-row"><span>{t('Tax')}</span><span>{formatCurrency(tax)}</span></div>
+          <div class="summary-row total-row"><span>{t('Total')}</span><span>{formatCurrency(subtotal + tax)}</span></div>
         </div>
-        <p class="text-sm text-gray-500 mt-2">Volume prices are applied when the order is created. Stock is reserved when it is confirmed.</p>
+        <p class="text-sm text-gray-500 mt-2">{t('Volume prices are applied when the order is created. Stock is reserved when it is confirmed.')}</p>
         <div class="form-actions">
           <Button
             variant="primary"
@@ -300,10 +301,10 @@
             loading={submitting}
             disabled={submitting}
           >
-            Create Order
+            {t('Create Order')}
           </Button>
           <Button variant="ghost" on:click={() => goto('/orders')} disabled={submitting}>
-            Cancel
+            {t('Cancel')}
           </Button>
         </div>
       </Card>

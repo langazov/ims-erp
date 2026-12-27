@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import { goto } from '$lib/router';
 
   let { status = 500, message }: { status?: number; message?: string } = $props();
@@ -37,20 +38,20 @@
       <h1 class="error-code">{status}</h1>
       <h2 class="error-title">
         {#if status === 404}
-          Page Not Found
+          {t('Page Not Found')}
         {:else if status === 500}
-          Server Error
+          {t('Server Error')}
         {:else}
-          {message || 'An error occurred'}
+          {message || t('An error occurred')}
         {/if}
       </h2>
       <p class="error-message">
         {#if status === 404}
-          The page you're looking for doesn't exist or has been moved.
+          {t('The page you\'re looking for doesn\'t exist or has been moved.')}
         {:else if status === 500}
-          Something went wrong on our end. Please try again later.
+          {t('Something went wrong on our end. Please try again later.')}
         {:else}
-          {message || 'An unexpected error occurred.'}
+          {message || t('An unexpected error occurred.')}
         {/if}
       </p>
 
@@ -59,19 +60,19 @@
           <svg class="btn-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
           </svg>
-          Go Home
+          {t('Go Home')}
         </button>
         <button class="btn btn-secondary" onclick={goBack}>
           <svg class="btn-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
           </svg>
-          Go Back
+          {t('Go Back')}
         </button>
       </div>
 
       {#if status === 500}
         <div class="support-section">
-          <p>If this problem persists, please contact support.</p>
+          <p>{t('If this problem persists, please contact support.')}</p>
         </div>
       {/if}
     </div>

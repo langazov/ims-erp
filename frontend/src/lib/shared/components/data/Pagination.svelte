@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import { createEventDispatcher } from 'svelte';
   import { cn } from '$lib/shared/utils/helpers';
   import Button from '../forms/Button.svelte';
@@ -58,14 +59,14 @@
 <div class={cn('flex items-center justify-between gap-4', $$props.class)}>
   {#if showItemCount}
     <div class="text-sm text-gray-600 dark:text-gray-400">
-      Showing <span class="font-medium">{startItem}</span> to <span class="font-medium">{endItem}</span>
-      of <span class="font-medium">{totalItems}</span> results
+      {t('Showing')} <span class="font-medium">{startItem}</span> {t('to')} <span class="font-medium">{endItem}</span>
+      {t('of')} <span class="font-medium">{totalItems}</span> {t('results')}
     </div>
   {/if}
 
   <div class="flex items-center gap-2">
     <Button
-      aria-label="Previous page"
+      aria-label={t('Previous page')}
       variant="secondary"
       size="sm"
       disabled={currentPage <= 1}
@@ -91,7 +92,7 @@
     {/each}
 
     <Button
-      aria-label="Next page"
+      aria-label={t('Next page')}
       variant="secondary"
       size="sm"
       disabled={currentPage >= totalPages}
@@ -105,7 +106,7 @@
 
   {#if showPageSizeSelector}
     <div class="flex items-center gap-2">
-      <span class="text-sm text-gray-600 dark:text-gray-400">Show</span>
+      <span class="text-sm text-gray-600 dark:text-gray-400">{t('Show')}</span>
       <select
         class="rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-sm px-2 py-1"
         value={pageSize}
@@ -115,7 +116,7 @@
           <option value={size}>{size}</option>
         {/each}
       </select>
-      <span class="text-sm text-gray-600 dark:text-gray-400">per page</span>
+      <span class="text-sm text-gray-600 dark:text-gray-400">{t('per page')}</span>
     </div>
   {/if}
 </div>

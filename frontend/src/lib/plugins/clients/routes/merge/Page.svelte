@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { locale, plural, t, value } from '$lib/i18n';
   import { loadAll } from '$lib/shared/utils/files';
   import { errorMessage } from '$lib/shared/api';
   import { getClients, mergeClients } from '$lib/shared/api/clients';
@@ -47,13 +48,13 @@
 
   const columns = [
     { key: 'select', label: '', sortable: false },
-    { key: 'name', label: 'Client Name', sortable: true },
-    { key: 'email', label: 'Email', sortable: true },
-    { key: 'phone', label: 'Phone', sortable: false },
-    { key: 'status', label: 'Status', sortable: true },
-    { key: 'balance', label: 'Balance', sortable: true },
-    { key: 'orders', label: 'Orders', sortable: true },
-    { key: 'created', label: 'Created', sortable: true }
+    { key: 'name', label: t('Client Name'), sortable: true },
+    { key: 'email', label: t('Email'), sortable: true },
+    { key: 'phone', label: t('Phone'), sortable: false },
+    { key: 'status', label: t('Status'), sortable: true },
+    { key: 'balance', label: t('Balance'), sortable: true },
+    { key: 'orders', label: t('Orders'), sortable: true },
+    { key: 'created', label: t('Created'), sortable: true }
   ];
 
   async function loadClients() {
@@ -63,7 +64,7 @@
       const all = await loadAll((page, pageSize) => getClients({ page, pageSize, sortBy: 'name', sortOrder: 'asc' }));
       clients = all.map((client) => ({ ...client, balance: Number(client.currentBalance), creditLimit: Number(client.creditLimit) }));
     } catch (err) {
-      error = errorMessage(err, 'Failed to load clients');
+      error = errorMessage(err, t('Failed to load clients'));
     } finally {
       loading = false;
     }
@@ -93,7 +94,7 @@
 
   function openMergeModal() {
     if (selectedClients.length < 2) {
-      error = 'Please select at least 2 clients to merge';
+      error = t('Please select at least 2 clients to merge');
       return;
     }
     mergeStep = 1;
@@ -110,9 +111,9 @@
   function generateMergePreview() {
     const master = clients.find(c => c.id === masterClientId);
     const duplicates = clients.filter(c => selectedClients.includes(c.id) && c.id !== masterClientId);
-    
+
     if (!master || duplicates.length === 0) return;
-    
+
     mergePreview = {
       master: {
         ...master,
@@ -122,12 +123,12 @@
       },
       duplicates,
       changes: [
-        { field: 'Balance', from: `$${master.balance.toLocaleString()}`, to: `$${(master.balance + duplicates.reduce((sum, d) => sum + d.balance, 0)).toLocaleString()}` },
-        { field: 'Orders', from: master.orderCount.toString(), to: (master.orderCount + duplicates.reduce((sum, d) => sum + d.orderCount, 0)).toString() },
-        { field: 'Invoices', from: master.invoiceCount.toString(), to: (master.invoiceCount + duplicates.reduce((sum, d) => sum + d.invoiceCount, 0)).toString() }
+        { field: t('Balance'), from: `$${master.balance.toLocaleString(locale)}`, to: `$${(master.balance + duplicates.reduce((sum, d) => sum + d.balance, 0)).toLocaleString(locale)}` },
+        { field: t('Orders'), from: master.orderCount.toString(), to: (master.orderCount + duplicates.reduce((sum, d) => sum + d.orderCount, 0)).toString() },
+        { field: t('Invoices'), from: master.invoiceCount.toString(), to: (master.invoiceCount + duplicates.reduce((sum, d) => sum + d.invoiceCount, 0)).toString() }
       ]
     };
-    
+
     mergeStep = 2;
   }
 
@@ -141,7 +142,7 @@
       mergePreview = null;
       await loadClients();
     } catch (err) {
-      error = errorMessage(err, 'Failed to merge clients');
+      error = errorMessage(err, t('Failed to merge clients'));
     } finally {
       merging = false;
       showMergeModal = false;
@@ -150,11 +151,11 @@
   }
 
   function formatCurrency(amount: number): string {
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
+    return new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).format(amount);
   }
 
   function formatDate(dateString: string): string {
-    return new Date(dateString).toLocaleDateString('en-US', {
+    return new Date(dateString).toLocaleDateString(locale, {
       year: 'numeric',
       month: 'short',
       day: 'numeric'
@@ -167,25 +168,25 @@
 </script>
 
 <svelte:head>
-  <title>Merge Clients | ERP System</title>
+  <title>{t('Merge Clients')} | ERP System</title>
 </svelte:head>
 
 <div class="page-container">
   <div class="page-header">
     <div class="header-content">
-      <h1 class="page-title">Merge Clients</h1>
-      <p class="page-description">Combine duplicate client records into a single master record</p>
+      <h1 class="page-title">{t('Merge Clients')}</h1>
+      <p class="page-description">{t('Combine duplicate client records into a single master record')}</p>
     </div>
     <div class="header-actions">
       <Button variant="secondary" on:click={() => goto('/clients')}>
-        Back to Clients
+        {t('Back to Clients')}
       </Button>
-      <Button 
-        variant="primary" 
+      <Button
+        variant="primary"
         disabled={selectedClients.length < 2}
         on:click={openMergeModal}
       >
-        Merge Selected ({selectedClients.length})
+        {t('Merge Selected ({0})', selectedClients.length)}
       </Button>
     </div>
   </div>
@@ -200,27 +201,27 @@
     <div class="instructions">
       <div class="instruction-item">
         <div class="instruction-number">1</div>
-        <div class="instruction-text">Select duplicate client records from the list below</div>
+        <div class="instruction-text">{t('Select duplicate client records from the list below')}</div>
       </div>
       <div class="instruction-item">
         <div class="instruction-number">2</div>
-        <div class="instruction-text">Choose which record will be the master (primary) client</div>
+        <div class="instruction-text">{t('Choose which record will be the master (primary) client')}</div>
       </div>
       <div class="instruction-item">
         <div class="instruction-number">3</div>
-        <div class="instruction-text">Review the merge preview and confirm</div>
+        <div class="instruction-text">{t('Review the merge preview and confirm')}</div>
       </div>
     </div>
 
     <div class="mb-4 max-w-md">
-      <Input id="search" type="search" placeholder="Search by name, email or phone" bind:value={searchQuery} />
+      <Input id="search" type="search" placeholder={t('Search by name, email or phone')} bind:value={searchQuery} />
     </div>
 
     {#if selectedClients.length > 0}
       <div class="selection-bar">
-        <span>{selectedClients.length} client{selectedClients.length > 1 ? 's' : ''} selected</span>
+        <span>{plural(selectedClients.length, '{0} client selected', '{0} clients selected')}</span>
         <Button variant="ghost" size="sm" on:click={() => selectedClients = []}>
-          Clear Selection
+          {t('Clear Selection')}
         </Button>
       </div>
     {/if}
@@ -228,7 +229,7 @@
     {#if loading}
       <div class="loading-container">
         <Spinner size="lg" />
-        <p>Loading clients...</p>
+        <p>{t('Loading clients...')}</p>
       </div>
     {:else}
       <Table {columns}>
@@ -247,7 +248,7 @@
               <td>{client.phone}</td>
               <td>
                 <Badge variant={statusOptions[client.status] || 'gray'}>
-                  {client.status}
+                  {value(client.status)}
                 </Badge>
               </td>
               <td class="font-medium">{formatCurrency(client.balance)}</td>
@@ -262,19 +263,19 @@
 </div>
 
 {#if showMergeModal}
-  <Modal open 
-    title="Merge Clients" 
-    size="lg" 
+  <Modal open
+    title={t('Merge Clients')}
+    size="lg"
     on:close={() => { showMergeModal = false; mergeStep = 1; }}
   >
     {#if mergeStep === 1}
       <div class="merge-step">
-        <h3>Select Master Client</h3>
-        <p class="step-description">Choose which client record will be kept as the primary record. All data from other selected clients will be merged into this one.</p>
-        
+        <h3>{t('Select Master Client')}</h3>
+        <p class="step-description">{t('Choose which client record will be kept as the primary record. All data from other selected clients will be merged into this one.')}</p>
+
         <div class="client-selection">
           {#each getSelectedClientDetails() as client}
-            <button 
+            <button
               class="client-card"
               class:selected={masterClientId === client.id}
               on:click={() => selectMasterClient(client.id)}
@@ -282,33 +283,33 @@
               <div class="client-header">
                 <div class="client-name">{client.name}</div>
                 <Badge variant={statusOptions[client.status] || 'gray'} size="sm">
-                  {client.status}
+                  {value(client.status)}
                 </Badge>
               </div>
               <div class="client-details">
                 <div class="detail-row">
-                  <span class="detail-label">Email:</span>
+                  <span class="detail-label">{t('Email:')}</span>
                   <span>{client.email}</span>
                 </div>
                 <div class="detail-row">
-                  <span class="detail-label">Phone:</span>
+                  <span class="detail-label">{t('Phone:')}</span>
                   <span>{client.phone}</span>
                 </div>
                 <div class="detail-row">
-                  <span class="detail-label">Balance:</span>
+                  <span class="detail-label">{t('Balance:')}</span>
                   <span class="font-medium">{formatCurrency(client.balance)}</span>
                 </div>
                 <div class="detail-row">
-                  <span class="detail-label">Orders:</span>
+                  <span class="detail-label">{t('Orders:')}</span>
                   <span>{client.orderCount}</span>
                 </div>
                 <div class="detail-row">
-                  <span class="detail-label">Created:</span>
+                  <span class="detail-label">{t('Created:')}</span>
                   <span>{formatDate(client.createdAt)}</span>
                 </div>
               </div>
               {#if masterClientId === client.id}
-                <div class="master-badge">Master</div>
+                <div class="master-badge">{t('Master')}</div>
               {/if}
             </button>
           {/each}
@@ -316,11 +317,11 @@
       </div>
     {:else if mergeStep === 2 && mergePreview}
       <div class="merge-step">
-        <h3>Review Merge</h3>
-        <p class="step-description">Review the changes that will be made when merging these client records.</p>
-        
+        <h3>{t('Review Merge')}</h3>
+        <p class="step-description">{t('Review the changes that will be made when merging these client records.')}</p>
+
         <div class="preview-section">
-          <h4>Master Client</h4>
+          <h4>{t('Master Client')}</h4>
           <div class="master-preview">
             <div class="preview-name">{mergePreview.master.name}</div>
             <div class="preview-email">{mergePreview.master.email}</div>
@@ -328,7 +329,7 @@
         </div>
 
         <div class="preview-section">
-          <h4>Clients to be Merged</h4>
+          <h4>{t('Clients to be Merged')}</h4>
           <div class="duplicates-list">
             {#each mergePreview.duplicates as dup}
               <div class="duplicate-item">
@@ -336,19 +337,19 @@
                   <span class="duplicate-name">{dup.name}</span>
                   <span class="duplicate-email">({dup.email})</span>
                 </div>
-                <Badge variant="red" size="sm">Will be marked as merged</Badge>
+                <Badge variant="red" size="sm">{t('Will be marked as merged')}</Badge>
               </div>
             {/each}
           </div>
         </div>
 
         <div class="preview-section">
-          <h4>Data Changes</h4>
+          <h4>{t('Data Changes')}</h4>
           <div class="changes-table">
             <div class="changes-header">
-              <span>Field</span>
-              <span>Current</span>
-              <span>After Merge</span>
+              <span>{t('Field')}</span>
+              <span>{t('Current')}</span>
+              <span>{t('After Merge')}</span>
             </div>
             {#each mergePreview.changes as change}
               <div class="changes-row">
@@ -365,8 +366,8 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
           </svg>
           <div>
-            <strong>This action cannot be undone.</strong>
-            <p>The duplicate client records will be marked as "merged" and will no longer be accessible independently.</p>
+            <strong>{t('This action cannot be undone.')}</strong>
+            <p>{t('The duplicate client records will be marked as "merged" and will no longer be accessible independently.')}</p>
           </div>
         </div>
       </div>
@@ -374,18 +375,18 @@
 
     <div class="modal-actions">
       <Button variant="secondary" on:click={() => { showMergeModal = false; mergeStep = 1; }}>
-        Cancel
+        {t('Cancel')}
       </Button>
       {#if mergeStep === 2}
         <Button variant="secondary" on:click={() => mergeStep = 1}>
-          Back
+          {t('Back')}
         </Button>
         <Button variant="primary" disabled={merging} on:click={confirmMerge}>
-          Confirm Merge
+          {t('Confirm Merge')}
         </Button>
       {:else}
         <Button variant="primary" disabled={!masterClientId} on:click={generateMergePreview}>
-          Continue
+          {t('Continue')}
         </Button>
       {/if}
     </div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { locale, t } from '$lib/i18n';
   import { cn } from '$lib/shared/utils/helpers';
 
   interface DataPoint {
@@ -41,7 +42,7 @@
   <div class="relative" style="height: {height}px;">
     {#if data.length === 0}
       <div class="flex items-center justify-center h-full text-gray-500 dark:text-gray-400">
-        No data available
+        {t('No data available')}
       </div>
     {:else}
       <div class={cn(
@@ -65,7 +66,7 @@
                 </div>
                 {#if showValues}
                   <span class="text-sm font-medium text-gray-900 dark:text-white w-12 text-right">
-                    {item.value.toLocaleString()}
+                    {item.value.toLocaleString(locale)}
                   </span>
                 {/if}
               </div>
@@ -73,7 +74,7 @@
               <!-- Vertical Bar -->
               {#if showValues}
                 <span class="text-sm font-medium text-gray-900 dark:text-white mb-1">
-                  {item.value.toLocaleString()}
+                  {item.value.toLocaleString(locale)}
                 </span>
               {/if}
               <div class="flex-1 w-full border-b border-gray-200 dark:border-gray-700 relative overflow-hidden">

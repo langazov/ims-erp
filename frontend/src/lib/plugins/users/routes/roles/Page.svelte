@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { server, t, value } from '$lib/i18n';
   import { grants, permissionModules, type PermissionModule } from '$lib/plugins/users/permissions';
   import { toast } from '$lib/shared/stores/toast';
   import { createRole, deleteRole, getPermissionList, getRoles, updateRole, type Role } from '$lib/shared/api/users';
@@ -41,7 +42,7 @@
       modules = permissionModules(list);
       roles = all;
     } catch (err) {
-      error = errorMessage(err, 'Failed to load roles');
+      error = errorMessage(err, t('Failed to load roles'));
     } finally {
       loading = false;
     }
@@ -98,7 +99,7 @@
 
   async function save(done: string) {
     if (!roleName.trim()) {
-      formError = 'Enter a role name';
+      formError = t('Enter a role name');
       return;
     }
     saving = true;
@@ -112,7 +113,7 @@
       toast.success(done);
       await loadRoles();
     } catch (err) {
-      formError = errorMessage(err, 'Failed to save the role');
+      formError = errorMessage(err, t('Failed to save the role'));
     } finally {
       saving = false;
     }
@@ -124,10 +125,10 @@
     saving = true;
     try {
       await deleteRole(selectedRole.id);
-      toast.success('Role deleted');
+      toast.success(t('Role deleted'));
       await loadRoles();
     } catch (err) {
-      error = errorMessage(err, 'Failed to delete role');
+      error = errorMessage(err, t('Failed to delete role'));
     } finally {
       showDeleteModal = false;
       saving = false;
@@ -141,18 +142,18 @@
 </script>
 
 <svelte:head>
-  <title>Role Management | ERP System</title>
+  <title>{t('Role Management')} | ERP System</title>
 </svelte:head>
 
 <div class="page-container">
   <div class="page-header">
     <div class="header-content">
-      <h1 class="page-title">Role Management</h1>
-      <p class="page-description">Manage user roles and their permissions</p>
+      <h1 class="page-title">{t('Role Management')}</h1>
+      <p class="page-description">{t('Manage user roles and their permissions')}</p>
     </div>
     <div class="header-actions">
       <Button variant="primary" on:click={openCreateModal}>
-        Create Role
+        {t('Create Role')}
       </Button>
     </div>
   </div>
@@ -167,16 +168,16 @@
     {#if loading}
       <div class="loading-container">
         <Spinner size="lg" />
-        <p>Loading roles...</p>
+        <p>{t('Loading roles...')}</p>
       </div>
     {:else if roles.length === 0}
       <div class="empty-container">
         <svg class="w-16 h-16 text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
         </svg>
-        <p class="text-gray-500 mb-4">No roles found</p>
+        <p class="text-gray-500 mb-4">{t('No roles found')}</p>
         <Button variant="primary" on:click={openCreateModal}>
-          Create First Role
+          {t('Create First Role')}
         </Button>
       </div>
     {:else}
@@ -185,29 +186,29 @@
           <div class="role-card">
             <div class="role-header">
               <div class="role-title">
-                <h3>{role.name}</h3>
+                <h3>{role.isSystem ? value(role.name) : role.name}</h3>
                 {#if role.isSystem}
-                  <Badge variant="blue" size="sm">System</Badge>
+                  <Badge variant="blue" size="sm">{t('System')}</Badge>
                 {/if}
               </div>
               <Badge variant={getRoleBadgeVariant(role.id)}>
-                {availablePermissions.filter((p) => grants(role.permissions, p.id)).length}/{availablePermissions.length} permissions
+                {t('{0}/{1} permissions', availablePermissions.filter((p) => grants(role.permissions, p.id)).length, availablePermissions.length)}
               </Badge>
             </div>
-            <p class="role-description">{role.description}</p>
+            <p class="role-description">{role.isSystem ? server(role.description) : role.description}</p>
             <div class="role-stats">
               <div class="stat">
                 <span class="stat-value">{role.userCount}</span>
-                <span class="stat-label">users</span>
+                <span class="stat-label">{t('users')}</span>
               </div>
             </div>
             <div class="role-actions">
               <Button variant="secondary" size="sm" on:click={() => openEditModal(role)}>
-                {role.isSystem ? 'View Permissions' : 'Edit Role'}
+                {role.isSystem ? t('View Permissions') : t('Edit Role')}
               </Button>
               {#if !role.isSystem}
                 <Button variant="ghost" size="sm" on:click={() => openDeleteModal(role)}>
-                  Delete
+                  {t('Delete')}
                 </Button>
               {/if}
             </div>
@@ -221,7 +222,7 @@
 <!-- Create Role Modal -->
 <Modal
   bind:open={showCreateModal}
-  title="Create Role"
+  title={t('Create Role')}
   size="lg"
 >
   <div class="modal-form">
@@ -231,9 +232,9 @@
     <div class="form-row">
       <Input
         id="roleName"
-        label="Role Name"
+        label={t('Role Name')}
         type="text"
-        placeholder="Enter role name"
+        placeholder={t('Enter role name')}
         bind:value={roleName}
         required
       />
@@ -241,21 +242,21 @@
     <div class="form-row">
       <Input
         id="roleDescription"
-        label="Description"
+        label={t('Description')}
         type="text"
-        placeholder="Enter role description"
+        placeholder={t('Enter role description')}
         bind:value={roleDescription}
       />
     </div>
     <div class="form-row">
       <div class="permissions-header">
-        <label class="form-label">Permissions</label>
+        <label class="form-label">{t('Permissions')}</label>
         <div class="permission-actions">
           <Button variant="ghost" size="sm" on:click={selectAllPermissions}>
-            Select All
+            {t('Select All')}
           </Button>
           <Button variant="ghost" size="sm" on:click={deselectAllPermissions}>
-            Deselect All
+            {t('Deselect All')}
           </Button>
         </div>
       </div>
@@ -279,10 +280,10 @@
   
   <svelte:fragment slot="footer" let:close>
     <Button variant="secondary" on:click={close} disabled={saving}>
-      Cancel
+      {t('Cancel')}
     </Button>
     <Button variant="primary" on:click={() => save('Role created')} loading={saving}>
-      {saving ? 'Creating...' : 'Create Role'}
+      {saving ? t('Creating...') : t('Create Role')}
     </Button>
   </svelte:fragment>
 </Modal>
@@ -290,7 +291,7 @@
 <!-- Edit Role Modal -->
 <Modal
   bind:open={showEditModal}
-  title="{readOnly ? 'Built-in role' : 'Edit Role'}: {selectedRole?.name ?? ''}"
+  title="{readOnly ? t('Built-in role') : t('Edit Role')}: {selectedRole?.name ?? ''}"
   size="lg"
 >
   <div class="modal-form">
@@ -300,7 +301,7 @@
     <div class="form-row">
       <Input
         id="editRoleName"
-        label="Role Name"
+        label={t('Role Name')}
         type="text"
         bind:value={roleName}
         required
@@ -310,7 +311,7 @@
     <div class="form-row">
       <Input
         id="editRoleDescription"
-        label="Description"
+        label={t('Description')}
         type="text"
         bind:value={roleDescription}
         disabled={readOnly}
@@ -318,13 +319,13 @@
     </div>
     <div class="form-row">
       <div class="permissions-header">
-        <label class="form-label">Permissions</label>
+        <label class="form-label">{t('Permissions')}</label>
         <div class="permission-actions">
           <Button variant="ghost" size="sm" on:click={selectAllPermissions} disabled={readOnly}>
-            Select All
+            {t('Select All')}
           </Button>
           <Button variant="ghost" size="sm" on:click={deselectAllPermissions} disabled={readOnly}>
-            Deselect All
+            {t('Deselect All')}
           </Button>
         </div>
       </div>
@@ -349,10 +350,10 @@
   
   <svelte:fragment slot="footer" let:close>
     <Button variant="secondary" on:click={close} disabled={saving}>
-      Cancel
+      {t('Cancel')}
     </Button>
     <Button variant="primary" on:click={() => save('Role saved')} loading={saving} disabled={readOnly}>
-      {saving ? 'Saving...' : 'Save Changes'}
+      {saving ? t('Saving...') : t('Save Changes')}
     </Button>
   </svelte:fragment>
 </Modal>
@@ -360,22 +361,22 @@
 <!-- Delete Role Modal -->
 <Modal
   bind:open={showDeleteModal}
-  title="Delete Role"
+  title={t('Delete Role')}
   size="sm"
 >
-  <p>Are you sure you want to delete the role <strong>{selectedRole?.name}</strong>?</p>
+  <p>{t('Are you sure you want to delete the role')} <strong>{selectedRole?.name}</strong>?</p>
   {#if selectedRole?.userCount && selectedRole.userCount > 0}
     <p class="warning-text">
-      This role is assigned to {selectedRole.userCount} users. Please reassign them before deleting.
+      {t('This role is assigned to {0} users. Please reassign them before deleting.', selectedRole.userCount)}
     </p>
   {/if}
   
   <svelte:fragment slot="footer" let:close>
     <Button variant="secondary" on:click={() => { close(); showDeleteModal = false; }} disabled={saving}>
-      Cancel
+      {t('Cancel')}
     </Button>
     <Button variant="danger" on:click={handleDeleteRole} loading={saving}>
-      {saving ? 'Deleting...' : 'Delete'}
+      {saving ? t('Deleting...') : t('Delete')}
     </Button>
   </svelte:fragment>
 </Modal>

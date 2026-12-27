@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { label, locale, plural, t } from '$lib/i18n';
   import { onMount } from 'svelte';
   import { goto } from '$lib/router';
   import Button from '$lib/shared/components/forms/Button.svelte';
@@ -39,33 +40,33 @@
   let cancelling = false;
 
   const statusOptions = [
-    { value: '', label: 'All Statuses' },
-    { value: 'pending', label: 'Pending' },
-    { value: 'confirmed', label: 'Confirmed' },
-    { value: 'processing', label: 'Processing' },
-    { value: 'shipped', label: 'Shipped' },
-    { value: 'delivered', label: 'Delivered' },
-    { value: 'cancelled', label: 'Cancelled' }
+    { value: '', label: t('All Statuses') },
+    { value: 'pending', label: t('Pending') },
+    { value: 'confirmed', label: t('Confirmed') },
+    { value: 'processing', label: t('Processing') },
+    { value: 'shipped', label: t('Shipped') },
+    { value: 'delivered', label: t('Delivered') },
+    { value: 'cancelled', label: t('Cancelled') }
   ];
 
   const columns = [
-    { key: 'orderNumber', label: 'Order #', sortable: true },
-    { key: 'clientName', label: 'Client', sortable: true },
-    { key: 'createdAt', label: 'Date', sortable: true },
-    { key: 'items', label: 'Items', sortable: false },
-    { key: 'total', label: 'Total', sortable: true },
-    { key: 'status', label: 'Status', sortable: true },
-    { key: 'actions', label: 'Actions', sortable: false }
+    { key: 'orderNumber', label: t('Order #'), sortable: true },
+    { key: 'clientName', label: t('Client'), sortable: true },
+    { key: 'createdAt', label: t('Date'), sortable: true },
+    { key: 'items', label: t('Items'), sortable: false },
+    { key: 'total', label: t('Total'), sortable: true },
+    { key: 'status', label: t('Status'), sortable: true },
+    { key: 'actions', label: t('Actions'), sortable: false }
   ];
 
   function formatCurrency(s: string | number): string {
     const num = typeof s === 'string' ? parseFloat(s) : s;
     if (isNaN(num)) return String(s);
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(num);
+    return new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).format(num);
   }
 
   function formatDate(dateStr: string): string {
-    return new Date(dateStr).toLocaleDateString('en-US', {
+    return new Date(dateStr).toLocaleDateString(locale, {
       year: 'numeric',
       month: 'short',
       day: 'numeric'
@@ -100,7 +101,7 @@
       totalPages = response.totalPages;
       totalItems = response.total;
     } catch (e) {
-      error = e instanceof Error ? e.message : 'Failed to load orders';
+      error = e instanceof Error ? e.message : t('Failed to load orders');
     } finally {
       loading = false;
     }
@@ -121,12 +122,12 @@
     cancelling = true;
     try {
       await updateOrderStatus(cancelTarget.id, 'cancelled');
-      toast.success(`Order ${cancelTarget.orderNumber} cancelled`);
+      toast.success(t('Order {0} cancelled', cancelTarget.orderNumber));
       cancelModalOpen = false;
       cancelTarget = null;
       await loadOrders();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Failed to cancel order');
+      toast.error(e instanceof Error ? e.message : t('Failed to cancel order'));
     } finally {
       cancelling = false;
     }
@@ -138,10 +139,10 @@
 <div class="page-container">
   <div class="page-header">
     <div>
-      <h1 class="page-title">Orders</h1>
-      <p class="page-subtitle">Manage customer orders and fulfillment</p>
+      <h1 class="page-title">{t('Orders')}</h1>
+      <p class="page-subtitle">{t('Manage customer orders and fulfillment')}</p>
     </div>
-    <Button variant="primary" on:click={() => goto('/orders/new')}>New Order</Button>
+    <Button variant="primary" on:click={() => goto('/orders/new')}>{t('New Order')}</Button>
   </div>
 
   <Card>
@@ -151,7 +152,7 @@
           id="search"
           label=""
           type="text"
-          placeholder="Search orders..."
+          placeholder={t('Search orders...')}
           bind:value={searchQuery}
         />
       </div>
@@ -164,7 +165,7 @@
           on:change={handleFilterChange}
         />
       </div>
-      <Button variant="secondary" on:click={handleFilterChange}>Search</Button>
+      <Button variant="secondary" on:click={handleFilterChange}>{t('Search')}</Button>
     </div>
 
     {#if error}
@@ -177,9 +178,9 @@
       </div>
     {:else if orders.length === 0}
       <EmptyState
-        title="No orders found"
-        description="No orders match your current filters. Create a new order to get started."
-        actionLabel="New Order"
+        title={t('No orders found')}
+        description={t('No orders match your current filters. Create a new order to get started.')}
+        actionLabel={t('New Order')}
         icon="📦"
         on:action={() => goto('/orders/new')}
       />
@@ -197,11 +198,11 @@
               <td class="td td-mono">{order.orderNumber}</td>
               <td class="td">{order.clientName}</td>
               <td class="td">{formatDate(order.createdAt)}</td>
-              <td class="td">{order.items.length} item{order.items.length !== 1 ? 's' : ''}</td>
+              <td class="td">{plural(order.items.length, '{0} item', '{0} items')}</td>
               <td class="td font-medium">{formatCurrency(order.total)}</td>
               <td class="td">
                 <Badge variant={getStatusVariant(order.status)} dot>
-                  {order.status.charAt(0).toUpperCase() + order.status.slice(1)}
+                  {label(order.status, 'f')}
                 </Badge>
               </td>
               <td class="td actions-cell" on:click|stopPropagation>
@@ -210,7 +211,7 @@
                   size="sm"
                   on:click={() => goto(`/orders/${order.id}`)}
                 >
-                  View
+                  {t('View')}
                 </Button>
                 {#if order.status !== 'cancelled' && order.status !== 'delivered'}
                   <Button
@@ -218,7 +219,7 @@
                     size="sm"
                     on:click={() => openCancelModal(order)}
                   >
-                    Cancel
+                    {t('Cancel')}
                   </Button>
                 {/if}
               </td>
@@ -247,10 +248,10 @@
 
 <ConfirmModal
   bind:open={cancelModalOpen}
-  title="Cancel Order"
-  message="Are you sure you want to cancel order {cancelTarget?.orderNumber}? This action cannot be undone."
-  confirmLabel="Cancel Order"
-  cancelLabel="Keep Order"
+  title={t('Cancel Order')}
+  message={t('Are you sure you want to cancel order {0}? This action cannot be undone.', cancelTarget?.orderNumber)}
+  confirmLabel={t('Cancel Order')}
+  cancelLabel={t('Keep Order')}
   variant="danger"
   loading={cancelling}
   on:confirm={handleCancelConfirm}

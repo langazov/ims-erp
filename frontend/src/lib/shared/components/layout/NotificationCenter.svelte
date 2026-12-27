@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
+  import { dateLocale } from '$lib/i18n/dates';
   import { onDestroy, onMount } from 'svelte';
   import { fly } from 'svelte/transition';
   import { clickOutside } from '$lib/shared/utils/helpers';
@@ -22,7 +24,7 @@
       notifications = await getNotifications();
       error = '';
     } catch (err) {
-      error = errorMessage(err, 'Failed to load notifications');
+      error = errorMessage(err, t('Failed to load notifications'));
     }
   }
 
@@ -56,7 +58,7 @@
       await markNotificationsRead(ids);
     } catch (err) {
       notifications = before;
-      error = errorMessage(err, 'Failed to mark as read');
+      error = errorMessage(err, t('Failed to mark as read'));
     }
   }
 
@@ -87,7 +89,7 @@
   }
 
   function formatTime(date: string): string {
-    return formatDistanceToNow(new Date(date), { addSuffix: true });
+    return formatDistanceToNow(new Date(date), { addSuffix: true, locale: dateLocale });
   }
 </script>
 
@@ -98,7 +100,7 @@
     on:click={toggleDropdown}
     aria-expanded={isOpen}
     aria-haspopup="true"
-    aria-label="Notifications"
+    aria-label={t('Notifications')}
   >
     <div class="icon-wrapper">
       <svg class="bell-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -116,7 +118,7 @@
       {/if}
     </div>
     {#if !collapsed}
-      <span class="trigger-label">Notifications</span>
+      <span class="trigger-label">{t('Notifications')}</span>
     {/if}
   </button>
 
@@ -127,10 +129,10 @@
       transition:fly={{ y: -10, duration: 200 }}
     >
       <div class="dropdown-header">
-        <h3 class="header-title">Notifications</h3>
+        <h3 class="header-title">{t('Notifications')}</h3>
         <div class="header-actions">
           {#if unreadCount > 0}
-            <button class="action-btn" on:click={markAllAsRead} title="Mark all as read">
+            <button class="action-btn" on:click={markAllAsRead} title={t('Mark all as read')}>
               <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   stroke-linecap="round"
@@ -150,7 +152,7 @@
           class:active={activeTab === 'all'}
           on:click={() => (activeTab = 'all')}
         >
-          All
+          {t('All')}
           <span class="tab-count">{notifications.length}</span>
         </button>
         <button
@@ -158,7 +160,7 @@
           class:active={activeTab === 'unread'}
           on:click={() => (activeTab = 'unread')}
         >
-          Unread
+          {t('Unread')}
           <span class="tab-count">{unreadCount}</span>
         </button>
       </div>
@@ -178,7 +180,7 @@
               />
             </svg>
             <p class="empty-text">
-              {activeTab === 'unread' ? 'No unread notifications' : 'No notifications'}
+              {activeTab === 'unread' ? t('No unread notifications') : t('No notifications')}
             </p>
           </div>
         {:else}
@@ -210,7 +212,7 @@
                     class="notification-action"
                     on:click={() => { markAsRead(notification.id); closeDropdown(); }}
                   >
-                    View →
+                    {t('View →')}
                   </a>
                 {/if}
               </div>
@@ -219,7 +221,7 @@
                   <button
                     class="action-btn small"
                     on:click={() => markAsRead(notification.id)}
-                    title="Mark as read"
+                    title={t('Mark as read')}
                   >
                     <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path

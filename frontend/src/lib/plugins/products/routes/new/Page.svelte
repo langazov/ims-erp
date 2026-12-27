@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import { onMount } from 'svelte';
   import { categoryOptions } from '$lib/plugins/products/categories';
   import { goto } from '$lib/router';
@@ -31,25 +32,25 @@
     : null;
 
   const statusOptions = [
-    { value: 'active', label: 'Active' },
-    { value: 'inactive', label: 'Inactive' },
-    { value: 'discontinued', label: 'Discontinued' }
+    { value: 'active', label: t('Active') },
+    { value: 'inactive', label: t('Inactive') },
+    { value: 'discontinued', label: t('Discontinued') }
   ];
 
   const unitOptions = [
-    { value: 'unit', label: 'Unit' },
-    { value: 'kg', label: 'Kilogram' },
-    { value: 'g', label: 'Gram' },
-    { value: 'l', label: 'Liter' },
-    { value: 'ml', label: 'Milliliter' },
-    { value: 'box', label: 'Box' },
-    { value: 'piece', label: 'Piece' }
+    { value: 'unit', label: t('Unit') },
+    { value: 'kg', label: t('Kilogram') },
+    { value: 'g', label: t('Gram') },
+    { value: 'l', label: t('Liter') },
+    { value: 'ml', label: t('Milliliter') },
+    { value: 'box', label: t('Box') },
+    { value: 'piece', label: t('Piece') }
   ];
 
   async function handleSubmit() {
-    if (!sku.trim()) { error = 'SKU is required'; return; }
-    if (!name.trim()) { error = 'Name is required'; return; }
-    if (!price || isNaN(Number(price))) { error = 'Valid price is required'; return; }
+    if (!sku.trim()) { error = t('SKU is required'); return; }
+    if (!name.trim()) { error = t('Name is required'); return; }
+    if (!price || isNaN(Number(price))) { error = t('Valid price is required'); return; }
     error = '';
     submitting = true;
     try {
@@ -66,7 +67,7 @@
       });
       goto(`/products/${product.id}`);
     } catch (e: any) {
-      error = e.message || 'Failed to create product';
+      error = e.message || t('Failed to create product');
     } finally {
       submitting = false;
     }
@@ -76,10 +77,10 @@
 <div class="page-container">
   <div class="page-header">
     <div>
-      <h1 class="page-title">New Product</h1>
-      <p class="page-description">Add a new product to your catalog</p>
+      <h1 class="page-title">{t('New Product')}</h1>
+      <p class="page-description">{t('Add a new product to your catalog')}</p>
     </div>
-    <Button variant="secondary" on:click={() => goto('/products')}>← Back</Button>
+    <Button variant="secondary" on:click={() => goto('/products')}>{t('← Back')}</Button>
   </div>
 
   {#if error}
@@ -88,49 +89,49 @@
 
   <form on:submit|preventDefault={handleSubmit}>
     <div class="form-grid">
-      <Card title="Basic Information">
+      <Card title={t('Basic Information')}>
         <div class="field-group">
           <div class="field">
-            <label for="sku">SKU <span class="required">*</span></label>
-            <Input id="sku" bind:value={sku} placeholder="e.g. PROD-001" required />
+            <label for="sku">{t('SKU')} <span class="required">*</span></label>
+            <Input id="sku" bind:value={sku} placeholder={t('e.g. PROD-001')} required />
           </div>
           <div class="field">
-            <label for="name">Name <span class="required">*</span></label>
-            <Input id="name" bind:value={name} placeholder="Product name" required />
+            <label for="name">{t('Name')} <span class="required">*</span></label>
+            <Input id="name" bind:value={name} placeholder={t('Product name')} required />
           </div>
           <div class="field full">
-            <label for="desc">Description</label>
-            <textarea id="desc" bind:value={description} placeholder="Product description..." class="textarea" rows="3"></textarea>
+            <label for="desc">{t('Description')}</label>
+            <textarea id="desc" bind:value={description} placeholder={t('Product description...')} class="textarea" rows="3"></textarea>
           </div>
           <div class="field">
-            <label for="category">Category</label>
+            <label for="category">{t('Category')}</label>
             <Select id="category" options={categories} bind:value={category} />
           </div>
           <div class="field">
-            <label for="unit">Unit</label>
+            <label for="unit">{t('Unit')}</label>
             <Select id="unit" options={unitOptions} bind:value={unit} />
           </div>
           <div class="field">
-            <label for="status">Status</label>
+            <label for="status">{t('Status')}</label>
             <Select id="status" options={statusOptions} bind:value={status} />
           </div>
         </div>
       </Card>
 
-      <Card title="Pricing">
+      <Card title={t('Pricing')}>
         <div class="field-group">
           <div class="field">
-            <label for="price">Price <span class="required">*</span></label>
+            <label for="price">{t('Price')} <span class="required">*</span></label>
             <Input id="price" type="number" min="0" step="0.01" bind:value={price} placeholder="0.00" required />
           </div>
           <div class="field">
-            <label for="cost">Cost</label>
+            <label for="cost">{t('Cost')}</label>
             <Input id="cost" type="number" min="0" step="0.01" bind:value={cost} placeholder="0.00" />
           </div>
           {#if margin !== null}
             <div class="field full">
               <div class="margin-indicator">
-                <span class="margin-label">Margin</span>
+                <span class="margin-label">{t('Margin')}</span>
                 <span class="margin-value">{margin}%</span>
               </div>
             </div>
@@ -138,29 +139,29 @@
         </div>
       </Card>
 
-      <Card title="Stock Settings">
+      <Card title={t('Stock Settings')}>
         <div class="field-group">
           <div class="field full">
             <label class="checkbox-label">
               <input type="checkbox" bind:checked={trackStock} />
-              Track inventory for this product
+              {t('Track inventory for this product')}
             </label>
           </div>
           {#if trackStock}
             <div class="field">
-              <label for="qty">Initial Quantity</label>
+              <label for="qty">{t('Initial Quantity')}</label>
               <Input id="qty" type="number" min="0" bind:value={stockQuantity} placeholder="0" />
             </div>
             <div class="field">
-              <label for="reorder">Reorder Point</label>
+              <label for="reorder">{t('Reorder Point')}</label>
               <Input id="reorder" type="number" min="0" bind:value={reorderPoint} placeholder="0" />
             </div>
             <div class="field">
-              <label for="minqty">Min Quantity</label>
+              <label for="minqty">{t('Min Quantity')}</label>
               <Input id="minqty" type="number" min="0" bind:value={minQty} placeholder="0" />
             </div>
             <div class="field">
-              <label for="maxqty">Max Quantity</label>
+              <label for="maxqty">{t('Max Quantity')}</label>
               <Input id="maxqty" type="number" min="0" bind:value={maxQty} placeholder="0" />
             </div>
           {/if}
@@ -169,8 +170,8 @@
     </div>
 
     <div class="form-actions">
-      <Button variant="secondary" type="button" on:click={() => goto('/products')}>Cancel</Button>
-      <Button variant="primary" type="submit" disabled={submitting}>{submitting ? 'Creating...' : 'Create Product'}</Button>
+      <Button variant="secondary" type="button" on:click={() => goto('/products')}>{t('Cancel')}</Button>
+      <Button variant="primary" type="submit" disabled={submitting}>{submitting ? t('Creating...') : t('Create Product')}</Button>
     </div>
   </form>
 </div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import { onMount } from 'svelte';
   import { goto } from '$lib/router';
   import Alert from '$lib/shared/components/display/Alert.svelte';
@@ -16,20 +17,20 @@
 
   const newest = latest();
   const columns = [
-    { key: 'number', label: 'Number' },
-    { key: 'supplier', label: 'Supplier' },
-    { key: 'issueDate', label: 'Issued' },
-    { key: 'dueDate', label: 'Due' },
-    { key: 'total', label: 'Total', align: 'right' as const },
-    { key: 'status', label: 'Status' }
+    { key: 'number', label: t('Number') },
+    { key: 'supplier', label: t('Supplier') },
+    { key: 'issueDate', label: t('Issued') },
+    { key: 'dueDate', label: t('Due') },
+    { key: 'total', label: t('Total'), align: 'right' as const },
+    { key: 'status', label: t('Status') }
   ];
   const statuses = [
-    { value: '', label: 'All statuses' },
-    { value: 'received', label: 'To approve' },
-    { value: 'approved', label: 'To pay' },
-    { value: 'overdue', label: 'Overdue' },
-    { value: 'paid', label: 'Paid' },
-    { value: 'rejected', label: 'Rejected' }
+    { value: '', label: t('All statuses') },
+    { value: 'received', label: t('To approve') },
+    { value: 'approved', label: t('To pay') },
+    { value: 'overdue', label: t('Overdue') },
+    { value: 'paid', label: t('Paid') },
+    { value: 'rejected', label: t('Rejected') }
   ];
   let bills: Bill[] = $state([]);
   let stats = $state<BillStats | null>(null);
@@ -53,7 +54,7 @@
       const result = await newest(getBills({ search: search.trim(), status, page, pageSize }));
       [bills, total, totalPages] = [result.data, result.total, result.totalPages];
     } catch (err) {
-      error = errorMessage(err, 'The bills could not be loaded');
+      error = errorMessage(err, t('The bills could not be loaded'));
     } finally {
       loading = false;
     }
@@ -66,10 +67,10 @@
     error = '';
     try {
       const bill = await importBill(file);
-      toast.success(`Bill ${bill.number} received`);
+      toast.success(t('Bill {0} received', bill.number));
       goto(`/bills/${bill.id}`);
     } catch (err) {
-      error = errorMessage(err, 'The e-invoice could not be read');
+      error = errorMessage(err, t('The e-invoice could not be read'));
     } finally {
       uploading = false;
       if (picker) picker.value = '';
@@ -82,32 +83,32 @@
   });
 </script>
 
-<svelte:head><title>Bills | ERP System</title></svelte:head>
+<svelte:head><title>{t('Bills')} | ERP System</title></svelte:head>
 
 <div class="mx-auto flex max-w-6xl flex-col gap-6 p-6">
   <div class="flex flex-wrap items-center justify-between gap-3">
     <div>
-      <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Bills</h1>
+      <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{t('Bills')}</h1>
       <p class="text-sm text-gray-500 dark:text-gray-400">
-        Invoices from your suppliers{#if stats?.received} · {stats.received} to approve{/if}{#if stats?.overdue} · {stats.overdue} overdue{/if}{#if toPay} · {toPay} to pay{/if}
+        {t('Invoices from your suppliers')}{#if stats?.received} {t('· {0} to approve', stats.received)}{/if}{#if stats?.overdue} {t('· {0} overdue', stats.overdue)}{/if}{#if toPay} {t('· {0} to pay', toPay)}{/if}
       </p>
     </div>
     <div class="flex flex-wrap gap-2">
-      <Button variant="secondary" on:click={() => goto('/bills/vat-ledger')}>Purchase Ledger</Button>
+      <Button variant="secondary" on:click={() => goto('/bills/vat-ledger')}>{t('Purchase Ledger')}</Button>
       {#if $canEdit}
-        <input class="hidden" type="file" accept=".xml,application/xml,text/xml" aria-label="E-invoice file" bind:this={picker} onchange={upload} />
-        <Button variant="secondary" loading={uploading} on:click={() => picker?.click()}>Upload E-Invoice</Button>
-        <Button on:click={() => goto('/bills/new')}>New Bill</Button>
+        <input class="hidden" type="file" accept=".xml,application/xml,text/xml" aria-label={t('E-invoice file')} bind:this={picker} onchange={upload} />
+        <Button variant="secondary" loading={uploading} on:click={() => picker?.click()}>{t('Upload E-Invoice')}</Button>
+        <Button on:click={() => goto('/bills/new')}>{t('New Bill')}</Button>
       {/if}
     </div>
   </div>
   {#if error}<Alert variant="error">{error}</Alert>{/if}
   <form class="flex flex-wrap items-end gap-3" onsubmit={(event) => { event.preventDefault(); load(); }}>
-    <div class="w-72"><Input id="search" type="search" placeholder="Search by number or supplier" bind:value={search} /></div>
+    <div class="w-72"><Input id="search" type="search" placeholder={t('Search by number or supplier')} bind:value={search} /></div>
     <div class="w-44"><Select id="status" options={statuses} bind:value={status} on:change={() => load()} /></div>
-    <Button type="submit" variant="secondary">Search</Button>
+    <Button type="submit" variant="secondary">{t('Search')}</Button>
   </form>
-  <Table {columns} data={bills} {loading} emptyMessage="No bills found">
+  <Table {columns} data={bills} {loading} emptyMessage={t('No bills found')}>
     <svelte:fragment slot="cell" let:row let:column let:value>
       {#if column.key === 'number'}<a class="font-medium text-primary-600 hover:underline" href="/bills/{row.id}">{row.number}</a>
       {:else if column.key === 'supplier'}{row.seller?.name ?? '—'}

@@ -1,9 +1,10 @@
 <script lang="ts">
+  import { decimal, t } from '$lib/i18n';
   import { goto } from '$lib/router';
   export let title: string;
   export let value: string | number;
   export let change: number | null = null; // percentage change, positive = good
-  export let changeLabel: string = 'vs last period';
+  export let changeLabel: string = t('vs last period');
   export let icon: string = '';
   export let iconBg: string = 'bg-blue-100';
   export let iconColor: string = 'text-blue-600';
@@ -38,7 +39,7 @@
       {#if change !== null}
         <div class="flex items-center gap-1 mb-1 {isPositive ? 'text-emerald-600' : 'text-red-500'}">
           <span class="text-sm font-medium">
-            {isPositive ? '↑' : '↓'} {Math.abs(change).toFixed(1)}%
+            {isPositive ? '↑' : '↓'} {decimal(Math.abs(change), 1)}%
           </span>
         </div>
       {/if}

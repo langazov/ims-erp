@@ -1,10 +1,11 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import { cn } from '$lib/shared/utils/helpers';
   import { createEventDispatcher } from 'svelte';
   import { X, Filter, RotateCcw } from 'lucide-svelte';
 
   export let isOpen: boolean = false;
-  export let title: string = 'Filters';
+  export let title: string = t('Filters');
   export let showClearButton: boolean = true;
   export let position: 'right' | 'left' = 'right';
 
@@ -57,7 +58,7 @@
       <button
         on:click={handleClose}
         class="p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-        aria-label="Close filters"
+        aria-label={t('Close filters')}
       >
         <X class="w-5 h-5" />
       </button>
@@ -76,7 +77,7 @@
           class="flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-colors"
         >
           <RotateCcw class="w-4 h-4" />
-          Clear All
+          {t('Clear All')}
         </button>
       {:else}
         <div></div>
@@ -87,13 +88,13 @@
           on:click={handleClose}
           class="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors"
         >
-          Cancel
+          {t('Cancel')}
         </button>
         <button
           on:click={handleApply}
           class="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors"
         >
-          Apply Filters
+          {t('Apply Filters')}
         </button>
       </div>
     </div>

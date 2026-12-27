@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import { goto } from '$lib/router';
   import Button from '$lib/shared/components/forms/Button.svelte';
   import Input from '$lib/shared/components/forms/Input.svelte';
@@ -22,19 +23,19 @@
 
   async function save() {
     errors = {};
-    if (!item) errors.item = 'Choose a stock item';
-    if (!Number.isInteger(counted) || counted < 0) errors.quantity = 'Enter a whole number, 0 or more';
-    else if (difference === 0) errors.quantity = 'This is the quantity already recorded';
-    if (!reason.trim()) errors.reason = 'Reason is required';
+    if (!item) errors.item = t('Choose a stock item');
+    if (!Number.isInteger(counted) || counted < 0) errors.quantity = t('Enter a whole number, 0 or more');
+    else if (difference === 0) errors.quantity = t('This is the quantity already recorded');
+    if (!reason.trim()) errors.reason = t('Reason is required');
     if (!item || Object.keys(errors).length > 0) return;
     saving = true;
     error = null;
     try {
       await createAdjustment({ itemId: item.id, adjustedQuantity: counted, reason: reason.trim() });
-      toast.success('Adjustment requested');
+      toast.success(t('Adjustment requested'));
       goto('/inventory/adjustments');
     } catch (err) {
-      error = errorMessage(err, 'Failed to request the adjustment');
+      error = errorMessage(err, t('Failed to request the adjustment'));
     } finally {
       saving = false;
     }
@@ -42,12 +43,12 @@
 </script>
 
 <svelte:head>
-  <title>New Adjustment | ERP System</title>
+  <title>{t('New Adjustment')} | ERP System</title>
 </svelte:head>
 
 <div class="page-container">
-  <h1 class="page-title">New Adjustment</h1>
-  <p class="page-description">The stock changes once the adjustment is approved</p>
+  <h1 class="page-title">{t('New Adjustment')}</h1>
+  <p class="page-description">{t('The stock changes once the adjustment is approved')}</p>
   {#if error}
     <Alert variant="error" dismissible on:dismiss={() => (error = null)} class="mb-4">{error}</Alert>
   {/if}
@@ -56,19 +57,19 @@
       <StockItemPicker bind:item error={errors.item} />
       <Input
         id="quantity"
-        label="Correct quantity"
+        label={t('Correct quantity')}
         type="number"
         min="0"
         step="1"
         required
         bind:value={quantity}
         error={errors.quantity}
-        helpText={item ? `Recorded: ${item.quantity}${difference ? ` (${difference > 0 ? '+' : ''}${difference})` : ''}` : ''}
+        helpText={item ? t('Recorded: {0}', item.quantity) + (difference ? ` (${difference > 0 ? '+' : ''}${difference})` : '') : ''}
       />
-      <Textarea id="reason" label="Reason" required rows={3} bind:value={reason} error={errors.reason} />
+      <Textarea id="reason" label={t('Reason')} required rows={3} bind:value={reason} error={errors.reason} />
       <div class="actions">
-        <Button variant="secondary" on:click={() => goto('/inventory/adjustments')}>Cancel</Button>
-        <Button type="submit" loading={saving}>Request Adjustment</Button>
+        <Button variant="secondary" on:click={() => goto('/inventory/adjustments')}>{t('Cancel')}</Button>
+        <Button type="submit" loading={saving}>{t('Request Adjustment')}</Button>
       </div>
     </form>
   </Card>

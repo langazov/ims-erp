@@ -1,5 +1,6 @@
 <script lang="ts">
-  export let title: string = 'No data found';
+  import { t } from '$lib/i18n';
+  export let title: string = t('No data found');
   export let description: string = '';
   export let actionLabel: string = '';
   export let actionHref: string = '';

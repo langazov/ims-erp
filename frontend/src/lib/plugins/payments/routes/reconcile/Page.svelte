@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { label, locale, plural, t } from '$lib/i18n';
   import { loadAll, saveFile, toCsv } from '$lib/shared/utils/files';
   import { methodLabels } from '$lib/plugins/payments/methods';
   import Input from '$lib/shared/components/forms/Input.svelte';
@@ -31,7 +32,7 @@
   function formatCurrency(amount: string | number): string {
     const num = typeof amount === 'string' ? parseFloat(amount) : amount;
     if (isNaN(num)) return String(amount);
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(num);
+    return new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).format(num);
   }
 
   function toDateKey(dateStr: string): string {
@@ -40,7 +41,7 @@
 
   function formatDateHeader(key: string): string {
     const date = new Date(key + 'T12:00:00');
-    return date.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    return date.toLocaleDateString(locale, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
   }
 
   function getStatusVariant(status: PaymentStatus): 'green' | 'yellow' | 'red' | 'gray' | 'blue' {
@@ -101,7 +102,7 @@
       reconciledCount = payments.filter((p) => p.status === 'completed').length;
       unreconciledCount = payments.filter((p) => open(p) > 0).length;
     } catch (e) {
-      error = errorMessage(e, 'Failed to load payments');
+      error = errorMessage(e, t('Failed to load payments'));
     } finally {
       loading = false;
     }
@@ -109,7 +110,7 @@
 
   function handleExport() {
     const rows = payments.map((p) => [p.paymentNumber, p.invoiceNumber, p.clientName, p.amount, p.refundedAmount, p.currency, formatMethodLabel(p.method), p.status, p.paidAt ?? p.createdAt]);
-    saveFile(`payments-${dateFrom}-${dateTo}.csv`, toCsv([['Payment', 'Invoice', 'Client', 'Amount', 'Refunded', 'Currency', 'Method', 'Status', 'Date'], ...rows]));
+    saveFile(`payments-${dateFrom}-${dateTo}.csv`, toCsv([[t('Payment'), t('Invoice'), t('Client'), t('Amount'), label('refunded', 'n'), t('Currency'), t('Method'), t('Status'), t('Date')], ...rows]));
   }
 
   onMount(loadPayments);
@@ -118,13 +119,13 @@
 <div class="page-container">
   <div class="page-header">
     <div>
-      <h1 class="page-title">Payment Reconciliation</h1>
-      <p class="page-subtitle">Review and reconcile payments grouped by date</p>
+      <h1 class="page-title">{t('Payment Reconciliation')}</h1>
+      <p class="page-subtitle">{t('Review and reconcile payments grouped by date')}</p>
     </div>
     <div class="flex items-end gap-3">
-      <Input id="dateFrom" label="From" type="date" bind:value={dateFrom} on:change={loadPayments} />
-      <Input id="dateTo" label="To" type="date" bind:value={dateTo} on:change={loadPayments} />
-      <Button variant="secondary" disabled={payments.length === 0} on:click={handleExport}>Export</Button>
+      <Input id="dateFrom" label={t('From')} type="date" bind:value={dateFrom} on:change={loadPayments} />
+      <Input id="dateTo" label={t('To')} type="date" bind:value={dateTo} on:change={loadPayments} />
+      <Button variant="secondary" disabled={payments.length === 0} on:click={handleExport}>{t('Export')}</Button>
     </div>
   </div>
 
@@ -140,28 +141,28 @@
     <!-- Summary -->
     <div class="summary-bar">
       <div class="summary-item">
-        <span class="summary-label">Reconciled</span>
+        <span class="summary-label">{t('Reconciled')}</span>
         <span class="summary-value reconciled">{formatCurrency(totalReconciled)}</span>
-        <span class="summary-count">{reconciledCount} payments</span>
+        <span class="summary-count">{t('{0} payments', reconciledCount)}</span>
       </div>
       <div class="summary-divider"></div>
       <div class="summary-item">
-        <span class="summary-label">Unreconciled</span>
+        <span class="summary-label">{t('Unreconciled')}</span>
         <span class="summary-value unreconciled">{formatCurrency(totalUnreconciled)}</span>
-        <span class="summary-count">{unreconciledCount} payments</span>
+        <span class="summary-count">{t('{0} payments', unreconciledCount)}</span>
       </div>
       <div class="summary-divider"></div>
       <div class="summary-item">
-        <span class="summary-label">Total</span>
+        <span class="summary-label">{t('Total')}</span>
         <span class="summary-value">{formatCurrency(totalReconciled + totalUnreconciled)}</span>
-        <span class="summary-count">{payments.length} payments</span>
+        <span class="summary-count">{t('{0} payments', payments.length)}</span>
       </div>
     </div>
 
     {#if dateGroups.length === 0}
       <EmptyState
-        title="No payments to reconcile"
-        description="There are no payments in this period."
+        title={t('No payments to reconcile')}
+        description={t('There are no payments in this period.')}
         icon="💳"
       />
     {:else}
@@ -171,7 +172,7 @@
             <div class="date-header">
               <div class="date-header-left">
                 <span class="date-label">{formatDateHeader(group.date)}</span>
-                <span class="date-count">{group.payments.length} payment{group.payments.length !== 1 ? 's' : ''}</span>
+                <span class="date-count">{plural(group.payments.length, '{0} payment', '{0} payments')}</span>
               </div>
               <div class="date-totals">
                 {#if group.reconciled > 0}
@@ -186,11 +187,11 @@
               <table class="payments-table">
                 <thead>
                   <tr>
-                    <th>Payment #</th>
-                    <th>Client</th>
-                    <th>Amount</th>
-                    <th>Method</th>
-                    <th>Status</th>
+                    <th>{t('Payment #')}</th>
+                    <th>{t('Client')}</th>
+                    <th>{t('Amount')}</th>
+                    <th>{t('Method')}</th>
+                    <th>{t('Status')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -202,7 +203,7 @@
                       <td>{formatMethodLabel(payment.method)}</td>
                       <td>
                         <Badge variant={getStatusVariant(payment.status)} dot>
-                          {payment.status.charAt(0).toUpperCase() + payment.status.slice(1)}
+                          {label(payment.status, 'n')}
                         </Badge>
                       </td>
                     </tr>

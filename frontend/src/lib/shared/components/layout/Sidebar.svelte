@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import { page } from '$lib/router';
   import { goto } from '$lib/router';
   import { getContext, onMount, onDestroy } from 'svelte';
@@ -72,11 +73,11 @@
 
   function getCategoryForModule(id: string): { name: string; priority: number } {
     if (id === 'dashboard') return { name: '', priority: 1 };
-    if (['clients', 'users', 'products'].includes(id)) return { name: 'Management', priority: 2 };
-    if (['inventory', 'warehouse', 'orders', 'invoices', 'payments', 'bills', 'suppliers'].includes(id)) return { name: 'Operations', priority: 3 };
-    if (['analytics'].includes(id)) return { name: 'Analytics', priority: 4 };
-    if (['settings', 'documents'].includes(id)) return { name: 'System', priority: 5 };
-    return { name: 'Other', priority: 6 };
+    if (['clients', 'users', 'products'].includes(id)) return { name: t('Management'), priority: 2 };
+    if (['inventory', 'warehouse', 'orders', 'invoices', 'payments', 'bills', 'suppliers'].includes(id)) return { name: t('Operations'), priority: 3 };
+    if (['analytics'].includes(id)) return { name: t('Analytics'), priority: 4 };
+    if (['settings', 'documents'].includes(id)) return { name: t('System'), priority: 5 };
+    return { name: t('Other'), priority: 6 };
   }
 
   function buildNavFromPlugins(plugins: PluginInstance[]) {
@@ -102,7 +103,7 @@
       .filter(m => m.enabled !== false)
       .map(m => {
         const category = getCategoryForModule(m.id);
-        const name = m.id.charAt(0).toUpperCase() + m.id.slice(1);
+        const name = t(m.id.charAt(0).toUpperCase() + m.id.slice(1));
         return {
           id: m.id,
           label: name,
@@ -158,7 +159,7 @@
 <aside class="sidebar" class:collapsed>
   <!-- Logo / Brand -->
   <div class="sidebar-header">
-    <button class="logo" on:click={() => goto('/dashboard')} title="Dashboard">
+    <button class="logo" on:click={() => goto('/dashboard')} title={t('Dashboard')}>
       <div class="logo-icon">
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="logo-svg">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
@@ -200,7 +201,7 @@
   <div class="sidebar-footer">
     <NotificationCenter {collapsed} />
     <UserProfileDropdown {collapsed} />
-    <button class="collapse-button" on:click={() => (collapsed = !collapsed)} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
+    <button class="collapse-button" on:click={() => (collapsed = !collapsed)} title={collapsed ? t('Expand sidebar') : t('Collapse sidebar')}>
       <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width:16px;height:16px">
         {#if collapsed}
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7"/>
@@ -208,7 +209,7 @@
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"/>
         {/if}
       </svg>
-      {#if !collapsed}<span class="collapse-text">Collapse</span>{/if}
+      {#if !collapsed}<span class="collapse-text">{t('Collapse')}</span>{/if}
     </button>
   </div>
 </aside>

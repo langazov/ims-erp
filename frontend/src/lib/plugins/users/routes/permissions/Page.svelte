@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, value } from '$lib/i18n';
   import { grants, permissionModules, type PermissionModule } from '$lib/plugins/users/permissions';
   import { toast } from '$lib/shared/stores/toast';
   import { getPermissionList, getRoles, updateRole, type Role } from '$lib/shared/api/users';
@@ -50,7 +51,7 @@
       rolePermissions = Object.fromEntries(all.map((role) => [role.id, ids.filter((id) => grants(role.permissions, id))]));
       changed = new Set();
     } catch (err) {
-      error = errorMessage(err, 'Failed to load permissions');
+      error = errorMessage(err, t('Failed to load permissions'));
     } finally {
       loading = false;
     }
@@ -108,10 +109,10 @@
         changed.delete(id);
         changed = changed;
       }
-      toast.success('Permissions saved');
+      toast.success(t('Permissions saved'));
     } catch (err) {
       const name = roles.find((role) => changed.has(role.id))?.name;
-      error = `${name ? `${name}: ` : ''}${errorMessage(err, 'Failed to save permissions')}`;
+      error = `${name ? `${name}: ` : ''}${errorMessage(err, t('Failed to save permissions'))}`;
     } finally {
       saving = false;
     }
@@ -134,23 +135,23 @@
 </script>
 
 <svelte:head>
-  <title>Permission Management | ERP System</title>
+  <title>{t('Permission Management')} | ERP System</title>
 </svelte:head>
 
 <div class="page-container">
   <div class="page-header">
     <div class="header-content">
-      <h1 class="page-title">Permission Management</h1>
-      <p class="page-description">Built-in roles cannot be changed. Create a role under Roles to choose its permissions here.</p>
+      <h1 class="page-title">{t('Permission Management')}</h1>
+      <p class="page-description">{t('Built-in roles cannot be changed. Create a role under Roles to choose its permissions here.')}</p>
     </div>
     <div class="header-actions">
       {#if hasChanges}
         <Button variant="secondary" on:click={handleCancel}>
-          Cancel
+          {t('Cancel')}
         </Button>
       {/if}
       <Button variant="primary" on:click={handleSave} loading={saving} disabled={!hasChanges}>
-        {saving ? 'Saving...' : 'Save Changes'}
+        {saving ? t('Saving...') : t('Save Changes')}
       </Button>
     </div>
   </div>
@@ -163,7 +164,7 @@
 
   {#if hasChanges}
     <Alert variant="warning" class="mb-4">
-      You have unsaved changes. Don't forget to save your modifications.
+      {t('You have unsaved changes. Don\'t forget to save your modifications.')}
     </Alert>
   {/if}
 
@@ -171,16 +172,16 @@
     {#if loading}
       <div class="loading-container">
         <Spinner size="lg" />
-        <p>Loading permissions...</p>
+        <p>{t('Loading permissions...')}</p>
       </div>
     {:else}
       <div class="permissions-matrix" style="--roles: {roles.length}">
         <div class="matrix-header">
-          <div class="module-header">Module / Permission</div>
+          <div class="module-header">{t('Module / Permission')}</div>
           {#each roles as role}
             <div class="role-header">
               <Badge variant={role.isSystem ? 'gray' : 'blue'} size="md">
-                {role.name}
+                {role.isSystem ? value(role.name) : role.name}
               </Badge>
             </div>
           {/each}
@@ -203,7 +204,7 @@
                     indeterminate={isSomeModulePermissions(rolePermissions[role.id], module)}
                     disabled={role.isSystem || saving}
                     on:change={(e) => toggleAllForRole(role.id, module, e.currentTarget.checked)}
-                    title="Toggle all {module.name} permissions for {role.name}"
+                    title={t('Toggle all {0} permissions for {1}', module.name, role.name)}
                   />
                 </div>
               {/each}
@@ -236,17 +237,17 @@
 
 <Modal
   bind:open={showSaveModal}
-  title="Unsaved Changes"
+  title={t('Unsaved Changes')}
   size="sm"
 >
-  <p>You have unsaved changes. Are you sure you want to discard them?</p>
+  <p>{t('You have unsaved changes. Are you sure you want to discard them?')}</p>
   
   <svelte:fragment slot="footer" let:close>
     <Button variant="secondary" on:click={() => { close(); showSaveModal = false; }}>
-      Keep Editing
+      {t('Keep Editing')}
     </Button>
     <Button variant="danger" on:click={confirmCancel}>
-      Discard Changes
+      {t('Discard Changes')}
     </Button>
   </svelte:fragment>
 </Modal>
@@ -302,7 +303,7 @@
 
   .matrix-header {
     display: grid;
-    grid-template-columns: 1fr repeat(var(--roles), 100px);
+    grid-template-columns: 1fr repeat(var(--roles), 136px);
     background-color: var(--color-gray-50);
     border-bottom: 2px solid var(--color-gray-200);
     font-weight: 600;
@@ -332,7 +333,7 @@
 
   .module-title-row {
     display: grid;
-    grid-template-columns: 1fr repeat(var(--roles), 100px);
+    grid-template-columns: 1fr repeat(var(--roles), 136px);
     background-color: var(--color-gray-100);
     font-weight: 600;
     border-bottom: 1px solid var(--color-gray-200);
@@ -354,7 +355,7 @@
 
   .permission-row {
     display: grid;
-    grid-template-columns: 1fr repeat(var(--roles), 100px);
+    grid-template-columns: 1fr repeat(var(--roles), 136px);
     border-bottom: 1px solid var(--color-gray-100);
   }
 

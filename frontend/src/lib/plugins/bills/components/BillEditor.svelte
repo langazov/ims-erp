@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import { onMount, untrack } from 'svelte';
   import Alert from '$lib/shared/components/display/Alert.svelte';
   import Button from '$lib/shared/components/forms/Button.svelte';
@@ -21,14 +22,14 @@
   let saving = $state(false);
   const total = $derived(totalOf(form.rows));
   const cell = 'w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100';
-  const types = [{ value: 'standard', label: 'Invoice' }, { value: 'credit_note', label: 'Credit note' }];
+  const types = [{ value: 'standard', label: t('Invoice') }, { value: 'credit_note', label: t('Credit note') }];
 
   onMount(async () => {
     try {
       suppliers = await loadAll((page, pageSize) => getSuppliers({ page, pageSize, sortBy: 'name', sortOrder: 'asc' }));
       if (!bill && form.supplierId) useAccount();
     } catch (err) {
-      error = errorMessage(err, 'The suppliers could not be loaded');
+      error = errorMessage(err, t('The suppliers could not be loaded'));
     }
   });
 
@@ -49,7 +50,7 @@
       const input = toBillInput($state.snapshot(form));
       onsaved(await (bill ? updateBill(bill.id, input) : createBill(input)));
     } catch (err) {
-      error = errorMessage(err, 'The bill could not be saved');
+      error = errorMessage(err, t('The bill could not be saved'));
     } finally {
       saving = false;
     }
@@ -60,46 +61,46 @@
   {#if error}<Alert variant="error">{error}</Alert>{/if}
   <Card>
     <div class="grid gap-4 sm:grid-cols-2">
-      <Select id="supplier" label="Supplier" required options={suppliers.map((supplier) => ({ value: supplier.id, label: supplier.name }))} bind:value={form.supplierId} placeholder={suppliers.length ? 'Select a supplier' : 'Add a supplier first'} on:change={useAccount} />
-      <Select id="billType" label="Type" options={types} bind:value={form.type} />
-      <Input id="billNumber" label="Number" bind:value={form.number} required helpText="As printed on the document" />
-      <Select id="billCurrency" label="Currency" options={currencyOptions} bind:value={form.currency} />
-      <Input id="billIssueDate" label="Issue date" type="date" bind:value={form.issueDate} required />
-      <Input id="billDueDate" label="Due date" type="date" bind:value={form.dueDate} />
-      <Input id="billSupplyDate" label="Supply date" type="date" bind:value={form.supplyDate} helpText="Only if it is not the issue date" />
-      <Input id="billIban" label="Pay to IBAN" bind:value={form.iban} />
-      <Input id="billReference" label="Payment reference" bind:value={form.paymentReference} />
-      <Input id="billOrder" label="Purchase order" bind:value={form.purchaseOrder} />
+      <Select id="supplier" label={t('Supplier')} required options={suppliers.map((supplier) => ({ value: supplier.id, label: supplier.name }))} bind:value={form.supplierId} placeholder={suppliers.length ? t('Select a supplier') : t('Add a supplier first')} on:change={useAccount} />
+      <Select id="billType" label={t('Type')} options={types} bind:value={form.type} />
+      <Input id="billNumber" label={t('Number')} bind:value={form.number} required helpText={t('As printed on the document')} />
+      <Select id="billCurrency" label={t('Currency')} options={currencyOptions} bind:value={form.currency} />
+      <Input id="billIssueDate" label={t('Issue date')} type="date" bind:value={form.issueDate} required />
+      <Input id="billDueDate" label={t('Due date')} type="date" bind:value={form.dueDate} />
+      <Input id="billSupplyDate" label={t('Supply date')} type="date" bind:value={form.supplyDate} helpText={t('Only if it is not the issue date')} />
+      <Input id="billIban" label={t('Pay to IBAN')} bind:value={form.iban} />
+      <Input id="billReference" label={t('Payment reference')} bind:value={form.paymentReference} />
+      <Input id="billOrder" label={t('Purchase order')} bind:value={form.purchaseOrder} />
     </div>
   </Card>
   <Card>
     <div class="mb-3 flex items-center justify-between">
-      <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Amounts per VAT rate</h2>
-      <Button size="sm" variant="secondary" on:click={() => form.rows.push(newRow())}>+ Add Rate</Button>
+      <h2 class="text-lg font-semibold text-gray-900 dark:text-white">{t('Amounts per VAT rate')}</h2>
+      <Button size="sm" variant="secondary" on:click={() => form.rows.push(newRow())}>{t('+ Add Rate')}</Button>
     </div>
     <div class="flex flex-col gap-3">
       {#each form.rows as row (row.id)}
         <div class="grid items-end gap-3 text-xs text-gray-500 dark:text-gray-400 sm:grid-cols-[6rem_1fr_1fr_1.5fr_2rem]">
-          <label>VAT %<input class={cell} type="number" min="0" max="100" step="any" bind:value={row.rate} oninput={() => recalculate(row)} /></label>
-          <label>Net amount<input class={cell} type="number" min="0" step="0.01" bind:value={row.taxable} oninput={() => recalculate(row)} /></label>
-          <label>VAT<input class={cell} type="number" min="0" step="0.01" bind:value={row.tax} /></label>
+          <label>{t('VAT %')}<input class={cell} type="number" min="0" max="100" step="any" bind:value={row.rate} oninput={() => recalculate(row)} /></label>
+          <label>{t('Net amount')}<input class={cell} type="number" min="0" step="0.01" bind:value={row.taxable} oninput={() => recalculate(row)} /></label>
+          <label>{t('VAT')}<input class={cell} type="number" min="0" step="0.01" bind:value={row.tax} /></label>
           {#if !row.rate}
-            <label>Why no VAT?
+            <label>{t('Why no VAT?')}
               <select class={cell} bind:value={row.category}>
-                <option value="">Choose a reason</option>
+                <option value="">{t('Choose a reason')}</option>
                 {#each vatCategoryOptions as option (option.value)}<option value={option.value}>{option.label}</option>{/each}
               </select>
             </label>
           {:else}<span></span>{/if}
-          <button type="button" class="pb-2 text-lg text-gray-400 hover:text-red-600 disabled:opacity-30" aria-label="Remove this rate" disabled={form.rows.length === 1} onclick={() => (form.rows = form.rows.filter((other) => other.id !== row.id))}>×</button>
+          <button type="button" class="pb-2 text-lg text-gray-400 hover:text-red-600 disabled:opacity-30" aria-label={t('Remove this rate')} disabled={form.rows.length === 1} onclick={() => (form.rows = form.rows.filter((other) => other.id !== row.id))}>×</button>
         </div>
       {/each}
     </div>
-    <p class="mt-4 text-right text-lg font-semibold text-gray-900 dark:text-white">Total {money(total, form.currency)}</p>
+    <p class="mt-4 text-right text-lg font-semibold text-gray-900 dark:text-white">{t('Total {0}', money(total, form.currency))}</p>
   </Card>
-  <Card><Textarea id="billNotes" label="Notes" bind:value={form.notes} /></Card>
+  <Card><Textarea id="billNotes" label={t('Notes')} bind:value={form.notes} /></Card>
   <div class="flex justify-end gap-3">
-    <Button variant="secondary" on:click={oncancel}>Cancel</Button>
-    <Button type="submit" loading={saving}>Save Bill</Button>
+    <Button variant="secondary" on:click={oncancel}>{t('Cancel')}</Button>
+    <Button type="submit" loading={saving}>{t('Save Bill')}</Button>
   </div>
 </form>

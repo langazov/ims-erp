@@ -152,7 +152,7 @@ func (a *API) activeClient(ctx context.Context, tenantID string, id uuid.UUID) (
 		return nil, err
 	}
 	if client.Status != domain.ClientStatusActive {
-		return nil, apperr.Conflict("%s is %s", client.Name, client.Status)
+		return nil, apperr.Conflict("the client %s is %s", client.Name, client.Status)
 	}
 	return a.clientView(ctx, client)
 }
