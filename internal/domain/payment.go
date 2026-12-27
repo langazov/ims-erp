@@ -53,8 +53,24 @@ type Payment struct {
 	ProcessedAt    *time.Time        `json:"processedAt" bson:"processedAt"`
 	RefundedAmount decimal.Decimal   `json:"refundedAmount" bson:"refundedAmount"`
 	PaymentNumber  string            `json:"paymentNumber" bson:"paymentNumber"`
-	CreatedAt      time.Time         `json:"createdAt" bson:"createdAt"`
-	UpdatedAt      time.Time         `json:"updatedAt" bson:"updatedAt"`
+
+	Refunds        []PaymentRefund `json:"refunds" bson:"refunds,omitempty"`
+	RefundVersion  int64           `json:"-" bson:"refundVersion,omitempty"` // counts changes of the refunds
+	LostAmount     decimal.Decimal `json:"lostAmount" bson:"lostAmount"`     // taken back by lost disputes
+	DisputeStatus  string          `json:"disputeStatus" bson:"disputeStatus"`
+	DisputeVersion int64           `json:"-" bson:"disputeVersion,omitempty"` // counts changes by disputes
+
+	// Of an online payment
+	ByLink             bool            `json:"byLink" bson:"byLink"`       // opened by the client from the payment link
+	Submitted          bool            `json:"submitted" bson:"submitted"` // the client is done, the money is on its way
+	Fee                decimal.Decimal `json:"fee" bson:"fee"`             // in SettlementCurrency
+	NetAmount          decimal.Decimal `json:"netAmount" bson:"netAmount"` // in SettlementCurrency
+	SettlementCurrency string          `json:"settlementCurrency" bson:"settlementCurrency"`
+	ExchangeRate       decimal.Decimal `json:"exchangeRate" bson:"exchangeRate"`
+	PayoutID           *uuid.UUID      `json:"payoutId" bson:"payoutId"`
+
+	CreatedAt time.Time `json:"createdAt" bson:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt" bson:"updatedAt"`
 }
 
 type PaymentRequest struct {

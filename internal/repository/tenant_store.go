@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"time"
 
 	apperr "github.com/ims-erp/system/pkg/errors"
 	"go.mongodb.org/mongo-driver/bson"
@@ -61,6 +62,40 @@ func (s *TenantStore[T]) EnsureIndex(ctx context.Context, unique bool, fields ..
 		return fmt.Errorf("failed to create %s index: %w", s.name, err)
 	}
 	return nil
+}
+
+// EnsureLookup creates an index for finding documents of any tenant by one field.
+func (s *TenantStore[T]) EnsureLookup(ctx context.Context, field string) error {
+	_, err := s.collection.Indexes().CreateOne(ctx, mongo.IndexModel{Keys: bson.D{{Key: field, Value: 1}}, Options: options.Index().SetSparse(true)})
+	if err != nil {
+		return fmt.Errorf("failed to create %s index: %w", s.name, err)
+	}
+	return nil
+}
+
+// EnsureExpiry removes documents some time after the date in a field.
+func (s *TenantStore[T]) EnsureExpiry(ctx context.Context, field string, after time.Duration) error {
+	_, err := s.collection.Indexes().CreateOne(ctx, mongo.IndexModel{Keys: bson.D{{Key: field, Value: 1}}, Options: options.Index().SetExpireAfterSeconds(int32(after.Seconds()))})
+	if err != nil {
+		return fmt.Errorf("failed to create %s index: %w", s.name, err)
+	}
+	return nil
+}
+
+// Save changes the match, or adds a document with the same values if there is none.
+// The values in added are only set on a new document.
+func (s *TenantStore[T]) Save(ctx context.Context, tenantID string, filter, values, added bson.M) (*T, error) {
+	var doc T
+	update := bson.M{"$set": values}
+	if len(added) > 0 {
+		update["$setOnInsert"] = added
+	}
+	err := s.collection.FindOneAndUpdate(ctx, scoped(tenantID, filter), update,
+		options.FindOneAndUpdate().SetUpsert(true).SetReturnDocument(options.After)).Decode(&doc)
+	if err != nil {
+		return nil, fmt.Errorf("failed to save %s: %w", s.name, err)
+	}
+	return &doc, nil
 }
 
 // Insert adds a document.

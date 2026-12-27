@@ -65,6 +65,7 @@ All tasks from the current implementation session have been completed:
 | **EU invoicing: VAT Directive content, credit notes, EN 16931 e-invoices** | ✅ Completed | 2026-12-25 |
 | **Time tracking: projects, positions, approval, invoices from time, statistics** | ✅ Completed | 2026-12-27 |
 | **Projects linked to orders, invoices, supplier bills, documents and clients, with an overview** | ✅ Completed | 2026-12-27 |
+| **Stripe: payment links, events, refunds, disputes, payouts, fees (phases 1-4 of docs/stripe-plan.md)** | ✅ Completed, not tried with a real account | 2026-12-27 |
 | **Bulgarian: pages, server messages, invoice PDF, password emails** | ✅ Completed | 2026-12-26 |
 | **Suppliers, incoming e-invoices, approval, purchase ledger** | ✅ Completed | 2026-12-25 |
 | **E-invoice provider connector (generic; no provider chosen yet)** | ⚠️ Partial | 2026-12-25 |
@@ -2516,7 +2517,7 @@ complete that did not work yet.
 | Orders, invoices, recorded payments, refunds | Works | API tests, browser tests |
 | Documents, text search | Works | API tests, browser tests |
 | Dashboard, reports, search, notifications | Works | API tests, browser tests |
-| Stripe payments | Written | Not tried with a real Stripe account |
+| Stripe payments, refunds, disputes, payouts | Written | API and browser tests with a fake Stripe; not tried with a real account |
 | Mail (password links, invitations) | Written | Not tried with a real mail server |
 | Docker images, CI, Helm chart | Written | Two images built and run, chart rendered; not deployed |
 

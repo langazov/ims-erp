@@ -25,3 +25,17 @@ func TestCheckSecret(t *testing.T) {
 		})
 	}
 }
+
+func TestNewStripe_LiveKeyOnlyInProduction(t *testing.T) {
+	for _, tt := range []struct {
+		environment, key string
+		connected, ok    bool
+	}{
+		{"development", "", false, true}, {"development", "rk_test_1", true, true}, {"development", "rk_live_1", false, false},
+		{"staging", "sk_live_1", false, false}, {"production", "rk_live_1", true, true},
+	} {
+		stripe, err := newStripe(&config.Config{App: config.AppConfig{Environment: tt.environment}, Payments: config.PaymentsConfig{StripeSecretKey: tt.key}})
+		assert.Equal(t, tt.ok, err == nil, "%s %s", tt.environment, tt.key)
+		assert.Equal(t, tt.connected, stripe != nil, "%s %s", tt.environment, tt.key)
+	}
+}

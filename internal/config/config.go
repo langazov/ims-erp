@@ -8,6 +8,9 @@ import (
 	"github.com/spf13/viper"
 )
 
+// defaultTenantID is the company that is used when nobody chooses one.
+const defaultTenantID = "00000000-0000-0000-0000-000000000001"
+
 type Config struct {
 	App           AppConfig           `mapstructure:"app"`
 	MongoDB       MongoDBConfig       `mapstructure:"mongodb"`
@@ -24,7 +27,7 @@ type Config struct {
 	EInvoicing    EInvoicingConfig    `mapstructure:"einvoicing"`
 }
 
-// SMTPConfig is the mail server for password links. Without a host no mail is sent.
+// SMTPConfig is the mail server for password links and invoices. Without a host no mail is sent.
 type SMTPConfig struct {
 	Host     string `mapstructure:"host"`
 	Port     int    `mapstructure:"port"`
@@ -36,8 +39,9 @@ type SMTPConfig struct {
 // PaymentsConfig holds the payment provider credentials. A provider without
 // credentials is unavailable.
 type PaymentsConfig struct {
-	StripeSecretKey     string `mapstructure:"stripe_secret_key"`
-	StripeWebhookSecret string `mapstructure:"stripe_webhook_secret"`
+	StripeSecretKey     string `mapstructure:"stripe_secret_key"`     // better a restricted key, rk_
+	StripeWebhookSecret string `mapstructure:"stripe_webhook_secret"` // several are separated by commas
+	StripeTenantID      string `mapstructure:"stripe_tenant_id"`      // the company the Stripe account belongs to
 }
 
 // EInvoicingConfig is the service that exchanges e-invoices, such as a Peppol access
@@ -204,7 +208,7 @@ var envKeys = []string{
 	"security.cors_domain",
 	"app.public_url",
 	"smtp.host", "smtp.port", "smtp.username", "smtp.password", "smtp.from",
-	"payments.stripe_secret_key", "payments.stripe_webhook_secret",
+	"payments.stripe_secret_key", "payments.stripe_webhook_secret", "payments.stripe_tenant_id",
 	"einvoicing.url", "einvoicing.api_key", "einvoicing.webhook_secret",
 }
 
@@ -260,6 +264,9 @@ func (c *Config) applyDefaults() {
 	}
 	if len(c.Security.CORSDomain) == 0 {
 		c.Security.CORSDomain = []string{c.App.PublicURL}
+	}
+	if c.Payments.StripeTenantID == "" {
+		c.Payments.StripeTenantID = defaultTenantID
 	}
 	if c.SMTP.Port == 0 {
 		c.SMTP.Port = 587

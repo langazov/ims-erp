@@ -146,7 +146,7 @@ func (rt *Router) Handle(pattern, permission string, handler Handler) {
 			status := WriteError(w, err)
 			// If the client has gone away, its cancelled request is not a fault
 			if status == http.StatusInternalServerError && r.Context().Err() == nil {
-				rt.log.New(r.Context()).Error("Request failed", "method", r.Method, "path", r.URL.Path, "error", err)
+				rt.log.New(r.Context()).Error("Request failed", "method", r.Method, "path", loggedPath(r), "error", err)
 			}
 			return
 		}
@@ -161,7 +161,7 @@ func (rt *Router) HandleRaw(pattern string, handler http.Handler) { rt.mux.Handl
 func (rt *Router) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	defer func() {
 		if cause := recover(); cause != nil {
-			rt.log.New(r.Context()).Error("Panic recovered", "path", r.URL.Path, "error", fmt.Sprint(cause))
+			rt.log.New(r.Context()).Error("Panic recovered", "path", loggedPath(r), "error", fmt.Sprint(cause))
 			WriteError(w, apperr.InternalError("internal error"))
 		}
 	}()
@@ -288,9 +288,18 @@ func RequestID(log *logger.Logger, next http.Handler) http.Handler {
 		recorder.Header().Set("X-Request-ID", id)
 		ctx := logger.WithRequestID(r.Context(), id)
 		next.ServeHTTP(recorder, r.WithContext(ctx))
-		log.New(ctx).Info("HTTP request", "method", r.Method, "path", r.URL.Path,
+		log.New(ctx).Info("HTTP request", "method", r.Method, "path", loggedPath(r),
 			"status", recorder.status, "duration_ms", time.Since(start).Milliseconds())
 	})
+}
+
+// loggedPath leaves out the token of a payment page, which is as good as a password.
+func loggedPath(r *http.Request) string {
+	if before, after, found := strings.Cut(r.URL.Path, "/pay/"); found {
+		_, action, _ := strings.Cut(after, "/")
+		return before + "/pay/***/" + action
+	}
+	return r.URL.Path
 }
 
 type statusRecorder struct {

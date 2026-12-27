@@ -16,8 +16,11 @@
   import Alert from '$lib/shared/components/display/Alert.svelte';
   import Modal from '$lib/shared/components/layout/Modal.svelte';
   import ConfirmModal from '$lib/shared/components/layout/ConfirmModal.svelte';
+  import EmailForm from '../../components/EmailForm.svelte';
   import CreditNoteForm from '../../components/CreditNoteForm.svelte';
   import {
+    createPayLink,
+    deletePayLink,
     deliverInvoice,
     getCreditNotes,
     getInvoiceXml,
@@ -41,6 +44,9 @@
   let showPaymentModal = false;
   let showCreditModal = false;
   let creditNotes: Invoice[] = [];
+  let showEmailModal = false;
+  let showUnlinkModal = false;
+  let changingLink = false;
   let showVoidModal = false;
   let payments: Payment[] = [];
   let downloading = false;
@@ -81,9 +87,8 @@
     { key: 'paid',  label: label('paid', 'f') }
   ];
 
-  function stepState(stepKey: string): 'completed' | 'active' | 'upcoming' {
-    if (!invoice) return 'upcoming';
-    const status = invoice.status;
+  // Takes the status, so that the steps change together with it
+  function stepState(stepKey: string, status: string): 'completed' | 'active' | 'upcoming' {
     if (status === 'cancelled') return 'upcoming';
     const order: Record<string, number> = { draft: 0, sent: 1, overdue: 1, refunded: 1, paid: 2 };
     const current = order[status] ?? 0;
@@ -170,6 +175,35 @@
     } catch (err) {
       toast.error(errorMessage(err, t('The e-invoice could not be sent')));
     }
+  }
+
+  async function changeLink(change: (id: string) => Promise<Invoice>, message: string) {
+    if (!invoice) return;
+    changingLink = true;
+    try {
+      invoice = await change(invoice.id);
+      showUnlinkModal = false;
+      toast.success(message);
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      changingLink = false;
+    }
+  }
+
+  async function copyLink() {
+    if (!invoice) return;
+    try {
+      await navigator.clipboard.writeText(invoice.payUrl);
+      toast.success(t('Payment link copied'));
+    } catch {
+      toast.error(t('The link could not be copied, select it instead'));
+    }
+  }
+
+  function handleEmailed(to: string) {
+    showEmailModal = false;
+    toast.success(t('Sent to {0}', to));
   }
 
   function handleCredited(note: Invoice) {
@@ -270,6 +304,9 @@
             {#if invoice.status !== 'draft' && invoice.status !== 'cancelled'}
               <Button variant="secondary" size="sm" on:click={handleDownloadXml}>{t('Download E-Invoice')}</Button>
             {/if}
+            {#if $canEdit && invoice.status !== 'draft' && invoice.status !== 'cancelled'}
+              <Button variant="secondary" size="sm" on:click={() => (showEmailModal = true)}>{t('Send by Email')}</Button>
+            {/if}
             {#if canCredit}
               <Button variant="secondary" size="sm" on:click={() => (showCreditModal = true)}>{t('Create Credit Note')}</Button>
             {/if}
@@ -288,14 +325,14 @@
       {:else if invoice.status !== 'cancelled'}
         <div class="timeline-wrapper">
           {#each timelineSteps as step, i}
-            <div class="timeline-step" data-state={stepState(step.key)}>
-              <div class="step-dot" data-state={stepState(step.key)}></div>
+            <div class="timeline-step" data-state={stepState(step.key, invoice.status)}>
+              <div class="step-dot" data-state={stepState(step.key, invoice.status)}></div>
               <div class="step-label">{step.label}</div>
             </div>
             {#if i < timelineSteps.length - 1}
               <div
                 class="step-connector"
-                class:step-connector-done={stepState(timelineSteps[i + 1].key) !== 'upcoming'}
+                class:step-connector-done={stepState(timelineSteps[i + 1].key, invoice.status) !== 'upcoming'}
               ></div>
             {/if}
           {/each}
@@ -318,6 +355,22 @@
           <button class="ml-2 font-medium underline" on:click={handleDeliver}>{t('Send again')}</button>
         {/if}
       </Alert>
+    {/if}
+
+    {#if $canEdit && (invoice.payUrl || invoice.canPayOnline)}
+      <Card>
+        <h2 class="section-title">{t('Online payment')}</h2>
+        {#if invoice.payUrl}
+          <p class="mb-3 text-sm text-gray-600 dark:text-gray-400">{t('Whoever has this link can see the amount, download the PDF and pay. It is also in the PDF.')}</p>
+          <div class="flex flex-wrap items-center gap-2">
+            <input class="min-w-0 flex-1 rounded border border-gray-300 bg-gray-50 px-3 py-1.5 text-sm text-gray-700 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200" readonly aria-label={t('Payment link')} value={invoice.payUrl} on:focus={(event) => event.currentTarget.select()} />
+            <Button size="sm" on:click={copyLink}>{t('Copy')}</Button>
+            <Button size="sm" variant="secondary" on:click={() => (showUnlinkModal = true)}>{t('Remove link')}</Button>
+          </div>
+        {:else}
+          <Button size="sm" variant="secondary" loading={changingLink} on:click={() => changeLink(createPayLink, t('Payment link created'))}>{t('Create payment link')}</Button>
+        {/if}
+      </Card>
     {/if}
 
     {#if invoice.seller && invoice.buyer}
@@ -486,6 +539,23 @@
   loading={processingVoid}
   on:confirm={handleVoid}
   on:cancel={() => (showVoidModal = false)}
+/>
+
+{#if invoice}
+  <Modal bind:open={showEmailModal} title={t('Send by Email')} size="md">
+    {#if showEmailModal}<EmailForm {invoice} onsent={handleEmailed} />{/if}
+  </Modal>
+{/if}
+
+<ConfirmModal
+  bind:open={showUnlinkModal}
+  title={t('Remove link')}
+  message={t('The link stops working for good, also where you already sent it. A new one will be different.')}
+  confirmLabel={t('Remove link')}
+  variant="danger"
+  loading={changingLink}
+  on:confirm={() => changeLink(deletePayLink, t('Payment link removed'))}
+  on:cancel={() => (showUnlinkModal = false)}
 />
 
 <style>

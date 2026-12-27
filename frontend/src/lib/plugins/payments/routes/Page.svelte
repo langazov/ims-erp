@@ -163,6 +163,11 @@
       <h1 class="page-title">{t('Payments')}</h1>
       <p class="page-subtitle">{t('Track and manage all payment transactions')}</p>
     </div>
+    <nav class="flex flex-wrap gap-2">
+      <Button variant="secondary" size="sm" on:click={() => goto('/payments/reconcile')}>{t('Reconcile')}</Button>
+      <Button variant="secondary" size="sm" on:click={() => goto('/payments/payouts')}>{t('Payouts')}</Button>
+      <Button variant="secondary" size="sm" on:click={() => goto('/payments/disputes')}>{t('Disputes')}</Button>
+    </nav>
   </div>
 
   <!-- Stats Bar -->

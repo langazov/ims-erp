@@ -16,7 +16,7 @@ import (
 
 // renderInvoice draws an invoice as a PDF. The embedded Go fonts cover Latin, Greek
 // and Cyrillic, which the built-in PDF fonts do not. What the user typed is not translated.
-func renderInvoice(invoice *domain.Invoice, language lang.Language) ([]byte, error) {
+func renderInvoice(invoice *domain.Invoice, payURL string, language lang.Language) ([]byte, error) {
 	w := wording{language}
 	title := w.text("Invoice") + " "
 	if invoice.Type == domain.InvoiceTypeCreditNote {
@@ -141,6 +141,15 @@ func renderInvoice(invoice *domain.Invoice, language lang.Language) ([]byte, err
 		pdf.Ln(4)
 		line("Pay to IBAN %s  %s", invoice.Seller.IBAN, invoice.Seller.BIC)
 	}
+	if payURL != "" {
+		pdf.Ln(2)
+		line("Pay online:")
+		pdf.SetTextColor(29, 78, 216)
+		pdf.SetFont("Go", "", 8.5) // the address fits on one line, so it can be copied
+		pdf.CellFormat(0, 5.5, payURL, "", 1, "L", false, 0, payURL)
+		pdf.SetTextColor(0, 0, 0)
+		pdf.SetFont("Go", "", 9.5)
+	}
 	for _, text := range []string{invoice.Terms, invoice.Notes} {
 		if text != "" {
 			pdf.Ln(5)
@@ -252,6 +261,7 @@ var bulgarianInvoice = map[string]string{
 	"VAT amount":                   "Сума на ДДС",
 	"VAT in %s: %s (1 %s = %s %s)": "ДДС в %s: %s (1 %s = %s %s)",
 	"Pay to IBAN %s  %s":           "Плащане по IBAN %s  %s",
+	"Pay online:":                  "Платете онлайн:",
 
 	" h": " ч", " days": " дни", " months": " мес.", " kg": " кг", " t": " т", " m": " м", " km": " км", " m²": " м²", " m³": " м³", " l": " л", " kWh": " кВтч",
 

@@ -82,7 +82,8 @@ func periodStart(period string) (time.Time, error) {
 	return day, apperr.InvalidArgument("period is not valid")
 }
 
-var netPayment = bson.M{"$subtract": bson.A{"$amount", "$refundedAmount"}}
+// netPayment is what was kept of a payment. Older ones have no lost amount.
+var netPayment = bson.M{"$subtract": bson.A{"$amount", bson.M{"$add": bson.A{"$refundedAmount", bson.M{"$ifNull": bson.A{"$lostAmount", decimal.Zero}}}}}}
 
 func received(from, until time.Time) bson.M {
 	return bson.M{"$match": bson.M{
@@ -688,6 +689,13 @@ func (a *API) notifications(r *httpapi.Request) ([]Notification, error) {
 			result = append(result, Notification{ID: "overdue-" + i.ID.String(), Type: "error", Title: "Invoice " + i.InvoiceNumber + " is overdue",
 				Message: i.AmountDue.StringFixed(2) + " " + i.Currency + " was due on " + i.DueDate.Format("2 January 2006"), URL: "/invoices/" + i.ID.String(), Timestamp: i.DueDate.AddDate(0, 0, 1)})
 		}
+	}
+	if allowed("payment") {
+		list, err := a.paymentNotifications(ctx, tenantID)
+		if err != nil {
+			return nil, err
+		}
+		result = append(result, list...)
 	}
 	if allowed("product") {
 		low, err := a.lowProducts(ctx, tenantID, 20)

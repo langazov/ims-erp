@@ -70,6 +70,8 @@ type invoiceView struct {
 	CorrectsNumber string               `json:"correctsNumber"`
 	CreditReason   string               `json:"creditReason"`
 	Delivery       *domain.Delivery     `json:"delivery"`
+	PayURL         string               `json:"payUrl"`       // where the client can pay, empty without a payment link
+	CanPayOnline   bool                 `json:"canPayOnline"` // a payment link can be created
 	CreatedAt      time.Time            `json:"createdAt"`
 	UpdatedAt      time.Time            `json:"updatedAt"`
 }
@@ -113,6 +115,9 @@ func (a *API) RegisterInvoices(rt *httpapi.Router) {
 	rt.Handle("PUT "+invoices+"/company", "company:write", a.updateCompany)
 	rt.Handle("POST "+invoices+"/{id}/credit-note", "invoice:write", a.createCreditNote)
 	rt.Handle("POST "+invoices+"/{id}/deliver", "invoice:write", a.deliverInvoice)
+	rt.Handle("POST "+invoices+"/{id}/pay-link", "invoice:write", a.createPayLink)
+	rt.Handle("DELETE "+invoices+"/{id}/pay-link", "invoice:write", a.deletePayLink)
+	rt.Handle("POST "+invoices+"/{id}/email", "invoice:write", a.emailInvoice)
 	rt.Handle("GET "+invoices+"/{id}/xml", "invoice:read", a.invoiceXML)
 	rt.Handle("GET "+invoices+"/{id}", "invoice:read", a.getInvoice)
 	rt.Handle("PATCH "+invoices+"/{id}", "invoice:write", a.updateInvoice)
@@ -154,6 +159,7 @@ func (a *API) invoiceViews(ctx context.Context, tenantID string, invoices []doma
 			Type: i.Type, SupplyDate: i.SupplyDate, BuyerReference: i.BuyerReference, PurchaseOrder: i.PurchaseOrder, ExchangeRate: i.ExchangeRate,
 			TaxCurrency: i.TaxCurrency, TaxTotalLocal: i.TaxTotalLocal, VATBreakdown: i.VATBreakdown, Seller: i.Seller, Buyer: i.Buyer,
 			CreditedTotal: i.CreditedTotal, CorrectsID: i.CorrectsID, CorrectsNumber: i.CorrectsNumber, CreditReason: i.CreditReason, Delivery: i.Delivery,
+			PayURL: a.payURL(&i), CanPayOnline: canHaveLink(&i) && a.stripeFor(tenantID) != nil,
 			Items: mapSlice(i.Lines, func(l domain.InvoiceLine) invoiceItemView {
 				return invoiceItemView{l.ID, l.Description, l.Quantity.InexactFloat64(), l.UnitPrice, l.Discount, l.TaxRate, l.Total, l.ProductID, l.UnitCode, l.VATCategory, l.VATReason, l.CreditedQuantity.InexactFloat64(), l.ProjectID}
 			}),
@@ -620,6 +626,11 @@ func (a *API) invoiceFile(r *httpapi.Request) (interface{}, error) {
 	if err != nil {
 		return nil, err
 	}
+	return a.invoicePDF(r, invoice)
+}
+
+// invoicePDF prints an invoice, with the address where it can be paid.
+func (a *API) invoicePDF(r *httpapi.Request, invoice *domain.Invoice) (*httpapi.File, error) {
 	company, err := a.company(r)
 	if err != nil {
 		return nil, err
@@ -627,7 +638,7 @@ func (a *API) invoiceFile(r *httpapi.Request) (interface{}, error) {
 	if err := a.fillParties(r, invoice, company); err != nil {
 		return nil, err
 	}
-	data, err := renderInvoice(invoice, lang.From(r.Context()))
+	data, err := renderInvoice(invoice, a.payURL(invoice), lang.From(r.Context()))
 	if err != nil {
 		return nil, err
 	}

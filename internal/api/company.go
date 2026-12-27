@@ -16,6 +16,7 @@ type companyView struct {
 	domain.Company
 	Currency string `json:"currency"` // in which its country states VAT
 	Provider bool   `json:"provider"` // e-invoices are exchanged automatically
+	Online   bool   `json:"onlinePayments"`
 }
 
 func companyVersion(c *domain.Company) *int64 { return &c.Version }
@@ -44,6 +45,7 @@ func (a *API) getCompany(r *httpapi.Request) (interface{}, error) {
 func (a *API) companyDetail(company *domain.Company) companyView {
 	view := newCompanyView(company)
 	view.Provider = a.provider != nil
+	view.Online = a.stripeFor(company.TenantID.String()) != nil
 	return view
 }
 

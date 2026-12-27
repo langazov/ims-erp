@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { label, locale, server, t } from '$lib/i18n';
+  import { label, server, t, value } from '$lib/i18n';
   import { methodLabels } from '$lib/plugins/payments/methods';
   import { onMount } from 'svelte';
   import { goto } from '$lib/router';
@@ -18,11 +18,13 @@
     refundPayment,
     cancelPayment,
     type Payment,
-    type PaymentStatus,
     type PaymentMethod
   } from '$lib/shared/api/payments';
+  import { day, disputeOver, kept, moment, money, statusVariant, stripeVariant } from '$lib/plugins/payments/display';
+  import { may } from '$lib/plugins/time/display';
   import { toast } from '$lib/shared/stores/toast';
 
+  const canRefund = may('payment:delete');
   let payment: Payment | null = null;
   let loading = true;
   let error: string | null = null;
@@ -37,34 +39,7 @@
   let cancelling = false;
 
   $: paymentId = $page.params.id;
-  $: refundable = payment ? Number((payment.amount - payment.refundedAmount).toFixed(2)) : 0;
-
-  function formatCurrency(s: number, currency = 'USD'): string {
-    return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(s);
-  }
-
-  function formatDate(s: string | null): string {
-    if (!s) return '—';
-    return new Date(s).toLocaleString(locale, {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    });
-  }
-
-  function getStatusVariant(status: PaymentStatus): 'green' | 'yellow' | 'red' | 'gray' | 'blue' {
-    switch (status) {
-      case 'completed': return 'green';
-      case 'pending': return 'yellow';
-      case 'processing': return 'blue';
-      case 'failed': return 'red';
-      case 'refunded': return 'gray';
-      case 'cancelled': return 'gray';
-      default: return 'gray';
-    }
-  }
+  $: refundable = payment ? kept(payment) : 0;
 
   const formatMethodLabel = (method: PaymentMethod) => methodLabels[method] ?? method;
 
@@ -105,8 +80,9 @@
     refundLoading = true;
     refundError = null;
     try {
-      await refundPayment(payment.id, { amount: amt, reason: refundReason.trim() });
-      toast.success(t('Payment refunded successfully'));
+      const refunds = (await refundPayment(payment.id, { amount: amt, reason: refundReason.trim() })).refunds ?? [];
+      if (refunds.at(-1)?.status === 'pending') toast.info(t('The refund was requested. Stripe has not confirmed it yet.'));
+      else toast.success(t('Payment refunded successfully'));
       refundModalOpen = false;
       await loadPayment();
     } catch (e) {
@@ -152,15 +128,22 @@
         <div class="header-info">
           <div class="header-top">
             <h1 class="payment-number">{payment.paymentNumber}</h1>
-            <Badge variant={getStatusVariant(payment.status)} dot>
+            <Badge variant={statusVariant(payment.status)} dot>
               {label(payment.status, 'n')}
             </Badge>
           </div>
           <p class="client-name">{payment.clientName}</p>
         </div>
       </div>
-      <div class="amount-display">{formatCurrency(payment.amount, payment.currency)}</div>
+      <div class="amount-display">{money(payment.amount, payment.currency)}</div>
     </div>
+
+    {#if payment.disputeStatus}
+      <Alert variant={payment.disputeStatus === 'lost' ? 'error' : disputeOver(payment.disputeStatus) ? 'info' : 'warning'} title={t('The client disputed this payment: {0}', value(payment.disputeStatus))}>
+        {#if payment.lostAmount > 0}{t('{0} was taken back, so the invoice is due again.', money(payment.lostAmount, payment.currency))}{/if}
+        <a class="font-medium underline" href="/payments/disputes">{t('Disputes')}</a>
+      </Alert>
+    {/if}
 
     <div class="content-grid">
       <div class="main-col">
@@ -182,12 +165,28 @@
             </div>
             <div class="detail-item">
               <span class="detail-label">{t('Paid At')}</span>
-              <span class="detail-value">{formatDate(payment.paidAt)}</span>
+              <span class="detail-value">{moment(payment.paidAt)}</span>
             </div>
             {#if payment.refundedAmount > 0}
               <div class="detail-item">
                 <span class="detail-label">{label('refunded', 'n')}</span>
-                <span class="detail-value">{formatCurrency(payment.refundedAmount, payment.currency)}</span>
+                <span class="detail-value">{money(payment.refundedAmount, payment.currency)}</span>
+              </div>
+            {/if}
+            {#if payment.settlementCurrency}
+              <div class="detail-item">
+                <span class="detail-label">{t('Stripe fee')}</span>
+                <span class="detail-value">{money(payment.fee, payment.settlementCurrency)}</span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">{t('After the fee')}</span>
+                <span class="detail-value">{money(payment.netAmount, payment.settlementCurrency)}</span>
+              </div>
+            {/if}
+            {#if payment.payoutId}
+              <div class="detail-item">
+                <span class="detail-label">{t('Payout')}</span>
+                <a class="invoice-link" href="/payments/payouts/{payment.payoutId}">{t('View')}</a>
               </div>
             {/if}
             {#if payment.processorResponse}
@@ -204,6 +203,25 @@
             {/if}
           </div>
         </Card>
+
+        {#if payment.refunds?.length}
+          <Card>
+            <h2 class="section-title">{t('Refunds')}</h2>
+            <ul class="space-y-3 text-sm text-gray-700 dark:text-gray-300">
+              {#each payment.refunds as refund (refund.id)}
+                <li>
+                  <span class="font-medium">{money(refund.amount, payment.currency)}</span>
+                  <Badge variant={stripeVariant(refund.status)}>{label(refund.status, 'n')}</Badge>
+                  {day(refund.createdAt)} · {server(refund.reason)}
+                  {#if refund.status === 'failed'}<p class="text-red-600 dark:text-red-400">{t('The money did not reach the client: {0}', server(refund.problem))}</p>{/if}
+                </li>
+              {/each}
+            </ul>
+            {#if payment.refundedAmount > 0}
+              <p class="mt-3 text-sm text-gray-500 dark:text-gray-400">{t('A refund does not change the invoice. Create a credit note for it as well, otherwise the refunded amount is due again.')}</p>
+            {/if}
+          </Card>
+        {/if}
 
         <!-- Invoice -->
         <Card>
@@ -222,11 +240,11 @@
           <div class="details-grid">
             <div class="detail-item">
               <span class="detail-label">{t('Created')}</span>
-              <span class="detail-value">{formatDate(payment.createdAt)}</span>
+              <span class="detail-value">{moment(payment.createdAt)}</span>
             </div>
             <div class="detail-item">
               <span class="detail-label">{t('Last Updated')}</span>
-              <span class="detail-value">{formatDate(payment.updatedAt)}</span>
+              <span class="detail-value">{moment(payment.updatedAt)}</span>
             </div>
           </div>
         </Card>
@@ -241,12 +259,18 @@
               <a class="invoice-link" href={payment.checkoutUrl} target="_blank" rel="noopener noreferrer">{t('Open payment page')}</a>
               <p class="text-sm text-gray-500">{t('Send this page\'s address to the client. The invoice is paid once Stripe confirms it.')}</p>
             {/if}
-            {#if payment.status === 'completed' && refundable > 0}
+            {#if payment.stripeUrl}
+              <a class="invoice-link" href={payment.stripeUrl} target="_blank" rel="noopener noreferrer">{t('Open in Stripe')}</a>
+            {/if}
+            {#if payment.submitted}
+              <p class="text-sm text-gray-500">{t('The client has paid. Stripe is waiting for the money, which can take a few days.')}</p>
+            {/if}
+            {#if payment.status === 'completed' && refundable > 0 && $canRefund}
               <Button variant="secondary" on:click={openRefundModal}>
                 {t('Refund Payment')}
               </Button>
             {/if}
-            {#if payment.status === 'pending' || payment.status === 'processing'}
+            {#if payment.status === 'pending' || (payment.status === 'processing' && !payment.submitted)}
               <Button variant="danger" on:click={() => (cancelModalOpen = true)}>
                 {t('Cancel Payment')}
               </Button>

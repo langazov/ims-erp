@@ -180,7 +180,7 @@ on the sign-in page or under Settings is kept in that browser.
 | Product Service | 8085 | Products, categories, variants, pricing |
 | Order Service | 8086 | Orders from creation to delivery |
 | Warehouse Service | 8087 | Warehouses, locations, operations |
-| Payment Service | 8088 | Payments, refunds, Stripe webhook |
+| Payment Service | 8088 | Payments and refunds; Stripe: payment links, disputes, payouts and fees |
 | Invoice Service | 8089 | Invoices, suppliers, bills and the purchase ledger; time tracking |
 | Analytics Service | 8090 | Dashboard, reports, activity, search, notifications |
 | Document Service | 8091 | Files and their text |
@@ -233,14 +233,42 @@ named by `ERP_CONFIG`. Environment variables override it: `ERP_MONGODB_URI`, `ER
 
 - `ERP_AUTH_JWT_SECRET` is required and must be the same for all services. In production they
   refuse to start with the development value or with fewer than 32 characters.
-- `ERP_SMTP_HOST` and the other `ERP_SMTP_*` values make password and invitation links go out by mail.
-- `ERP_PAYMENTS_STRIPE_SECRET_KEY` and `ERP_PAYMENTS_STRIPE_WEBHOOK_SECRET` turn on online payments.
+- `ERP_SMTP_HOST` and the other `ERP_SMTP_*` values make password and invitation links and invoices go out by mail.
+- `ERP_PAYMENTS_STRIPE_SECRET_KEY` and `ERP_PAYMENTS_STRIPE_WEBHOOK_SECRET` turn on online payments, see below. The
+  payment and the invoice service need the same values.
 - `ERP_EINVOICING_URL`, `ERP_EINVOICING_API_KEY` and `ERP_EINVOICING_WEBHOOK_SECRET` of the invoice service connect an
   e-invoice provider, see below.
 - `ERP_MINIO_ENDPOINT` stores documents in S3 or MinIO. Without it they are stored in MongoDB.
 - `ERP_GATEWAY_<NAME>_URL` tells the gateway where a service is.
 
 The text of PDFs and pictures is read with `pdftotext` and `tesseract` if they are installed.
+
+## Online payments with Stripe
+
+One Stripe account serves one company of an installation, `ERP_PAYMENTS_STRIPE_TENANT_ID` (the default company if it is
+not set). Others are not offered online payments. Live keys are refused unless `ERP_APP_ENVIRONMENT` is `production`.
+
+1. Create a restricted key (`rk_test_…`, in a sandbox first). It needs write access to Checkout Sessions and to Charges and
+   Refunds, and read access to Payment Intents, Disputes, Balance and Balance Transactions, and Payouts.
+2. Set `ERP_PAYMENTS_STRIPE_SECRET_KEY`. Settings → Online payments shows whether it works after "Compare now".
+3. Add a webhook endpoint `https://<your address>/api/v1/payments/webhooks/stripe` with API version `2026-12-16.endive`
+   and these events, and put its secret into `ERP_PAYMENTS_STRIPE_WEBHOOK_SECRET`:
+   - `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`,
+     `checkout.session.expired`
+   - `refund.created`, `refund.updated`, `refund.failed`
+   - `charge.dispute.created`, `charge.dispute.updated`, `charge.dispute.closed`
+   - `payout.created`, `payout.updated`, `payout.paid`, `payout.failed`, `payout.canceled`, `payout.reconciliation_completed`
+
+   For a local installation run `stripe listen --forward-to localhost:8080/api/v1/payments/webhooks/stripe` instead; it
+   prints the secret. While a secret is being replaced, set both, separated by a comma.
+4. Choose the payment methods in Stripe's Dashboard. The code does not list them.
+
+The webhook only stores that something happened. A worker of the payment service asks Stripe for the current state every 3
+seconds, so repeated, late or reordered messages do no harm. An hourly comparison finds what a lost message missed.
+Messages that keep failing appear in Settings with "Try again".
+
+A refund returns money but does not change the invoice: create a credit note as well, or the amount is due again. The
+invoice of a disputed payment stays paid until the dispute is lost.
 
 ## Tests
 

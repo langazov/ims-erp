@@ -55,6 +55,9 @@ const PAGES = [
   '/payments',
   '/payments/new',
   '/payments/reconcile',
+  '/payments/payouts',
+  '/payments/payouts/1',
+  '/payments/disputes',
   '/payments/1',
   '/suppliers',
   '/suppliers/new',
@@ -95,8 +98,10 @@ const record = {
   total: 10, amount: 10, amountPaid: 0, amountDue: 10, currency: 'USD', method: 'card', notes: '',
   mimeType: 'application/pdf', size: 1, url: '', thumbnailUrl: null, ocrText: null, entityType: null, entityId: null,
   projects: [{ id: '1', name: 'P' }], projectId: '1', projectName: 'P', number: 'B-1', supplierId: '1', source: 'manual', payable: 10, warnings: ['Check it'], seller: { name: 'S', vatNumber: '', address }, iban: '', vatPeriod: '', vatCredit: '',
-  uploadedBy: 'U', movementType: 'receipt', reference: 'REC-1', toWarehouseId: null, createdByName: 'U', operationCount: 0, sortOrder: 0, salePrice: null, trackStock: true, permissions: ['*'], userCount: 1, isSystem: true, unitCost: 5, totalValue: 25, module: 'order', action: 'created', entityName: 'ORD-1', detail: '', userEmail: 'u@example.com', zone: '', aisle: '', rack: '', bin: '', isActive: true, variants: [], slug: 'code-1', parentId: null, terms: '', taxRate: 0, refundedAmount: 0, paidAt: now, ocrConfidence: 0, processingNote: '', issueDate: now, dueDate: now, createdAt: now, updatedAt: now
+  uploadedBy: 'U', movementType: 'receipt', reference: 'REC-1', toWarehouseId: null, createdByName: 'U', operationCount: 0, sortOrder: 0, salePrice: null, trackStock: true, permissions: ['*'], userCount: 1, isSystem: true, unitCost: 5, totalValue: 25, module: 'order', action: 'created', entityName: 'ORD-1', detail: '', userEmail: 'u@example.com', zone: '', aisle: '', rack: '', bin: '', isActive: true, variants: [], slug: 'code-1', parentId: null, terms: '', taxRate: 0, refundedAmount: 0, lostAmount: 2, disputeStatus: 'needs_response', refunds: [{ id: '1', amount: 1, reason: 'Returned', status: 'failed', problem: 'lost', createdAt: '2026-01-01T00:00:00Z' }], fee: 1, netAmount: 9, settlementCurrency: 'EUR', exchangeRate: 0, payoutId: '1', stripeUrl: 'https://dashboard.stripe.com/', submitted: false, payUrl: 'http://localhost:5173/pay/abc', canPayOnline: true, paidAt: now, ocrConfidence: 0, processingNote: '', issueDate: now, dueDate: now, createdAt: now, updatedAt: now
 };
+
+const payout = { id: '1', stripeId: 'po_1', amount: 8, currency: 'EUR', status: 'paid', automatic: true, problem: '', arrivesAt: now, itemized: true, payments: 10, refunds: 0, disputes: 0, fees: 2, other: 0, difference: 0, createdAt: now };
 
 const today = new Date().toLocaleDateString('sv-SE');
 const project = { id: '1', name: 'P', clientId: '1', clientName: 'C', description: '', status: 'active', currency: 'EUR', purchaseOrder: '', billing: 'hourly', members: [{ userId: '1', userName: 'U', positionId: '1', positionName: 'P', rate: 5 }] };
@@ -133,7 +138,13 @@ async function stubApi(page: Page): Promise<void> {
     let json: unknown = { data: [record], total: 1, page: 1, pageSize: 20, totalPages: 1 };
     if (path === 'roles/permissions') json = { modules: ['client', 'user'], actions: ['read', 'write', 'delete'] };
     else if (/^(warehouses\/1\/(locations|operations)|analytics\/(top-clients|payment-methods)|search|notifications|products\/categories|products\/1\/variants|inventory\/low-stock)$/.test(path)) json = [];
-    else if (path === 'invoices/company') json = { ...record, vatNumber: '', registrationNumber: '', iban: '', bic: '', electronicAddress: '', numbering: 'yearly', currency: 'EUR' };
+    else if (path === 'invoices/company') json = { ...record, vatNumber: '', registrationNumber: '', iban: '', bic: '', electronicAddress: '', numbering: 'yearly', currency: 'EUR', onlinePayments: true, paymentLinksOff: false };
+    else if (path === 'payments/stripe/status') json = { connected: true, live: false, webhook: false, lastEventAt: now, lastSyncAt: null, lastSyncError: 'Stripe is not available, try again later', waitingEvents: 0, failedEvents: 1, openDisputes: 1 };
+    else if (path === 'payments/stripe/events') json = { data: [{ id: 'evt_1', type: 'payout.paid', error: 'internal error', status: 'failed', createdAt: now }], total: 1, page: 1, pageSize: 20, totalPages: 1 };
+    else if (path === 'payments/stripe/fees') json = [{ month: '2026-01', currency: 'EUR', total: 1.5 }];
+    else if (path === 'payments/stripe/disputes') json = { data: [{ ...record, paymentId: '1', reason: 'fraudulent', status: 'needs_response', needsReply: true, replyBy: now, fee: 20, feeCurrency: 'EUR' }], total: 1, page: 1, pageSize: 20, totalPages: 1 };
+    else if (path === 'payments/stripe/payouts') json = { data: [payout], total: 1, page: 1, pageSize: 20, totalPages: 1 };
+    else if (path === 'payments/stripe/payouts/1') json = { ...payout, lines: [{ id: 'txn_1', kind: 'payment', description: '', paymentId: '1', paymentNumber: 'PAY-1', amount: 10, fee: 1, net: 9, currency: 'EUR', createdAt: now }, { id: 'txn_2', kind: 'fee', description: 'Stripe', paymentId: null, paymentNumber: '', amount: -1, fee: 0, net: -1, currency: 'EUR', createdAt: now }] };
     else if (path === 'bills/vat-ledger') json = { period: '2026-01', currency: 'EUR', entries: [], total: { fullBase: 0, fullVat: 0, partialBase: 0, partialVat: 0, noCreditBase: 0, noCreditVat: 0, selfAssessedBase: 0 } };
     else if (path === 'time/timer') return route.fulfill({ status: 204, headers });
     else if (path === 'time/people' || path === 'time/positions') json = [{ id: '1', name: 'P', rate: 5 }];
@@ -188,6 +199,30 @@ test('the profile menu shows the signed-in user', async ({ page }) => {
   await expect(page.locator('.user-profile-dropdown')).toContainText('Ada Min');
 });
 
+test('a client pays an invoice without an account', async ({ page }) => {
+  let state = 'open';
+  let checks = 0;
+  const invoice = () => ({ seller: 'Acme Ltd', invoiceNumber: 'INV-7', currency: 'EUR', total: 100, amountDue: 60, dueDate: '2026-02-01T00:00:00Z', state });
+  await page.route(/\/api\/(v1\/)?pay\//, async (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fallback();
+    const headers = { 'access-control-allow-origin': 'http://localhost:5173', 'access-control-allow-credentials': 'true' };
+    const path = route.request().url();
+    if (path.includes('/pay/unknown')) return route.fulfill({ status: 404, json: { message: 'this payment link is not valid' }, headers });
+    if (path.endsWith('/refresh') && ++checks > 1) state = 'paid';
+    await route.fulfill({ json: path.endsWith('/checkout') ? { url: 'http://localhost:5173/pay/abc?done=1' } : invoice(), headers });
+  });
+  await page.goto('/pay/abc');
+  await expect(page.getByTestId('amount-due')).toHaveText('€60.00');
+  await expect(page.locator('aside.sidebar')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Pay €60.00' }).click();
+  await expect(page).toHaveURL(/done=1/);
+  await expect(page.getByText('This invoice is paid. Thank you!')).toBeVisible();
+  await page.getByRole('button', { name: 'Български' }).click();
+  await expect(page.getByText('Фактурата е платена. Благодарим Ви!')).toBeVisible();
+  await page.goto('/pay/unknown');
+  await expect(page.getByRole('alert')).toContainText('Връзката за плащане не е валидна');
+});
+
 test('signed-out visitors go to login', async ({ page }) => {
   await page.goto('/clients');
   await expect(page).toHaveURL('/login');
@@ -234,7 +269,7 @@ test('unknown URLs show the 404 page', async ({ page }) => {
 
 // Values of the stubs, names and abbreviations that are the same in Bulgarian
 const LATIN = new Set(
-  `${JSON.stringify(record)} ERP System Ada Min Smoke Record IMS Team Stripe Peppol English SKU PDF CSV TSV XML IBAN BIC EUR USD INV PROD Word Excel PowerPoint Enter
+  `${JSON.stringify(record)} ERP System Ada Min Smoke Record IMS Team Stripe STRIPE payout paid Peppol English SKU PDF CSV TSV XML IBAN BIC EUR USD INV PROD Word Excel PowerPoint Enter
   active inactive suspended name email phone status creditLimit clients vie example com contact acme Acme Corp NaN`.match(/[A-Za-z]+/g)
 );
 

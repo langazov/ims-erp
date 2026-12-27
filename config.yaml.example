@@ -107,7 +107,8 @@ security:
     - "DELETE"
   max_request_body_size: 10485760
 
-# Optional: without a host no mail is sent and links are shown to the administrator
+# Optional: without a host no mail is sent, links are shown to the administrator and invoices
+# cannot be emailed
 smtp:
   host: ""
   port: 587
@@ -115,10 +116,12 @@ smtp:
   password: ""
   from: ""
 
-# Optional: without keys online payments are not offered
+# Optional: without keys online payments are not offered. Use a restricted key (rk_...), see
+# DEVELOPMENT.md
 payments:
   stripe_secret_key: ""
-  stripe_webhook_secret: ""
+  stripe_webhook_secret: "" # two separated by a comma while one is replaced
+  stripe_tenant_id: "" # the company that owns the Stripe account, empty for the default one
 
 # The service that exchanges e-invoices, see DEVELOPMENT.md. Without a url they are
 # downloaded and uploaded by hand.
