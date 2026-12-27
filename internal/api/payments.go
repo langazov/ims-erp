@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/ims-erp/system/internal/auth"
 	"github.com/ims-erp/system/internal/domain"
 	"github.com/ims-erp/system/internal/httpapi"
 	"github.com/ims-erp/system/internal/payments"
@@ -70,7 +71,7 @@ func (a *API) RegisterPayments(rt *httpapi.Router) {
 	rt.Handle("GET "+path+"/invoice/{invoiceId}", "payment:read", a.invoicePayments)
 	rt.Handle("GET "+path+"/{id}", "payment:read", a.getPayment)
 	rt.Handle("POST "+path+"/{id}/process", "payment:write", a.processPayment)
-	rt.Handle("POST "+path+"/{id}/refund", "payment:delete", a.refundPayment)
+	rt.Handle("POST "+path+"/{id}/refund", auth.PaymentRefund, a.refundPayment)
 	rt.Handle("POST "+path+"/{id}/cancel", "payment:write", a.cancelPayment)
 	a.registerStripe(rt)
 	a.registerPayPages(rt)

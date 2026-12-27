@@ -188,7 +188,7 @@
       <p class="page-description">{t('Manage invoices and track payments')}</p>
     </div>
     <div class="header-actions">
-      <Button variant="primary" on:click={() => goto('/invoices/new')}>
+      <Button needs={['invoice:write', 'client:read']} variant="primary" on:click={() => goto('/invoices/new')}>
         {t('+ Create Invoice')}
       </Button>
     </div>
@@ -296,10 +296,10 @@
                     {t('View')}
                   </Button>
                   {#if invoice.status === 'draft'}
-                    <Button variant="ghost" size="sm" on:click={(e) => handleEdit(invoice, e)}>
+                    <Button needs="invoice:write" variant="ghost" size="sm" on:click={(e) => handleEdit(invoice, e)}>
                       {t('Edit')}
                     </Button>
-                  <Button variant="ghost" size="sm" on:click={(e) => handleDeleteClick(invoice, e)}>
+                  <Button needs="invoice:delete" variant="ghost" size="sm" on:click={(e) => handleDeleteClick(invoice, e)}>
                     {t('Delete')}
                   </Button>
                   {/if}

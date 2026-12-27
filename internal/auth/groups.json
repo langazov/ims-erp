@@ -1,0 +1,68 @@
+{
+  "ERP Administrators": { "description": "Full access to the ERP", "scopes": ["erp:admin"] },
+  "ERP Managers": {
+    "description": "All ERP modules for daily work, with approvals and refunds",
+    "scopes": [
+      "erp:client:read", "erp:client:write", "erp:client:delete", "erp:client:credit",
+      "erp:product:read", "erp:product:write", "erp:product:delete", "erp:product:cost",
+      "erp:inventory:read", "erp:inventory:write", "erp:inventory:approve",
+      "erp:warehouse:read", "erp:warehouse:write", "erp:warehouse:delete",
+      "erp:order:read", "erp:order:write", "erp:order:delete",
+      "erp:invoice:read", "erp:invoice:write", "erp:invoice:delete", "erp:invoice:issue", "erp:invoice:credit",
+      "erp:payment:read", "erp:payment:write", "erp:payment:refund", "erp:payment:stripe",
+      "erp:purchase:read", "erp:purchase:write", "erp:purchase:delete", "erp:purchase:approve", "erp:purchase:pay",
+      "erp:time:read", "erp:time:write", "erp:time:approve", "erp:time:manage",
+      "erp:document:read", "erp:document:write", "erp:document:delete",
+      "erp:analytics:read", "erp:user:read"
+    ]
+  },
+  "ERP Accountants": {
+    "description": "Invoices, payments and bills in the ERP",
+    "scopes": [
+      "erp:client:read", "erp:order:read", "erp:time:read", "erp:analytics:read",
+      "erp:invoice:read", "erp:invoice:write", "erp:invoice:issue", "erp:invoice:credit",
+      "erp:payment:read", "erp:payment:write", "erp:payment:refund",
+      "erp:purchase:read", "erp:purchase:write", "erp:purchase:pay",
+      "erp:document:read", "erp:document:write"
+    ]
+  },
+  "ERP Purchasing": {
+    "description": "Suppliers and their bills in the ERP",
+    "scopes": [
+      "erp:product:read", "erp:product:cost", "erp:inventory:read",
+      "erp:purchase:read", "erp:purchase:write",
+      "erp:document:read", "erp:document:write"
+    ]
+  },
+  "ERP Sales": {
+    "description": "Clients, orders and draft invoices in the ERP",
+    "scopes": [
+      "erp:product:read", "erp:inventory:read",
+      "erp:client:read", "erp:client:write", "erp:order:read", "erp:order:write",
+      "erp:invoice:read", "erp:invoice:write",
+      "erp:document:read", "erp:document:write"
+    ]
+  },
+  "ERP Warehouse": {
+    "description": "Stock and warehouses in the ERP",
+    "scopes": [
+      "erp:product:read", "erp:order:read",
+      "erp:inventory:read", "erp:inventory:write", "erp:warehouse:read", "erp:warehouse:write"
+    ]
+  },
+  "ERP Project Managers": {
+    "description": "Projects and everyone's time in the ERP",
+    "scopes": [
+      "erp:client:read", "erp:order:read", "erp:invoice:read",
+      "erp:time:read", "erp:time:write", "erp:time:approve", "erp:time:manage"
+    ]
+  },
+  "ERP Employees": { "description": "Own time in the ERP", "scopes": ["erp:time:read", "erp:time:write"] },
+  "ERP Auditors": {
+    "description": "Read-only access to everything in the ERP",
+    "scopes": [
+      "erp:client:read", "erp:product:read", "erp:product:cost", "erp:inventory:read", "erp:warehouse:read", "erp:order:read",
+      "erp:invoice:read", "erp:payment:read", "erp:purchase:read", "erp:time:read", "erp:document:read", "erp:analytics:read", "erp:user:read"
+    ]
+  }
+}

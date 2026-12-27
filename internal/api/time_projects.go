@@ -16,9 +16,9 @@ import (
 	"go.mongodb.org/mongo-driver/bson"
 )
 
-// manageTime is the permission to set up projects, approve and invoice time, and see
-// rates and everyone's time. With only time:write a person enters their own time.
-const manageTime = "time:delete"
+// manageTime is the permission to set up projects, invoice time, and see rates and
+// everyone's time. With only time:write a person enters their own time.
+const manageTime = auth.TimeManage
 
 const maxMembers = 500
 
@@ -26,13 +26,16 @@ func positionVersion(p *domain.Position) *int64 { return &p.Version }
 func projectVersion(p *domain.Project) *int64   { return &p.Version }
 
 func managesTime(r *httpapi.Request) bool {
-	return httpapi.Allowed(r.Identity.Permissions, manageTime)
+	return r.May(manageTime)
 }
+
+// seesAllTime also includes those who approve time but do not see rates.
+func seesAllTime(r *httpapi.Request) bool { return managesTime(r) || r.May(auth.TimeApprove) }
 
 // RegisterTime adds the time tracking endpoints.
 func (a *API) RegisterTime(rt *httpapi.Router) {
 	module := base + "/time"
-	rt.Handle("GET "+module+"/people", manageTime, a.listPeople)
+	rt.Handle("GET "+module+"/people", "time:read", a.listPeople)
 	rt.Handle("GET "+module+"/positions", "time:read", a.listPositions)
 	rt.Handle("POST "+module+"/positions", manageTime, a.createPosition)
 	rt.Handle("PATCH "+module+"/positions/{id}", manageTime, a.updatePosition)
@@ -70,6 +73,9 @@ type personView struct {
 
 // listPeople returns everyone who can be put on a project.
 func (a *API) listPeople(r *httpapi.Request) (interface{}, error) {
+	if !seesAllTime(r) {
+		return nil, apperr.Forbidden("you do not have permission to do this")
+	}
 	people := []personView{}
 	for page := 1; ; page++ {
 		users, total, err := a.users.List(r.Context(), r.TenantID(), bson.M{"status": domain.UserStatusActive}, repository.ListOptions{Page: page, PageSize: 200})
@@ -227,10 +233,10 @@ func (a *API) positionNames(ctx context.Context, tenantID string, ids []uuid.UUI
 	return names(ctx, a.positions, tenantID, ids, func(p domain.Position) (uuid.UUID, string) { return p.ID, p.Name })
 }
 
-// projectViews adds names. Someone who does not manage time sees their own places on
-// the project and no rates.
+// projectViews adds names. Only those who manage time see rates. Someone who does not
+// approve time either sees just their own places on the project.
 func (a *API) projectViews(r *httpapi.Request, projects []domain.Project) ([]projectView, error) {
-	manager := managesTime(r)
+	manager, everyone := managesTime(r), seesAllTime(r)
 	var clientIDs, userIDs, positionIDs []uuid.UUID
 	for _, project := range projects {
 		clientIDs = append(clientIDs, project.ClientID)
@@ -254,7 +260,7 @@ func (a *API) projectViews(r *httpapi.Request, projects []domain.Project) ([]pro
 		p.Billing = cmp.Or(p.Billing, domain.BillingHourly)
 		view := projectView{Project: p, ClientName: clients[p.ClientID], Members: []memberView{}}
 		for _, member := range p.Members {
-			if !manager && member.UserID != r.User {
+			if !everyone && member.UserID != r.User {
 				continue
 			}
 			one := memberView{UserID: member.UserID, UserName: users[member.UserID], PositionID: member.PositionID, PositionName: positions[member.PositionID]}
@@ -285,7 +291,7 @@ func (a *API) listProjects(r *httpapi.Request) (interface{}, error) {
 			filter[field] = value
 		}
 	}
-	if !managesTime(r) {
+	if !seesAllTime(r) {
 		filter["members.userId"] = r.User
 	}
 	page, err := a.projects.List(r.Context(), r.TenantID(), filter, r.ListOptions(map[string]string{"name": "name", "status": "status", "createdAt": "createdAt"}))
@@ -309,7 +315,7 @@ func (a *API) getProject(r *httpapi.Request) (interface{}, error) {
 	if err != nil {
 		return nil, err
 	}
-	if !managesTime(r) && !project.HasUser(r.User) {
+	if !seesAllTime(r) && !project.HasUser(r.User) {
 		return nil, apperr.NotFound("project not found")
 	}
 	return a.projectView(r, project)

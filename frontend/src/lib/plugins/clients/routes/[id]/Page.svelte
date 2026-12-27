@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { can } from '$lib/shared/stores/permissions';
+  import Link from '$lib/shared/components/display/Link.svelte';
   import { locale, t, value } from '$lib/i18n';
   import { onMount } from 'svelte';
   import { page } from '$lib/router';
@@ -169,10 +171,10 @@
             {saving ? t('Saving...') : t('Save Changes')}
           </Button>
         {:else}
-          <Button variant="secondary" on:click={startEditing}>
+          <Button needs="client:write" variant="secondary" on:click={startEditing}>
             {t('Edit')}
           </Button>
-          <Button variant="danger" on:click={handleDelete}>
+          <Button needs="client:delete" variant="danger" on:click={handleDelete}>
             {t('Delete')}
           </Button>
         {/if}
@@ -246,6 +248,7 @@
         {#if editing}
           <Input
             id="creditLimit"
+              disabled={!$can('client:credit')}
             label={t('Credit Limit')}
             type="number"
             bind:value={editCreditLimit}
@@ -314,13 +317,13 @@
           <h2 class="card-title">{t('Projects')}</h2>
           <ul class="space-y-2 text-sm">
             {#each projects as project (project.id)}
-              <li><a class="text-primary-600 hover:underline" href="/time/projects/{project.id}">{project.name}</a>{#if project.status !== 'active'} <Badge variant="gray">{value(project.status)}</Badge>{/if}</li>
+              <li><Link class="text-primary-600 hover:underline" href="/time/projects/{project.id}">{project.name}</Link>{#if project.status !== 'active'} <Badge variant="gray">{value(project.status)}</Badge>{/if}</li>
             {:else}
               <li class="no-tags">{t('No projects for this client')}</li>
             {/each}
           </ul>
           {#if $canManage && client.status === 'active'}
-            <div class="mt-3"><Button variant="secondary" size="sm" on:click={() => goto(`/time/projects/new?clientId=${client?.id}`)}>{t('New Project')}</Button></div>
+            <div class="mt-3"><Button needs={['time:read', 'time:manage']} variant="secondary" size="sm" on:click={() => goto(`/time/projects/new?clientId=${client?.id}`)}>{t('New Project')}</Button></div>
           {/if}
         </Card>
       {/if}

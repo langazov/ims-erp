@@ -42,7 +42,7 @@ func (a *API) checkProject(r *httpapi.Request, projectID, clientID *uuid.UUID) e
 	if err != nil {
 		return err
 	}
-	if !managesTime(r) && !project.HasUser(r.User) {
+	if !seesAllTime(r) && !project.HasUser(r.User) {
 		return apperr.NotFound("project not found")
 	}
 	if clientID != nil && project.ClientID != *clientID {
@@ -223,7 +223,7 @@ func (a *API) projectSummary(r *httpapi.Request) (interface{}, error) {
 	if err != nil {
 		return nil, err
 	}
-	allowed := func(module string) bool { return httpapi.Allowed(r.Identity.Permissions, module+":read") }
+	allowed := func(module string) bool { return r.May(module + ":read") }
 	summary := &projectSummary{Ordered: perCurrency{}, Invoiced: perCurrency{}, Drafts: perCurrency{}, Unbilled: perCurrency{}, Costs: perCurrency{}}
 
 	rows, err := a.timeRows(ctx, tenantID, bson.M{"projectId": id})

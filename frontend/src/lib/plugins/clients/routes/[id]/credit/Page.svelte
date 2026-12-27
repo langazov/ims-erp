@@ -133,7 +133,7 @@
       <p class="page-description">{t('Monitor and manage client credit limits and balances')}</p>
     </div>
     <div class="header-actions">
-      <Button variant="primary" on:click={openAdjustModal}>
+      <Button needs="client:credit" variant="primary" on:click={openAdjustModal}>
         {t('Adjust Credit Limit')}
       </Button>
     </div>

@@ -9,7 +9,7 @@ export interface Product {
   description: string;
   category: string;
   price: number;
-  cost: number;
+  cost?: number;
   /** Only while a sale is running */
   salePrice: number | null;
   stockQuantity: number;
@@ -79,7 +79,7 @@ export async function updateProduct(id: string, data: Partial<{
   description: string;
   category: string;
   price: number;
-  cost: number;
+  cost?: number;
   stockQuantity: number;
   lowStockThreshold: number;
   unit: string;

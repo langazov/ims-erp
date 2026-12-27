@@ -101,7 +101,7 @@ class ApiClient {
     }
     if (response.ok) return response;
 
-    const signsIn = /^\/auth\/(login|refresh|forgot-password|reset-password)/.test(endpoint);
+    const signsIn = /^\/auth\/(login|options|authy\/session|refresh|forgot-password|reset-password)/.test(endpoint);
     if (response.status === 401 && retry && !signsIn && this.renewToken) {
       // Several requests can fail at once; they all wait for the same new token
       this.renewing ??= this.renewToken().finally(() => (this.renewing = null));
@@ -114,6 +114,11 @@ class ApiClient {
   /** Downloads a file that needs the access token. */
   async download(endpoint: string): Promise<Blob> {
     return (await this.send(endpoint, {})).blob();
+  }
+
+  /** The full address of an endpoint, for leaving the application. */
+  address(endpoint: string, params?: Record<string, string>): string {
+    return this.buildUrl(endpoint, params);
   }
 
   /** Turns a path sent by the server, such as a document link, into a full address. */

@@ -5,7 +5,7 @@
   import { goto } from '$lib/router';
   import { page } from '$lib/router';
   import ProjectLink from '$lib/plugins/time/components/ProjectLink.svelte';
-  import { may } from '$lib/plugins/time/display';
+  import { may } from '$lib/shared/stores/permissions';
   import Button from '$lib/shared/components/forms/Button.svelte';
   import Input from '$lib/shared/components/forms/Input.svelte';
   import Card from '$lib/shared/components/layout/Card.svelte';
@@ -25,7 +25,7 @@
   import { toast } from '$lib/shared/stores/toast';
 
   const canEdit = may('order:write');
-  const canManage = may('time:delete');
+  const canManage = may('time:manage');
   let order: Order | null = null;
   let loading = true;
   let error: string | null = null;
@@ -302,7 +302,7 @@
           <h2 class="section-title">{t('Order Actions')}</h2>
           <div class="actions-list">
             {#if order.status === 'pending'}
-              <Button
+              <Button needs="order:write"
                 variant="primary"
                 on:click={handleConfirmOrder}
                 loading={actionLoading}
@@ -312,7 +312,7 @@
               </Button>
             {/if}
             {#if order.status === 'confirmed'}
-              <Button
+              <Button needs="order:write"
                 variant="primary"
                 on:click={handleMarkProcessing}
                 loading={actionLoading}
@@ -322,7 +322,7 @@
               </Button>
             {/if}
             {#if order.status === 'processing'}
-              <Button
+              <Button needs="order:write"
                 variant="primary"
                 on:click={() => (shipModalOpen = true)}
                 disabled={actionLoading}
@@ -331,7 +331,7 @@
               </Button>
             {/if}
             {#if order.status === 'shipped'}
-              <Button
+              <Button needs="order:write"
                 variant="primary"
                 on:click={handleMarkDelivered}
                 loading={actionLoading}
@@ -341,15 +341,15 @@
               </Button>
             {/if}
             {#if order.invoiceId}
-              <Button variant="secondary" on:click={() => goto(`/invoices/${order?.invoiceId}`)}>{t('View Invoice')}</Button>
+              <Button needs="invoice:read" variant="secondary" on:click={() => goto(`/invoices/${order?.invoiceId}`)}>{t('View Invoice')}</Button>
             {:else if order.status !== 'pending' && order.status !== 'cancelled'}
-              <Button variant="secondary" on:click={handleInvoice} disabled={actionLoading}>{t('Create Invoice')}</Button>
+              <Button needs="invoice:write" variant="secondary" on:click={handleInvoice} disabled={actionLoading}>{t('Create Invoice')}</Button>
             {/if}
             {#if !order.projectId && order.status !== 'cancelled' && $canEdit && $canManage}
-              <Button variant="secondary" on:click={() => goto(`/time/projects/new?orderId=${order?.id}`)}>{t('Create Project')}</Button>
+              <Button needs={['time:read', 'time:manage', 'client:read']} variant="secondary" on:click={() => goto(`/time/projects/new?orderId=${order?.id}`)}>{t('Create Project')}</Button>
             {/if}
             {#if order.status !== 'shipped' && order.status !== 'delivered' && order.status !== 'cancelled'}
-              <Button
+              <Button needs="order:write"
                 variant="danger"
                 on:click={() => (cancelModalOpen = true)}
                 disabled={actionLoading}

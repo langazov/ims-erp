@@ -140,10 +140,11 @@ func public(method, path string) bool {
 	parts := strings.Split(path, "/")
 	switch method {
 	case http.MethodPost:
-		return slices.Contains([]string{"auth/login", "auth/refresh", "auth/forgot-password", "auth/reset-password", "payments/webhooks/stripe", "bills/incoming"}, path) ||
+		return slices.Contains([]string{"auth/login", "auth/authy/session", "auth/refresh", "auth/forgot-password", "auth/reset-password", "payments/webhooks/stripe", "bills/incoming"}, path) ||
 			len(parts) == 3 && parts[0] == "pay" && (parts[2] == "checkout" || parts[2] == "refresh")
 	case http.MethodGet:
-		return len(parts) == 3 && (parts[0] == "documents" && parts[2] == "content" || parts[0] == "pay" && parts[2] == "pdf") ||
+		return slices.Contains([]string{"auth/options", "auth/authy/login", "auth/authy/callback"}, path) ||
+			len(parts) == 3 && (parts[0] == "documents" && parts[2] == "content" || parts[0] == "pay" && parts[2] == "pdf") ||
 			len(parts) == 2 && parts[0] == "pay"
 	}
 	return false

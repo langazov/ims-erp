@@ -1,169 +1,8 @@
+import { createHash } from 'node:crypto';
 import { test, expect, type Page } from '@playwright/test';
+import { PAGES, record, signIn, stubApi } from '../setup/stub-api';
 
 // Opens every page against a stubbed API, so it needs no backend.
-
-const PAGES = [
-  '/dashboard',
-  '/modules',
-  '/modules/clients',
-  '/clients',
-  '/clients/new',
-  '/clients/bulk',
-  '/clients/import',
-  '/clients/merge',
-  '/clients/1',
-  '/clients/1/edit',
-  '/clients/1/addresses',
-  '/clients/1/credit',
-  '/users',
-  '/users/new',
-  '/users/roles',
-  '/users/permissions',
-  '/users/1',
-  '/users/1/edit',
-  '/products',
-  '/products/new',
-  '/products/categories',
-  '/products/1',
-  '/products/1/edit',
-  '/products/1/pricing',
-  '/products/1/variants',
-  '/inventory',
-  '/inventory/items',
-  '/inventory/items/1',
-  '/inventory/adjustments',
-  '/inventory/adjustments/new',
-  '/inventory/reservations',
-  '/inventory/reservations/new',
-  '/inventory/transactions',
-  '/inventory/cycle-counts',
-  '/warehouse',
-  '/warehouse/new',
-  '/warehouse/1',
-  '/warehouse/1/edit',
-  '/warehouse/1/locations',
-  '/warehouse/1/operations',
-  '/warehouse/1/operations/new',
-  '/warehouse/1/operations/1',
-  '/orders',
-  '/orders/new',
-  '/orders/1',
-  '/invoices',
-  '/invoices/new',
-  '/invoices/1',
-  '/invoices/1/edit',
-  '/payments',
-  '/payments/new',
-  '/payments/reconcile',
-  '/payments/payouts',
-  '/payments/payouts/1',
-  '/payments/disputes',
-  '/payments/1',
-  '/suppliers',
-  '/suppliers/new',
-  '/suppliers/1',
-  '/bills',
-  '/bills/new',
-  '/bills/vat-ledger',
-  '/bills/1',
-  '/bills/1/edit',
-  '/time',
-  '/time/approvals',
-  '/time/projects',
-  '/time/projects/new',
-  '/time/projects/1',
-  '/time/projects/1/edit',
-  '/time/positions',
-  '/time/billing',
-  '/time/reports',
-  '/documents',
-  '/documents/upload',
-  '/documents/search',
-  '/documents/1',
-  '/settings'
-];
-
-const address = { street: '1 Main St', city: 'Sofia', state: '', postalCode: '1000', country: 'BG' };
-const now = '2026-01-15T10:00:00Z';
-
-const record = {
-  id: '1', tenantId: 't1', code: 'CODE-1', sku: 'SKU-1', name: 'Smoke Record', originalName: 'smoke.pdf',
-  description: '', category: 'finished_good', email: 'smoke@example.com', phone: '', status: 'active', type: 'main',
-  role: 'admin', avatar: null, lastLogin: now, creditLimit: 1000, currentBalance: 0, price: 10, cost: 5,
-  billingAddress: address, shippingAddresses: [], shippingAddress: address, address, tags: [], images: [], items: [],
-  lineItems: [], payments: [], stockQuantity: 5, lowStockThreshold: 1, unit: 'pcs', productId: '1', productName: 'P',
-  warehouseId: '1', warehouseName: 'W', quantity: 5, reservedQuantity: 0, availableQuantity: 5, location: 'A1',
-  lastCountDate: null, capacity: 10, utilizedCapacity: 1, locationCount: 0, orderNumber: 'ORD-1', clientId: '1',
-  clientName: 'C', invoiceNumber: 'INV-1', invoiceId: '1', paymentNumber: 'PAY-1', subtotal: 10, tax: 0,
-  total: 10, amount: 10, amountPaid: 0, amountDue: 10, currency: 'USD', method: 'card', notes: '',
-  mimeType: 'application/pdf', size: 1, url: '', thumbnailUrl: null, ocrText: null, entityType: null, entityId: null,
-  projects: [{ id: '1', name: 'P' }], projectId: '1', projectName: 'P', number: 'B-1', supplierId: '1', source: 'manual', payable: 10, warnings: ['Check it'], seller: { name: 'S', vatNumber: '', address }, iban: '', vatPeriod: '', vatCredit: '',
-  uploadedBy: 'U', movementType: 'receipt', reference: 'REC-1', toWarehouseId: null, createdByName: 'U', operationCount: 0, sortOrder: 0, salePrice: null, trackStock: true, permissions: ['*'], userCount: 1, isSystem: true, unitCost: 5, totalValue: 25, module: 'order', action: 'created', entityName: 'ORD-1', detail: '', userEmail: 'u@example.com', zone: '', aisle: '', rack: '', bin: '', isActive: true, variants: [], slug: 'code-1', parentId: null, terms: '', taxRate: 0, refundedAmount: 0, lostAmount: 2, disputeStatus: 'needs_response', refunds: [{ id: '1', amount: 1, reason: 'Returned', status: 'failed', problem: 'lost', createdAt: '2026-01-01T00:00:00Z' }], fee: 1, netAmount: 9, settlementCurrency: 'EUR', exchangeRate: 0, payoutId: '1', stripeUrl: 'https://dashboard.stripe.com/', submitted: false, payUrl: 'http://localhost:5173/pay/abc', canPayOnline: true, paidAt: now, ocrConfidence: 0, processingNote: '', issueDate: now, dueDate: now, createdAt: now, updatedAt: now
-};
-
-const payout = { id: '1', stripeId: 'po_1', amount: 8, currency: 'EUR', status: 'paid', automatic: true, problem: '', arrivesAt: now, itemized: true, payments: 10, refunds: 0, disputes: 0, fees: 2, other: 0, difference: 0, createdAt: now };
-
-const today = new Date().toLocaleDateString('sv-SE');
-const project = { id: '1', name: 'P', clientId: '1', clientName: 'C', description: '', status: 'active', currency: 'EUR', purchaseOrder: '', billing: 'hourly', members: [{ userId: '1', userName: 'U', positionId: '1', positionName: 'P', rate: 5 }] };
-const timeEntry = { projectId: '1', projectName: 'P', userId: '1', userName: 'U', positionId: '1', positionName: 'P', date: today, minutes: 90, description: '', billable: false, rejectReason: 'C', invoiced: false };
-const totals = { minutes: 90, billableMinutes: 60, approvedMinutes: 60, invoicedMinutes: 0, value: { EUR: 50 }, invoiced: { EUR: 0 } };
-
-const projectRecord = { id: '1', number: 'N-1', status: 'pending', date: '2026-01-01T00:00:00Z', currency: 'EUR', amount: 5 };
-
-async function signIn(page: Page): Promise<void> {
-  await page.addInitScript(() => {
-    const user = {
-      id: '1', tenantId: 't1', email: 'admin@example.com', firstName: 'Ada', lastName: 'Min',
-      role: 'admin', tenantRole: 'admin', permissions: ['*'], status: 'active'
-    };
-    const tokens = { accessToken: 'test', refreshToken: 'test', tokenType: 'Bearer' };
-    localStorage.setItem('auth_state', JSON.stringify({ user, tokens, sessionId: 's1', isAuthenticated: true }));
-  });
-}
-
-async function stubApi(page: Page): Promise<void> {
-  const headers = {
-    'access-control-allow-origin': 'http://localhost:5173',
-    'access-control-allow-credentials': 'true',
-    'access-control-allow-headers': 'content-type,authorization',
-    'access-control-allow-methods': '*'
-  };
-  await page.route(/\/api\/(v1\/)?/, async (route) => {
-    const request = route.request();
-    if (request.resourceType() === 'script') return route.fallback();
-    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
-    const path = new URL(request.url()).pathname.replace(/^\/api\/(v1\/)?/, '');
-    const parts = path.split('/').filter(Boolean);
-
-    let json: unknown = { data: [record], total: 1, page: 1, pageSize: 20, totalPages: 1 };
-    if (path === 'roles/permissions') json = { modules: ['client', 'user'], actions: ['read', 'write', 'delete'] };
-    else if (/^(warehouses\/1\/(locations|operations)|analytics\/(top-clients|payment-methods)|search|notifications|products\/categories|products\/1\/variants|inventory\/low-stock)$/.test(path)) json = [];
-    else if (path === 'invoices/company') json = { ...record, vatNumber: '', registrationNumber: '', iban: '', bic: '', electronicAddress: '', numbering: 'yearly', currency: 'EUR', onlinePayments: true, paymentLinksOff: false };
-    else if (path === 'payments/stripe/status') json = { connected: true, live: false, webhook: false, lastEventAt: now, lastSyncAt: null, lastSyncError: 'Stripe is not available, try again later', waitingEvents: 0, failedEvents: 1, openDisputes: 1 };
-    else if (path === 'payments/stripe/events') json = { data: [{ id: 'evt_1', type: 'payout.paid', error: 'internal error', status: 'failed', createdAt: now }], total: 1, page: 1, pageSize: 20, totalPages: 1 };
-    else if (path === 'payments/stripe/fees') json = [{ month: '2026-01', currency: 'EUR', total: 1.5 }];
-    else if (path === 'payments/stripe/disputes') json = { data: [{ ...record, paymentId: '1', reason: 'fraudulent', status: 'needs_response', needsReply: true, replyBy: now, fee: 20, feeCurrency: 'EUR' }], total: 1, page: 1, pageSize: 20, totalPages: 1 };
-    else if (path === 'payments/stripe/payouts') json = { data: [payout], total: 1, page: 1, pageSize: 20, totalPages: 1 };
-    else if (path === 'payments/stripe/payouts/1') json = { ...payout, lines: [{ id: 'txn_1', kind: 'payment', description: '', paymentId: '1', paymentNumber: 'PAY-1', amount: 10, fee: 1, net: 9, currency: 'EUR', createdAt: now }, { id: 'txn_2', kind: 'fee', description: 'Stripe', paymentId: null, paymentNumber: '', amount: -1, fee: 0, net: -1, currency: 'EUR', createdAt: now }] };
-    else if (path === 'bills/vat-ledger') json = { period: '2026-01', currency: 'EUR', entries: [], total: { fullBase: 0, fullVat: 0, partialBase: 0, partialVat: 0, noCreditBase: 0, noCreditVat: 0, selfAssessedBase: 0 } };
-    else if (path === 'time/timer') return route.fulfill({ status: 204, headers });
-    else if (path === 'time/people' || path === 'time/positions') json = [{ id: '1', name: 'P', rate: 5 }];
-    else if (path === 'time/projects') json = { data: [project], total: 1, page: 1, pageSize: 20, totalPages: 1 };
-    else if (path === 'time/projects/1') json = project;
-    else if (path === 'time/projects/1/summary') json = { time: totals, orders: [projectRecord], invoices: [{ ...projectRecord, status: 'draft' }, { ...projectRecord, id: '2', type: 'credit_note', status: 'issued', amount: -5 }], bills: [{ ...projectRecord, status: 'approved' }], ordered: { USD: 5 }, invoiced: { EUR: 5 }, drafts: { EUR: 5 }, unbilled: { EUR: 5 }, costs: { EUR: 5 }, balance: { EUR: 0 } };
-    else if (path === 'time/entries') json = { data: ['draft', 'submitted', 'approved', 'rejected'].map((status) => ({ ...timeEntry, id: status, status })), total: 4, page: 1, pageSize: 20, totalPages: 1 };
-    else if (path === 'time/unbilled') json = { projects: [{ ...project, minutes: 90, pendingMinutes: 30, value: 10 }], releasable: [{ id: '1', number: 'INV-1', minutes: 60 }, { id: '2', number: '', minutes: 60 }] };
-    else if (path === 'time/report') json = { total: totals, developers: [{ ...totals, id: '1', name: 'U', days: 1, projects: [], positions: [] }], projects: [{ ...totals, id: '1', name: 'P' }], positions: [], days: [{ date: today, minutes: 90, billableMinutes: 60 }] };
-    else if (path === 'roles') json = [record];
-    else if (path === 'analytics/revenue') json = { current: [{ date: '2026-01-01', value: 5 }], previous: [], period: 'monthly' };
-    else if (path === 'analytics/sales') json = { orders: [{ date: '2026-01-01', created: 1, delivered: 0 }], products: [], categories: [], stock: { available: 1, low: 0, out: 0 } };
-    else if (path === 'analytics/dashboard') json = { revenueToday: 123, revenueThisMonth: 456, revenueGrowthPct: 5, activeOrders: 1, overdueInvoices: 0, lowStockItems: 0 };
-    else if (parts[0] === 'analytics' || parts.includes('stats') || parts.includes('report')) json = {};
-    else if (path === 'inventory/reports/stock') json = { items: [record] };
-    else if (parts.at(-1) === '1') json = record;
-    await route.fulfill({ json, headers });
-  });
-}
 
 test.beforeEach(async ({ page }) => {
   await stubApi(page);
@@ -191,6 +30,34 @@ test('lists show rows returned by the API', async ({ page }) => {
     await expect(page.locator('tbody tr').first(), path).toBeVisible();
     await expect(page.getByText('No data available'), path).toHaveCount(0);
   }
+});
+
+for (const [path, button, form] of [
+  ['/warehouse', 'Add Warehouse', '/warehouse/new'],
+  ['/users', 'Add User', '/users/new'],
+  ['/suppliers', 'New Supplier', '/suppliers/new'],
+]) {
+  test(`${button} opens the form`, async ({ page }) => {
+    await signIn(page);
+    await page.goto(path);
+    await page.getByRole('button', { name: button }).click();
+    await expect(page).toHaveURL(form);
+    await expect(page.locator('form')).toBeVisible();
+  });
+}
+
+test('tells why a warehouse cannot be deleted', async ({ page }) => {
+  await signIn(page);
+  await page.route(/\/warehouses\/1$/, (route) =>
+    route.request().method() === 'DELETE'
+      ? route.fulfill({ status: 409, json: { message: 'this warehouse has stock' }, headers: { 'access-control-allow-origin': 'http://localhost:5173', 'access-control-allow-credentials': 'true' } })
+      : route.fallback()
+  );
+  await page.goto('/warehouse');
+  await page.locator('tbody').getByRole('button', { name: 'Delete' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
+  await expect(page.getByRole('alert')).toContainText('this warehouse has stock');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
 test('the profile menu shows the signed-in user', async ({ page }) => {
@@ -235,7 +102,7 @@ test('signing in opens the dashboard with plugins loaded', async ({ page }) => {
       : route.fulfill({
           headers: { 'access-control-allow-origin': 'http://localhost:5173', 'access-control-allow-credentials': 'true' },
           json: {
-            user: { id: '1', email: 'a@example.com', firstName: 'A', lastName: 'B', role: 'admin', permissions: [] },
+            user: { id: '1', email: 'a@example.com', firstName: 'A', lastName: 'B', role: 'admin', permissions: ['*'] },
             tokens: { accessToken: 't', refreshToken: 'r', tokenType: 'Bearer' },
             sessionId: 's'
           }
@@ -247,6 +114,47 @@ test('signing in opens the dashboard with plugins loaded', async ({ page }) => {
   await page.locator('button[type="submit"]').click();
   await expect(page).toHaveURL('/dashboard');
   await expect(page.locator('aside.sidebar')).toBeVisible();
+});
+
+const cors = { 'access-control-allow-origin': 'http://localhost:5173', 'access-control-allow-credentials': 'true' };
+
+test('signs in with IMS Authy', async ({ page }) => {
+  let challenge = '';
+  let swapped: { code: string; verifier: string } | undefined;
+  await page.route(/\/auth\/authy\/login/, (route) => {
+    challenge = new URL(route.request().url()).searchParams.get('challenge') ?? '';
+    return route.fulfill({ status: 303, headers: { location: 'http://localhost:5173/login#code=once' } });
+  });
+  await page.route(/\/auth\/authy\/session/, (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fallback();
+    swapped = route.request().postDataJSON();
+    return route.fulfill({
+      headers: cors,
+      json: { user: { id: '1', email: 'a@example.com', firstName: 'A', lastName: 'B', role: '', permissions: ['time:read'], authy: true }, tokens: { accessToken: 't', refreshToken: 'r', tokenType: 'Bearer' }, sessionId: 's' }
+    });
+  });
+  await page.goto('/login');
+  await page.getByRole('button', { name: 'Sign in with IMS Authy' }).click();
+  await expect(page).toHaveURL('/time');
+  expect(swapped?.code).toBe('once');
+  expect(createHash('sha256').update(swapped?.verifier ?? '').digest('base64url')).toBe(challenge);
+  expect(await page.evaluate(() => sessionStorage.length)).toBe(0);
+});
+
+test('tells why signing in with IMS Authy failed', async ({ page }) => {
+  await page.goto('/login#error=cancelled');
+  await expect(page.getByText('Signing in with IMS Authy was cancelled.')).toBeVisible();
+  await expect(page).toHaveURL('/login');
+});
+
+test('only the emergency administrator has a password when IMS Authy is required', async ({ page }) => {
+  await page.route(/\/auth\/options/, (route) => route.fulfill({ headers: cors, json: { local: false, authy: true } }));
+  await page.goto('/login');
+  await expect(page.getByRole('button', { name: 'Sign in with IMS Authy' })).toBeVisible();
+  await expect(page.locator('input')).toHaveCount(0);
+  await page.goto('/login?emergency');
+  await expect(page.locator('input[type="password"]')).toBeVisible();
+  await expect(page.getByText('For the emergency administrator only.')).toBeVisible();
 });
 
 test('navigates without reloading, including back', async ({ page }) => {
@@ -269,7 +177,7 @@ test('unknown URLs show the 404 page', async ({ page }) => {
 
 // Values of the stubs, names and abbreviations that are the same in Bulgarian
 const LATIN = new Set(
-  `${JSON.stringify(record)} ERP System Ada Min Smoke Record IMS Team Stripe STRIPE payout paid Peppol English SKU PDF CSV TSV XML IBAN BIC EUR USD INV PROD Word Excel PowerPoint Enter
+  `${JSON.stringify(record)} ERP System IMS Authy Sales Ada Min Smoke Record IMS Team Stripe STRIPE payout paid Peppol English SKU PDF CSV TSV XML IBAN BIC EUR USD INV PROD Word Excel PowerPoint Enter
   active inactive suspended name email phone status creditLimit clients vie example com contact acme Acme Corp NaN`.match(/[A-Za-z]+/g)
 );
 
@@ -294,11 +202,11 @@ for (const path of ['/login', '/forgot-password', '/reset-password?token=1', ...
 
 test('the language can be changed and is remembered', async ({ page }) => {
   await page.goto('/login');
-  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Български' }).click();
   await expect(page.getByRole('button', { name: 'Вход', exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('button', { name: 'Вход', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'English' }).click();
-  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
 });

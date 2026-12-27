@@ -2,13 +2,13 @@ package api
 
 import (
 	"cmp"
-	"context"
 	"regexp"
 	"slices"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/ims-erp/system/internal/auth"
 	"github.com/ims-erp/system/internal/domain"
 	"github.com/ims-erp/system/internal/httpapi"
 	"github.com/ims-erp/system/internal/repository"
@@ -55,8 +55,8 @@ type productView struct {
 	Description       string                 `json:"description"`
 	Category          string                 `json:"category"`
 	Price             decimal.Decimal        `json:"price"`
-	SalePrice         *decimal.Decimal       `json:"salePrice"` // only while a sale is running
-	Cost              decimal.Decimal        `json:"cost"`
+	SalePrice         *decimal.Decimal       `json:"salePrice"`      // only while a sale is running
+	Cost              *decimal.Decimal       `json:"cost,omitempty"` // only for those who may see it
 	StockQuantity     int                    `json:"stockQuantity"`
 	AvailableQuantity int                    `json:"availableQuantity"`
 	LowStockThreshold int                    `json:"lowStockThreshold"`
@@ -108,14 +108,17 @@ func (a *API) RegisterProducts(rt *httpapi.Router) {
 	rt.Handle("DELETE "+products+"/{id}/pricing/tiers/{tierId}", "product:write", a.deleteTier)
 }
 
-func newProductView(p domain.Product, level stockLevel) productView {
+func newProductView(r *httpapi.Request, p domain.Product, level stockLevel) productView {
 	view := productView{
 		ID: p.ID, TenantID: p.TenantID, SKU: p.SKU, Name: p.Name, Description: p.Description, Category: string(p.Category),
-		Price: p.Pricing.ListPrice, Cost: p.Cost, StockQuantity: p.Inventory.QuantityOnHand + level.OnHand,
+		Price: p.Pricing.ListPrice, StockQuantity: p.Inventory.QuantityOnHand + level.OnHand,
 		AvailableQuantity: p.Inventory.QuantityAvailable + level.Available, LowStockThreshold: p.Inventory.ReorderPoint,
 		TrackStock: p.Inventory.TrackInventory, Unit: p.Unit, Attributes: p.Attributes, VariantOf: p.VariantOf, Status: p.Status,
 		Images:    mapSlice(p.Images, func(i domain.ProductImage) string { return i.URL }),
 		CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt,
+	}
+	if r.May(auth.ProductCost) {
+		view.Cost = &p.Cost
 	}
 	if onSale(p.Pricing, now()) {
 		view.SalePrice = &p.Pricing.SalePrice
@@ -127,16 +130,16 @@ func onSale(p domain.ProductPricing, at time.Time) bool {
 	return p.SalePrice.IsPositive() && (p.ValidFrom == nil || !at.Before(*p.ValidFrom)) && (p.ValidUntil == nil || at.Before(*p.ValidUntil))
 }
 
-func (a *API) productViews(ctx context.Context, tenantID string, products []domain.Product) ([]productView, error) {
-	levels, err := a.stockLevels(ctx, tenantID, mapSlice(products, func(p domain.Product) uuid.UUID { return p.ID }))
+func (a *API) productViews(r *httpapi.Request, products []domain.Product) ([]productView, error) {
+	levels, err := a.stockLevels(r.Context(), r.TenantID(), mapSlice(products, func(p domain.Product) uuid.UUID { return p.ID }))
 	if err != nil {
 		return nil, err
 	}
-	return mapSlice(products, func(p domain.Product) productView { return newProductView(p, levels[p.ID]) }), nil
+	return mapSlice(products, func(p domain.Product) productView { return newProductView(r, p, levels[p.ID]) }), nil
 }
 
-func (a *API) productView(ctx context.Context, product *domain.Product) (*productView, error) {
-	views, err := a.productViews(ctx, product.TenantID.String(), []domain.Product{*product})
+func (a *API) productView(r *httpapi.Request, product *domain.Product) (*productView, error) {
+	views, err := a.productViews(r, []domain.Product{*product})
 	if err != nil {
 		return nil, err
 	}
@@ -153,14 +156,15 @@ func (a *API) listProducts(r *httpapi.Request) (interface{}, error) {
 	if r.Query("includeVariants") != "true" {
 		filter["variantOf"] = nil
 	}
-	page, err := a.products.List(r.Context(), r.TenantID(), filter, r.ListOptions(map[string]string{
-		"name": "name", "sku": "sku", "category": "category", "status": "status",
-		"price": "pricing.listPrice", "cost": "cost", "createdAt": "createdAt",
-	}))
+	sortable := map[string]string{"name": "name", "sku": "sku", "category": "category", "status": "status", "price": "pricing.listPrice", "createdAt": "createdAt"}
+	if r.May(auth.ProductCost) {
+		sortable["cost"] = "cost"
+	}
+	page, err := a.products.List(r.Context(), r.TenantID(), filter, r.ListOptions(sortable))
 	if err != nil {
 		return nil, err
 	}
-	views, err := a.productViews(r.Context(), r.TenantID(), page.Data)
+	views, err := a.productViews(r, page.Data)
 	if err != nil {
 		return nil, err
 	}
@@ -181,7 +185,7 @@ func (a *API) getProduct(r *httpapi.Request) (interface{}, error) {
 	if err != nil {
 		return nil, err
 	}
-	return a.productView(r.Context(), product)
+	return a.productView(r, product)
 }
 
 func (a *API) productStats(r *httpapi.Request) (interface{}, error) {
@@ -207,6 +211,14 @@ func (a *API) productStats(r *httpapi.Request) (interface{}, error) {
 		return map[string]int{"total": 0, "active": 0, "lowStock": 0, "outOfStock": 0}, nil
 	}
 	return rows[0], nil
+}
+
+// mayCost refuses a cost price from someone who may not see it.
+func (in *productInput) mayCost(r *httpapi.Request) error {
+	if in.Cost != nil && !r.May(auth.ProductCost) {
+		return apperr.Forbidden("you do not have permission to change cost prices")
+	}
+	return nil
 }
 
 // apply changes a product. inWarehouses is the stock that is kept per warehouse and
@@ -273,6 +285,9 @@ func (in *productInput) apply(p *domain.Product, inWarehouses int) error {
 }
 
 func (a *API) insertProduct(r *httpapi.Request, in *productInput, parent *domain.Product) (interface{}, error) {
+	if err := in.mayCost(r); err != nil {
+		return nil, err
+	}
 	product, err := domain.NewProduct(r.Tenant, r.User, "", "", domain.ProductTypeGood, "", "USD")
 	if err != nil {
 		return nil, err
@@ -292,7 +307,7 @@ func (a *API) insertProduct(r *httpapi.Request, in *productInput, parent *domain
 		return nil, err
 	}
 	a.record(r, "product", "created", product.ID, product.Name)
-	return httpapi.Created(newProductView(*product, stockLevel{})), nil
+	return httpapi.Created(newProductView(r, *product, stockLevel{})), nil
 }
 
 func (a *API) createProduct(r *httpapi.Request) (interface{}, error) {
@@ -310,6 +325,9 @@ func (a *API) updateProduct(r *httpapi.Request) (interface{}, error) {
 	}
 	var in productInput
 	if err := r.Decode(&in); err != nil {
+		return nil, err
+	}
+	if err := in.mayCost(r); err != nil {
 		return nil, err
 	}
 	var oldPrice decimal.Decimal
@@ -331,7 +349,7 @@ func (a *API) updateProduct(r *httpapi.Request) (interface{}, error) {
 		}
 	}
 	a.record(r, "product", "updated", product.ID, product.Name)
-	return a.productView(r.Context(), product)
+	return a.productView(r, product)
 }
 
 func (a *API) deleteProduct(r *httpapi.Request) (interface{}, error) {
@@ -371,7 +389,7 @@ func (a *API) listVariants(r *httpapi.Request) (interface{}, error) {
 	if err != nil {
 		return nil, err
 	}
-	return a.productViews(r.Context(), r.TenantID(), variants)
+	return a.productViews(r, variants)
 }
 
 func (a *API) createVariant(r *httpapi.Request) (interface{}, error) {
@@ -412,7 +430,7 @@ func (a *API) pricingView(r *httpapi.Request, product *domain.Product) (interfac
 		}
 		return view
 	})
-	view, err := a.productView(r.Context(), product)
+	view, err := a.productView(r, product)
 	if err != nil {
 		return nil, err
 	}
@@ -466,6 +484,9 @@ func (a *API) changePrice(r *httpapi.Request) (interface{}, error) {
 		return nil, apperr.InvalidArgument("the end date must be after the start date")
 	}
 
+	if err := (&productInput{Cost: in.Cost}).mayCost(r); err != nil {
+		return nil, err
+	}
 	var oldPrice, newPrice decimal.Decimal
 	product, err := mutate(r.Context(), a.products, r.TenantID(), id, productVersion, func(p *domain.Product) error {
 		change := productInput{Cost: in.Cost}

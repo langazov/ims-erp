@@ -116,7 +116,7 @@
       <p class="page-description">{t('Request and approve inventory quantity adjustments')}</p>
     </div>
     <div class="header-actions">
-      <Button variant="primary" on:click={handleCreateAdjustment}>
+      <Button needs="inventory:write" variant="primary" on:click={handleCreateAdjustment}>
         <Plus class="w-4 h-4 mr-2" />
         {t('New Adjustment')}
       </Button>
@@ -154,7 +154,7 @@
           {:else if column.key === 'actions'}
             <div class="flex items-center gap-2">
               {#if row.status === 'pending'}
-                <Button
+                <Button needs="inventory:approve"
                   variant="ghost"
                   size="sm"
                   on:click={() => handleApprove(row)}
@@ -162,7 +162,7 @@
                   <CheckCircle class="w-4 h-4 mr-1 text-green-600" />
                   {t('Approve')}
                 </Button>
-                <Button
+                <Button needs="inventory:approve"
                   variant="ghost"
                   size="sm"
                   on:click={() => handleReject(row)}

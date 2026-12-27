@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Link from '$lib/shared/components/display/Link.svelte';
   import { label, t } from '$lib/i18n';
   import { onMount } from 'svelte';
   import { goto, page } from '$lib/router';
@@ -12,7 +13,8 @@
   import { deleteProject, getProject, getProjectSummary, type Project, type ProjectRecord, type ProjectSummary } from '$lib/shared/api/time';
   import { toast } from '$lib/shared/stores/toast';
   import { loadAll } from '$lib/shared/utils/files';
-  import { amounts, canManage, day, duration, may, money, personName } from '../../../display';
+  import { amounts, canManage, day, duration, money, personName } from '../../../display';
+  import { may } from '$lib/shared/stores/permissions';
 
   const id = $page.params.id;
   const mayOrder = may('order:write');
@@ -81,27 +83,27 @@
 <svelte:head><title>{project?.name ?? t('Project')} | ERP System</title></svelte:head>
 
 <div class="mx-auto flex max-w-6xl flex-col gap-6 p-6">
-  <a class="text-sm text-gray-500 hover:text-primary-600" href="/time/projects">{t('← Back to Projects')}</a>
+  <Link class="text-sm text-gray-500 hover:text-primary-600" href="/time/projects">{t('← Back to Projects')}</Link>
   {#if error}<Alert variant="error">{error}</Alert>{/if}
   {#if project}
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div>
         <h1 class="flex items-center gap-3 text-2xl font-bold text-gray-900 dark:text-white">{project.name} <Badge variant={project.status === 'active' ? 'green' : 'gray'}>{label(project.status)}</Badge></h1>
         <p class="text-sm text-gray-500 dark:text-gray-400">
-          <a class="text-primary-600 hover:underline" href="/clients/{project.clientId}">{project.clientName}</a> · {fixed ? t('Fixed price') : t('Paid by the hour')}{project.purchaseOrder ? ` · ${t('Purchase order')} ${project.purchaseOrder}` : ''}
+          <Link class="text-primary-600 hover:underline" href="/clients/{project.clientId}">{project.clientName}</Link> · {fixed ? t('Fixed price') : t('Paid by the hour')}{project.purchaseOrder ? ` · ${t('Purchase order')} ${project.purchaseOrder}` : ''}
         </p>
       </div>
       <div class="flex flex-wrap gap-2">
         {#if project.status === 'active'}
-          {#if $mayOrder}<Button size="sm" variant="secondary" on:click={() => goto(`/orders/new?projectId=${id}`)}>{t('New Order')}</Button>{/if}
-          {#if $mayInvoice}<Button size="sm" variant="secondary" on:click={() => goto(`/invoices/new?projectId=${id}`)}>{t('New Invoice')}</Button>{/if}
-          {#if $mayBill}<Button size="sm" variant="secondary" on:click={() => goto(`/bills/new?projectId=${id}`)}>{t('New Supplier Bill')}</Button>{/if}
-          {#if $mayUpload}<Button size="sm" variant="secondary" on:click={() => goto(`/documents/upload?projectId=${id}`)}>{t('Upload Document')}</Button>{/if}
+          {#if $mayOrder}<Button needs={['order:read', 'order:write', 'client:read', 'product:read']} size="sm" variant="secondary" on:click={() => goto(`/orders/new?projectId=${id}`)}>{t('New Order')}</Button>{/if}
+          {#if $mayInvoice}<Button needs={['invoice:read', 'invoice:write', 'client:read']} size="sm" variant="secondary" on:click={() => goto(`/invoices/new?projectId=${id}`)}>{t('New Invoice')}</Button>{/if}
+          {#if $mayBill}<Button needs={['purchase:read', 'purchase:write']} size="sm" variant="secondary" on:click={() => goto(`/bills/new?projectId=${id}`)}>{t('New Supplier Bill')}</Button>{/if}
+          {#if $mayUpload}<Button needs={['document:read', 'document:write']} size="sm" variant="secondary" on:click={() => goto(`/documents/upload?projectId=${id}`)}>{t('Upload Document')}</Button>{/if}
         {/if}
         {#if $canManage}
-          {#if $mayInvoice && !fixed}<Button size="sm" on:click={() => goto(`/time/billing?projectId=${id}`)}>{t('Invoice Time')}</Button>{/if}
-          <Button size="sm" variant="secondary" on:click={() => goto(`/time/projects/${id}/edit`)}>{t('Edit')}</Button>
-          <Button size="sm" variant="danger" on:click={() => (confirming = true)}>{t('Delete')}</Button>
+          {#if $mayInvoice && !fixed}<Button needs={['time:manage', 'invoice:read', 'invoice:write']} size="sm" on:click={() => goto(`/time/billing?projectId=${id}`)}>{t('Invoice Time')}</Button>{/if}
+          <Button needs={['time:manage', 'client:read']} size="sm" variant="secondary" on:click={() => goto(`/time/projects/${id}/edit`)}>{t('Edit')}</Button>
+          <Button needs="time:manage" size="sm" variant="danger" on:click={() => (confirming = true)}>{t('Delete')}</Button>
         {/if}
       </div>
     </div>
@@ -124,7 +126,7 @@
       <Card>
         <div class="mb-3 flex items-center justify-between">
           <h2 class="text-lg font-semibold text-gray-900 dark:text-white">{t('Time and team')}</h2>
-          <a class="text-sm text-primary-600 hover:underline" href="/time/reports?projectId={id}">{t('Statistics')}</a>
+          <Link class="text-sm text-primary-600 hover:underline" href="/time/reports?projectId={id}">{t('Statistics')}</Link>
         </div>
         {#if summary}
           <p class="mb-3 text-sm text-gray-700 dark:text-gray-300">{t('{0} hours entered, {1} approved, {2} invoiced', duration(summary.time.minutes), duration(summary.time.approvedMinutes), duration(summary.time.invoicedMinutes))}</p>
@@ -144,7 +146,7 @@
             <tbody>
               {#each section.records as record (record.id)}
                 <tr class="border-t border-gray-100 first:border-0 dark:border-gray-700">
-                  <td class="py-2"><a class="text-primary-600 hover:underline" href="{section.path}{record.id}">{record.number}</a>{record.name ? ` ${record.name}` : ''}{#if record.type === 'credit_note'}<span class="text-xs text-gray-500"> {t('Credit note')}</span>{/if}</td>
+                  <td class="py-2"><Link class="text-primary-600 hover:underline" href="{section.path}{record.id}">{record.number}</Link>{record.name ? ` ${record.name}` : ''}{#if record.type === 'credit_note'}<span class="text-xs text-gray-500"> {t('Credit note')}</span>{/if}</td>
                   <td class="py-2">{day(record.date.slice(0, 10))}</td>
                   <td class="py-2"><Badge variant={colors[record.status] ?? 'gray'}>{label(record.status, record.type === 'credit_note' ? 'n' : 'f')}</Badge></td>
                   <td class="py-2 text-right">{money(record.amount, record.currency)}</td>
@@ -161,7 +163,7 @@
           <h2 class="mb-3 text-lg font-semibold text-gray-900 dark:text-white">{t('Documents')}</h2>
           <ul class="divide-y divide-gray-100 text-sm dark:divide-gray-700">
             {#each documents as document (document.id)}
-              <li class="py-2"><a class="text-primary-600 hover:underline" href="/documents/{document.id}">{document.name}</a></li>
+              <li class="py-2"><Link class="text-primary-600 hover:underline" href="/documents/{document.id}">{document.name}</Link></li>
             {:else}
               <li class="py-2 text-gray-500">{t('No documents for this project')}</li>
             {/each}

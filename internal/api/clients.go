@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/ims-erp/system/internal/auth"
 	"github.com/ims-erp/system/internal/domain"
 	"github.com/ims-erp/system/internal/httpapi"
 	"github.com/ims-erp/system/internal/repository"
@@ -55,7 +56,7 @@ func (a *API) RegisterClientCommands(rt *httpapi.Router) {
 	rt.Handle("POST "+base+"/clients", "client:write", a.createClient)
 	rt.Handle("PATCH "+base+"/clients/{id}", "client:write", a.updateClient)
 	rt.Handle("DELETE "+base+"/clients/{id}", "client:delete", a.deleteClient)
-	rt.Handle("POST "+base+"/clients/{id}/credit-limit", "client:write", a.setCreditLimit)
+	rt.Handle("POST "+base+"/clients/{id}/credit-limit", auth.ClientCredit, a.setCreditLimit)
 	rt.Handle("POST "+base+"/clients/bulk-status", "client:write", a.bulkClientStatus)
 	rt.Handle("POST "+base+"/clients/import", "client:write", a.importClients)
 	rt.Handle("POST "+base+"/clients/merge", "client:delete", a.mergeClients)
@@ -187,6 +188,14 @@ func (in *clientInput) apply(client *domain.Client) error {
 	return nil
 }
 
+// mayLimit refuses a changed credit limit. The same limit is fine, as forms send it back.
+func (in *clientInput) mayLimit(r *httpapi.Request, current decimal.Decimal) error {
+	if in.CreditLimit != nil && !in.CreditLimit.Round(2).Equal(current) && !r.May(auth.ClientCredit) {
+		return apperr.Forbidden("you do not have permission to change credit limits")
+	}
+	return nil
+}
+
 func (a *API) insertClient(ctx context.Context, tenant uuid.UUID, in *clientInput) (*domain.Client, error) {
 	client := domain.NewClient(tenant, "", "")
 	if err := in.apply(client); err != nil {
@@ -203,6 +212,9 @@ func (a *API) insertClient(ctx context.Context, tenant uuid.UUID, in *clientInpu
 func (a *API) createClient(r *httpapi.Request) (interface{}, error) {
 	var in clientInput
 	if err := r.Decode(&in); err != nil {
+		return nil, err
+	}
+	if err := in.mayLimit(r, decimal.Zero); err != nil {
 		return nil, err
 	}
 	client, err := a.insertClient(r.Context(), r.Tenant, &in)
@@ -225,6 +237,9 @@ func (a *API) updateClient(r *httpapi.Request) (interface{}, error) {
 	var previous decimal.Decimal
 	client, err := mutate(r.Context(), a.clients, r.TenantID(), id, clientVersion, func(c *domain.Client) error {
 		previous = c.CreditLimit
+		if err := in.mayLimit(r, previous); err != nil {
+			return err
+		}
 		return in.apply(c)
 	})
 	if err != nil {
@@ -418,6 +433,11 @@ func (a *API) importClients(r *httpapi.Request) (interface{}, error) {
 	}
 	if len(in.Clients) == 0 || len(in.Clients) > maxImport {
 		return nil, apperr.InvalidArgument("import between 1 and %d clients at a time", maxImport)
+	}
+	for i := range in.Clients {
+		if err := in.Clients[i].mayLimit(r, decimal.Zero); err != nil {
+			return nil, err
+		}
 	}
 	created, failed := 0, []importError{}
 	seen := map[string]bool{}

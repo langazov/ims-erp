@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Link from '$lib/shared/components/display/Link.svelte';
   import { label, locale, t } from '$lib/i18n';
   import { onMount } from 'svelte';
   import Alert from '$lib/shared/components/display/Alert.svelte';
@@ -67,7 +68,7 @@
   <Table {columns} data={payouts} {loading} emptyMessage={t('No payouts yet')}>
     <svelte:fragment slot="cell" let:row let:column let:value>
       {#if column.key === 'arrivesAt'}
-        <a class="font-medium text-primary-600 hover:underline" href="/payments/payouts/{row.id}">{day(row.arrivesAt)}</a>
+        <Link class="font-medium text-primary-600 hover:underline" href="/payments/payouts/{row.id}">{day(row.arrivesAt)}</Link>
       {:else if column.key === 'status'}
         <Badge variant={stripeVariant(row.status)}>{label(row.status, 'n')}</Badge>
       {:else if column.key === 'amount'}

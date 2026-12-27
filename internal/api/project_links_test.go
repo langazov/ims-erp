@@ -109,7 +109,7 @@ func TestProjectSummary(t *testing.T) {
 
 	assert.Equal(t, 403, d.ann.send("GET", "/time/projects/"+d.web+"/summary", nil).Code)
 	assert.Equal(t, 404, d.admin.as(uuid.New(), "admin", "*").send("GET", "/time/projects/"+d.web+"/summary", nil).Code)
-	planner := d.admin.as(d.admin.tenant, "planner", "time:delete").do(200, "GET", "/time/projects/"+d.web+"/summary", nil)
+	planner := d.admin.as(d.admin.tenant, "planner", "time:manage").do(200, "GET", "/time/projects/"+d.web+"/summary", nil)
 	assert.Nil(t, planner["invoices"], "no permission for invoices")
 	assert.Nil(t, planner["balance"])
 }

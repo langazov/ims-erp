@@ -122,6 +122,91 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
+  /auth/options:
+    get:
+      tags:
+        - Authentication
+      summary: Ways to sign in
+      responses:
+        '200':
+          description: What the sign-in page offers
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  local:
+                    type: boolean
+                    description: Email and password
+                  authy:
+                    type: boolean
+                    description: IMS Authy
+
+  /auth/authy/login:
+    get:
+      tags:
+        - Authentication
+      summary: Sign in with IMS Authy
+      parameters:
+        - in: query
+          name: challenge
+          required: true
+          schema:
+            type: string
+          description: SHA-256 of a secret that the browser keeps, base64url without padding
+      responses:
+        '303':
+          description: Leads to IMS Authy
+
+  /auth/authy/callback:
+    get:
+      tags:
+        - Authentication
+      summary: Return from IMS Authy
+      parameters:
+        - in: query
+          name: state
+          schema:
+            type: string
+        - in: query
+          name: code
+          schema:
+            type: string
+      responses:
+        '303':
+          description: Leads to the sign-in page with "#code=..." or "#error=cancelled|expired|unavailable|off"
+
+  /auth/authy/session:
+    post:
+      tags:
+        - Authentication
+      summary: Swap the code from the callback for tokens
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                code:
+                  type: string
+                  description: Works once, for a minute
+                verifier:
+                  type: string
+                  description: The secret that belongs to the challenge
+              required:
+                - code
+                - verifier
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
   /auth/refresh:
     post:
       tags:

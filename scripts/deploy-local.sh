@@ -65,8 +65,10 @@ LIST
 docker save --platform "$PLATFORM" "${IMAGES[@]}" |
     docker exec -i ims-erp-control-plane ctr --namespace k8s.io images import --platform "$PLATFORM" - >/dev/null
 k delete pod -l app.kubernetes.io/part-of=erp-system --field-selector=status.phase=Pending --ignore-not-found >/dev/null
+# Settings of this computer, which git ignores, for example config.authy
+[ ! -f "$ROOT/deployments/local/values.yaml.local" ] || SETTINGS+=(-f "$ROOT/deployments/local/values.yaml.local")
 helm upgrade --install erp-system "$CHART" --kube-context kind-ims-erp -n "$NS" "${SETTINGS[@]}" \
-    --set config.publicURL=http://localhost:8080 --set config.redisAddresses=redis:6379 \
+    --set config.environment=development --set config.publicURL=http://localhost:8080 --set config.redisAddresses=redis:6379 \
     --set config.natsURLs=nats://nats:4222 --wait --timeout 3m
 k rollout status deployment/entry --timeout=120s
 

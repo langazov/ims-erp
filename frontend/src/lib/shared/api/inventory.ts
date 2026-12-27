@@ -16,8 +16,8 @@ export interface InventoryItem {
   locationId: string;
   location: string;
   lowStockThreshold: number;
-  unitCost: number;
-  totalValue: number;
+  unitCost?: number;
+  totalValue?: number;
   lastCountDate: string | null;
   status?: string;
   expirationDate?: string | null;
@@ -48,7 +48,7 @@ export interface InventoryListResponse {
 export interface InventoryStats {
   totalItems: number;
   totalQuantity: number;
-  totalValue: number;
+  totalValue?: number;
   lowStock: number;
   outOfStock: number;
 }

@@ -3,13 +3,16 @@
   import { createEventDispatcher } from 'svelte';
   import { fly, scale } from 'svelte/transition';
   import { clickOutside } from '$lib/shared/utils/helpers';
+  import { can } from '$lib/shared/stores/permissions';
   import { goto } from '$lib/router';
+  import { mayOpen } from '$lib/router/permissions';
 
   interface QuickAction {
     id: string;
     label: string;
     icon: string;
     href: string;
+    needs?: string;
     category: 'sales' | 'inventory' | 'crm' | 'finance';
   }
 
@@ -19,7 +22,7 @@
     { id: 'invoice', label: t('New Invoice'), icon: '📄', href: '/invoices/new', category: 'finance' },
     { id: 'product', label: t('New Product'), icon: '🏷️', href: '/products/new', category: 'inventory' },
     { id: 'payment', label: t('Record Payment'), icon: '💳', href: '/payments/new', category: 'finance' },
-    { id: 'warehouse', label: t('Warehouse Operation'), icon: '🏭', href: '/warehouse', category: 'inventory' },
+    { id: 'warehouse', label: t('Warehouse Operation'), icon: '🏭', href: '/warehouse', needs: 'warehouse:write', category: 'inventory' },
   ];
 
   const dispatch = createEventDispatcher();
@@ -60,7 +63,7 @@
   }
 
   // Group actions by category
-  $: groupedActions = quickActions.reduce((acc, action) => {
+  $: groupedActions = quickActions.filter((action) => $mayOpen(action.href) && (!action.needs || $can(action.needs))).reduce((acc, action) => {
     if (!acc[action.category]) {
       acc[action.category] = [];
     }
@@ -71,6 +74,7 @@
   $: categories = Object.keys(groupedActions) as QuickAction['category'][];
 </script>
 
+{#if categories.length}
 <div class="quick-create-menu" use:clickOutside={closeMenu}>
   <!-- Main FAB Button -->
   <button
@@ -121,6 +125,7 @@
     </div>
   {/if}
 </div>
+{/if}
 
 <style>
   .quick-create-menu {

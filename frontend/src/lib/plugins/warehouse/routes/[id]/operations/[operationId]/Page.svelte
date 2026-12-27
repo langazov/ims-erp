@@ -95,9 +95,9 @@
           <Button variant="secondary" on:click={() => (showCancelModal = true)} disabled={working}>{t('Cancel Operation')}</Button>
         {/if}
         {#if operation.status === 'pending'}
-          <Button on:click={() => run(() => startOperation(warehouseId, operationId), 'Operation started')} loading={working}>{t('Start')}</Button>
+          <Button needs="warehouse:write" on:click={() => run(() => startOperation(warehouseId, operationId), 'Operation started')} loading={working}>{t('Start')}</Button>
         {:else if operation.status === 'in_progress'}
-          <Button on:click={complete} loading={working}>{t('Complete')}</Button>
+          <Button needs="warehouse:write" on:click={complete} loading={working}>{t('Complete')}</Button>
         {/if}
       </div>
     </div>

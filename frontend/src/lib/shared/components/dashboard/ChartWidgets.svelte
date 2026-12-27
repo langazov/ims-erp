@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { mayOpen } from '$lib/router/permissions';
   import { locale, t } from '$lib/i18n';
   import { onMount } from 'svelte';
   import BarChart from '$lib/shared/components/display/charts/BarChart.svelte';
@@ -135,7 +136,7 @@
             <h3 class="widget-title">{t('Top Products')}</h3>
             <p class="widget-subtitle">{t('Most ordered this month')}</p>
           </div>
-          <a href="/products" class="view-all-link">{t('View all →')}</a>
+          {#if $mayOpen('/products')}<a href="/products" class="view-all-link">{t('View all →')}</a>{/if}
         </div>
         {#if loading}
           <div class="skeleton-list">

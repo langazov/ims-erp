@@ -14,6 +14,13 @@ config:
   redisAddresses: "erp-system-redis-master:6379"
   natsURLs: "nats://erp-system-nats:4222"
   minioEndpoint: "" # empty: documents are stored in MongoDB
+  # Signing in with IMS Authy, see DEVELOPMENT.md. The client ID and secret are in existingSecret
+  authy:
+    mode: "local" # local, both or authy
+    issuer: "" # https://<server>/tenant/<tenant ID>
+    tenantID: "" # the ERP tenant whose people sign in there; empty: the default one
+    consoleURL: "" # where administrators manage people and groups, for a link
+    emergencyUser: "" # email of the administrator who keeps an ERP password; required in mode authy
 
 # A secret that you create before the first install. Its keys become environment variables:
 #   ERP_AUTH_JWT_SECRET   required, a random value of at least 32 characters
@@ -21,7 +28,8 @@ config:
 #   ERP_REDIS_PASSWORD, ERP_NATS_TOKEN, ERP_MINIO_ACCESS_KEY, ERP_MINIO_SECRET_KEY,
 #   ERP_SMTP_HOST, ERP_SMTP_USERNAME, ERP_SMTP_PASSWORD, ERP_SMTP_FROM,
 #   ERP_PAYMENTS_STRIPE_SECRET_KEY, ERP_PAYMENTS_STRIPE_WEBHOOK_SECRET,
-#   ERP_PAYMENTS_STRIPE_TENANT_ID   optional
+#   ERP_PAYMENTS_STRIPE_TENANT_ID,
+#   ERP_AUTHY_CLIENT_ID, ERP_AUTHY_CLIENT_SECRET   optional
 existingSecret: erp-system-secrets
 
 apiGateway:

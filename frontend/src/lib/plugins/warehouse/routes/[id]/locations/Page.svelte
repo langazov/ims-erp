@@ -187,7 +187,7 @@
       <p class="page-description">{t('Manage storage locations within the warehouse')}</p>
     </div>
     <div class="header-actions">
-      <Button variant="primary" on:click={openAddModal}>
+      <Button needs="warehouse:write" variant="primary" on:click={openAddModal}>
         {t('Add Location')}
       </Button>
     </div>
@@ -225,7 +225,7 @@
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
         </svg>
         <p class="text-gray-500 mb-4">{t('No locations found')}</p>
-        <Button variant="primary" on:click={openAddModal}>
+        <Button needs="warehouse:write" variant="primary" on:click={openAddModal}>
           {t('Add First Location')}
         </Button>
       </div>
@@ -263,10 +263,10 @@
               </td>
               <td>
                 <div class="actions-cell">
-                  <Button variant="ghost" size="sm" on:click={() => openEditModal(location)}>
+                  <Button needs="warehouse:write" variant="ghost" size="sm" on:click={() => openEditModal(location)}>
                     {t('Edit')}
                   </Button>
-                  <Button variant="ghost" size="sm" on:click={() => deleteLocationId = location.id}>
+                  <Button needs="warehouse:write" variant="ghost" size="sm" on:click={() => deleteLocationId = location.id}>
                     {t('Delete')}
                   </Button>
                 </div>

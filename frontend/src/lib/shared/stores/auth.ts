@@ -1,7 +1,7 @@
 import { t } from '$lib/i18n';
 import { writable, derived, get } from 'svelte/store';
-import type { User, TokenPair, AuthState } from '../api/auth';
-import { login as loginApi, logout as logoutApi, refreshToken as refreshTokenApi } from '../api/auth';
+import type { User, TokenPair, AuthState, LoginResponse } from '../api/auth';
+import { getCurrentUser, login as loginApi, loginWithAuthy, logout as logoutApi, refreshToken as refreshTokenApi } from '../api/auth';
 import { api, ApiError } from '../api';
 
 const initialState: AuthState = {
@@ -54,6 +54,81 @@ function createAuthStore() {
     }
   }
 
+  /** Reads the user again, whose permissions may have changed since the last token. */
+  async function reloadUser(): Promise<void> {
+    const before = get({ subscribe }).user?.id;
+    try {
+      const user = await getCurrentUser();
+      update((state) => {
+        if (state.user?.id !== before || user?.id !== before) return state;
+        const changed = { ...state, user };
+        saveToStorage(changed);
+        return changed;
+      });
+    } catch (e) {
+      console.warn('Could not reload the user:', e);
+    }
+  }
+
+  type SignIn = { success: true; user: User } | { success: false; error: string };
+
+  async function signIn(request: () => Promise<LoginResponse>): Promise<SignIn> {
+    update((state) => ({ ...state, isLoading: true }));
+    try {
+      const response = await request();
+      const newState: AuthState = {
+        user: response.user,
+        tokens: response.tokens,
+        sessionId: response.sessionId,
+        isAuthenticated: true,
+        isLoading: false,
+      };
+      set(newState);
+      saveToStorage(newState);
+      api.setAuthToken(response.tokens.accessToken);
+      return { success: true, user: response.user };
+    } catch (error) {
+      update((state) => ({ ...state, isLoading: false }));
+      return { success: false, error: error instanceof Error ? error.message : t('Login failed') };
+    }
+  }
+
+  async function renew(): Promise<boolean> {
+    const state = get({ subscribe });
+    if (!state.tokens?.refreshToken) return false;
+
+    // Another tab may have renewed the token already
+    const stored = loadFromStorage();
+    if (stored.tokens && stored.tokens.refreshToken !== state.tokens.refreshToken) {
+      set(stored);
+      api.setAuthToken(stored.tokens.accessToken);
+      return true;
+    }
+
+    try {
+      const newTokens = await refreshTokenApi(state.tokens.refreshToken);
+      update((s) => {
+        const newState = {
+          ...s,
+          tokens: newTokens,
+        };
+        saveToStorage(newState);
+        api.setAuthToken(newTokens.accessToken);
+        return newState;
+      });
+      void reloadUser();
+      return true;
+    } catch (e) {
+      // Stay signed in if only the network failed
+      if (e instanceof ApiError && (e.status === 400 || e.status === 401)) {
+        set({ ...initialState, isLoading: false });
+        api.clearAuthToken();
+        localStorage.removeItem(STORAGE_KEY);
+      }
+      return false;
+    }
+  }
+
   return {
     subscribe,
 
@@ -68,31 +143,9 @@ function createAuthStore() {
       return storedState;
     },
 
-    login: async (tenantId: string, email: string, password: string) => {
-      update((state) => ({ ...state, isLoading: true }));
+    login: (tenantId: string, email: string, password: string) => signIn(() => loginApi(tenantId, { email, password })),
 
-      try {
-        const response = await loginApi(tenantId, { email, password });
-
-        const newState: AuthState = {
-          user: response.user,
-          tokens: response.tokens,
-          sessionId: response.sessionId,
-          isAuthenticated: true,
-          isLoading: false,
-        };
-
-        set(newState);
-        saveToStorage(newState);
-        api.setAuthToken(response.tokens.accessToken);
-
-        return { success: true, user: response.user };
-      } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : t('Login failed');
-        update((state) => ({ ...state, isLoading: false }));
-        return { success: false, error: errorMessage };
-      }
-    },
+    loginWithAuthy: (code: string, verifier: string) => signIn(() => loginWithAuthy(code, verifier)),
 
     logout: async () => {
       const state = get({ subscribe });
@@ -113,40 +166,8 @@ function createAuthStore() {
       }
     },
 
-    refreshTokens: async () => {
-      const state = get({ subscribe });
-      if (!state.tokens?.refreshToken) return false;
-
-      // Another tab may have renewed the token already
-      const stored = loadFromStorage();
-      if (stored.tokens && stored.tokens.refreshToken !== state.tokens.refreshToken) {
-        set(stored);
-        api.setAuthToken(stored.tokens.accessToken);
-        return true;
-      }
-
-      try {
-        const newTokens = await refreshTokenApi(state.tokens.refreshToken);
-        update((s) => {
-          const newState = {
-            ...s,
-            tokens: newTokens,
-          };
-          saveToStorage(newState);
-          api.setAuthToken(newTokens.accessToken);
-          return newState;
-        });
-        return true;
-      } catch (e) {
-        // Stay signed in if only the network failed
-        if (e instanceof ApiError && (e.status === 400 || e.status === 401)) {
-          set({ ...initialState, isLoading: false });
-          api.clearAuthToken();
-          localStorage.removeItem(STORAGE_KEY);
-        }
-        return false;
-      }
-    },
+    /** One tab at a time, since a refresh token works once. The others then find the new one in the storage. */
+    refreshTokens: async (): Promise<boolean> => (navigator.locks ? await navigator.locks.request('erp-refresh', renew) : renew()),
 
     clear: () => {
       set({ ...initialState, isLoading: false });

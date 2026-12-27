@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/ims-erp/system/internal/auth"
 	"github.com/ims-erp/system/internal/domain"
 	"github.com/ims-erp/system/internal/einvoice"
 	"github.com/ims-erp/system/internal/httpapi"
@@ -71,8 +72,8 @@ func (a *API) RegisterBills(rt *httpapi.Router) {
 	rt.Handle("GET "+bills+"/{id}/xml", "purchase:read", a.billFile)
 	rt.Handle("POST "+bills+"/{id}/approve", approvePurchases, a.approveBill)
 	rt.Handle("POST "+bills+"/{id}/reject", approvePurchases, a.rejectBill)
-	rt.Handle("POST "+bills+"/{id}/pay", approvePurchases, a.payBill)
-	rt.Handle("POST "+bills+"/{id}/reopen", approvePurchases, a.reopenBill)
+	rt.Handle("POST "+bills+"/{id}/pay", auth.PurchasePay, a.payBill)
+	rt.Handle("POST "+bills+"/{id}/reopen", "purchase:read", a.reopenBill)
 }
 
 func newBillView(b domain.Bill) billView {
@@ -594,7 +595,12 @@ func (a *API) payBill(r *httpapi.Request) (interface{}, error) {
 }
 
 func (a *API) reopenBill(r *httpapi.Request) (interface{}, error) {
-	return a.changeBill(r, "reopened", "", func(b *domain.Bill) error { return b.Reopen() })
+	return a.changeBill(r, "reopened", "", func(b *domain.Bill) error {
+		if needed := map[bool]string{true: auth.PurchasePay, false: approvePurchases}[b.Status == domain.BillStatusPaid]; !r.May(needed) {
+			return apperr.Forbidden("you do not have permission to do this")
+		}
+		return b.Reopen()
+	})
 }
 
 func (a *API) billStats(r *httpapi.Request) (interface{}, error) {

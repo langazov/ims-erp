@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/ims-erp/system/internal/auth"
@@ -10,12 +11,15 @@ import (
 
 // UseAuth connects the sign-in endpoints to Redis and the mail server.
 func UseAuth(env *Env) (func(), error) {
+	if err := env.API.UpgradeRoles(env.ctx); err != nil {
+		return nil, fmt.Errorf("failed to upgrade roles: %w", err)
+	}
 	redis, err := repository.NewRedis(env.Config.Redis, env.Log)
 	if err != nil {
 		return nil, err
 	}
 	cache := redisClient{repository.NewCache(redis, "erp:"+env.Config.MongoDB.Database, env.Log)}
-	env.API.UseAuth(auth.NewAuthService(
+	service := auth.NewAuthService(
 		auth.NewUserRepository(env.DB),
 		auth.NewTokenService(&env.Config.Auth, cache, env.Log),
 		auth.NewSessionService(cache, env.Log, env.Config.Auth.SessionTTL),
@@ -23,7 +27,14 @@ func UseAuth(env *Env) (func(), error) {
 		env.API,
 		auth.NewSMTPMailer(env.Config.SMTP, env.Config.App.PublicURL, env.Log),
 		cache, &env.Config.Auth, env.Log,
-	))
+	)
+	authy, err := auth.NewAuthy(env.Config, cache, cache.cache, env.API)
+	if err != nil {
+		_ = redis.Close()
+		return nil, err
+	}
+	service.UseAuthy(authy)
+	env.API.UseAuth(service)
 	return func() { _ = redis.Close() }, nil
 }
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Link from '$lib/shared/components/display/Link.svelte';
   import { label, server, t } from '$lib/i18n';
   import { onMount } from 'svelte';
   import { page } from '$lib/router';
@@ -80,7 +81,7 @@
           {#if column.key === 'createdAt'}{day(value)}
           {:else if column.key === 'kind'}{label(row.kind)}
           {:else if column.key === 'paymentNumber'}
-            {#if row.paymentId}<a class="text-primary-600 hover:underline" href="/payments/{row.paymentId}">{row.paymentNumber}</a>{:else}<span class="text-gray-500">{row.description || t('Not from this system')}</span>{/if}
+            {#if row.paymentId}<Link class="text-primary-600 hover:underline" href="/payments/{row.paymentId}">{row.paymentNumber}</Link>{:else}<span class="text-gray-500">{row.description || t('Not from this system')}</span>{/if}
           {:else}{money(value, row.currency)}{/if}
         </svelte:fragment>
       </Table>

@@ -19,6 +19,7 @@ type Config struct {
 	MinIO         MinIOConfig         `mapstructure:"minio"`
 	Elasticsearch ElasticsearchConfig `mapstructure:"elasticsearch"`
 	Auth          AuthConfig          `mapstructure:"auth"`
+	Authy         AuthyConfig         `mapstructure:"authy"`
 	Security      SecurityConfig      `mapstructure:"security"`
 	Tracing       TracingConfig       `mapstructure:"tracing"`
 	Logging       LoggingConfig       `mapstructure:"logging"`
@@ -166,6 +167,18 @@ type AuthConfig struct {
 	MFAType                string        `mapstructure:"mfa_type"` // totp, email, sms
 }
 
+// AuthyConfig connects one tenant of the ERP to one tenant of IMS Authy.
+type AuthyConfig struct {
+	Mode          string `mapstructure:"mode"`   // local (default), both or authy
+	Issuer        string `mapstructure:"issuer"` // https://<server>/tenant/<tenant ID>
+	ClientID      string `mapstructure:"client_id"`
+	ClientSecret  string `mapstructure:"client_secret"`
+	TenantID      string `mapstructure:"tenant_id"`      // of the ERP
+	RedirectURL   string `mapstructure:"redirect_url"`   // default: <public URL>/api/v1/auth/authy/callback
+	ConsoleURL    string `mapstructure:"console_url"`    // where administrators manage groups, for a link
+	EmergencyUser string `mapstructure:"emergency_user"` // email of the one who keeps an ERP password in mode authy
+}
+
 type SecurityConfig struct {
 	EncryptionKey       string        `mapstructure:"encryption_key"`
 	EncryptionAlgorithm string        `mapstructure:"encryption_algorithm"`
@@ -205,6 +218,7 @@ var envKeys = []string{
 	"nats.urls", "nats.username", "nats.password", "nats.token",
 	"minio.endpoint", "minio.access_key", "minio.secret_key", "minio.use_ssl",
 	"auth.jwt_secret", "auth.jwt_issuer",
+	"authy.mode", "authy.issuer", "authy.client_id", "authy.client_secret", "authy.tenant_id", "authy.redirect_url", "authy.console_url", "authy.emergency_user",
 	"security.cors_domain",
 	"app.public_url",
 	"smtp.host", "smtp.port", "smtp.username", "smtp.password", "smtp.from",
@@ -324,6 +338,9 @@ func (c *Config) applyDefaults() {
 	}
 	if c.Auth.JWT_ISSUER == "" {
 		c.Auth.JWT_ISSUER = "erp-system"
+	}
+	if c.Authy.TenantID == "" {
+		c.Authy.TenantID = "00000000-0000-0000-0000-000000000001"
 	}
 	if c.Auth.LockoutDuration == 0 {
 		c.Auth.LockoutDuration = 15 * time.Minute

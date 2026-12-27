@@ -45,6 +45,11 @@ type Request struct {
 // TenantID returns the caller's tenant as text, the form stored in MongoDB.
 func (r *Request) TenantID() string { return r.Tenant.String() }
 
+// May reports whether the caller has a permission.
+func (r *Request) May(permission string) bool {
+	return r.Identity != nil && Allowed(r.Identity.Permissions, permission)
+}
+
 // ID returns a path parameter that must be a UUID.
 func (r *Request) ID(name string) (string, error) {
 	id, err := uuid.Parse(r.PathValue(name))
@@ -95,6 +100,9 @@ type Response struct {
 // Created is a 201 response.
 func Created(body interface{}) *Response { return &Response{Status: http.StatusCreated, Body: body} }
 
+// Redirect sends the browser to another address.
+type Redirect string
+
 // File is a binary response.
 type File struct {
 	Name        string
@@ -111,7 +119,11 @@ type Router struct {
 	mux    *http.ServeMux
 	tokens *auth.JWTService
 	log    *logger.Logger
+	routes []Route
 }
+
+// Route is an endpoint with the permission it needs.
+type Route struct{ Pattern, Permission string }
 
 // NewRouter returns a router with a /live endpoint.
 func NewRouter(tokens *auth.JWTService, log *logger.Logger) *Router {
@@ -124,6 +136,7 @@ func NewRouter(tokens *auth.JWTService, log *logger.Logger) *Router {
 
 // Handle registers a handler. Permission is "module:action", Public or SignedIn.
 func (rt *Router) Handle(pattern, permission string, handler Handler) {
+	rt.routes = append(rt.routes, Route{pattern, permission})
 	rt.mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
 		request := &Request{Request: r}
 		if permission != Public {
@@ -156,6 +169,9 @@ func (rt *Router) Handle(pattern, permission string, handler Handler) {
 
 // HandleRaw registers a plain handler that does its own checks.
 func (rt *Router) HandleRaw(pattern string, handler http.Handler) { rt.mux.Handle(pattern, handler) }
+
+// Routes returns every route added with Handle.
+func (rt *Router) Routes() []Route { return slices.Clone(rt.routes) }
 
 // ServeHTTP implements http.Handler.
 func (rt *Router) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -202,6 +218,9 @@ func writeResult(w http.ResponseWriter, result interface{}) {
 		w.WriteHeader(http.StatusNoContent)
 	case *Response:
 		WriteJSON(w, value.Status, value.Body)
+	case Redirect:
+		w.Header().Set("Location", string(value))
+		w.WriteHeader(http.StatusSeeOther)
 	case *File:
 		w.Header().Set("Content-Type", value.ContentType)
 		w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", value.Name))

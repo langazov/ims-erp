@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/ims-erp/system/internal/auth"
 	"github.com/ims-erp/system/internal/domain"
 	"github.com/ims-erp/system/internal/httpapi"
 	"github.com/ims-erp/system/internal/payments"
@@ -68,9 +69,9 @@ func (a *API) registerStripe(rt *httpapi.Router) {
 	rt.Handle("GET "+path+"/payouts", "payment:read", a.listPayouts)
 	rt.Handle("GET "+path+"/payouts/{id}", "payment:read", a.getPayout)
 	rt.Handle("GET "+path+"/fees", "payment:read", a.stripeFees)
-	rt.Handle("GET "+path+"/events", "payment:delete", a.listStripeEvents)
-	rt.Handle("POST "+path+"/events/{id}/retry", "payment:delete", a.retryStripeEvent)
-	rt.Handle("POST "+path+"/sync", "payment:delete", a.syncStripeNow)
+	rt.Handle("GET "+path+"/events", auth.PaymentStripe, a.listStripeEvents)
+	rt.Handle("POST "+path+"/events/{id}/retry", auth.PaymentStripe, a.retryStripeEvent)
+	rt.Handle("POST "+path+"/sync", auth.PaymentStripe, a.syncStripeNow)
 }
 
 // stripeWebhook stores a message from Stripe and answers at once, as Stripe wants. The

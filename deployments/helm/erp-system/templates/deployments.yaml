@@ -83,6 +83,20 @@ spec:
             - name: ERP_MINIO_ENDPOINT
               value: {{ $root.Values.config.minioEndpoint | quote }}
           {{- end }}
+          {{- if eq $service.name "auth-service" }}
+          {{- with $root.Values.config.authy }}
+            - name: ERP_AUTHY_MODE
+              value: {{ .mode | quote }}
+            - name: ERP_AUTHY_ISSUER
+              value: {{ .issuer | quote }}
+            - name: ERP_AUTHY_TENANT_ID
+              value: {{ .tenantID | quote }}
+            - name: ERP_AUTHY_CONSOLE_URL
+              value: {{ .consoleURL | quote }}
+            - name: ERP_AUTHY_EMERGENCY_USER
+              value: {{ .emergencyUser | quote }}
+          {{- end }}
+          {{- end }}
           {{- if eq $service.name "api-gateway" }}
             - name: ERP_GATEWAY_AUTH_URL
               value: "http://auth-service"

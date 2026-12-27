@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { can } from '$lib/shared/stores/permissions';
   import { t } from '$lib/i18n';
   import { onMount } from 'svelte';
   import { page } from '$lib/router';
@@ -203,6 +204,7 @@
             <div class="form-item">
               <Input
                 id="creditLimit"
+              disabled={!$can('client:credit')}
                 label={t('Credit Limit')}
                 type="number"
                 placeholder={t('Enter credit limit')}

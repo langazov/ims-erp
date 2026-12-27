@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { mayOpen } from '$lib/router/permissions';
   import { t } from '$lib/i18n';
   import { dateLocale } from '$lib/i18n/dates';
   import { onMount } from 'svelte';
@@ -123,7 +124,7 @@
     <Card>
       <h2 class="text-sm font-semibold text-gray-900 dark:text-white mb-4">{t('Quick Actions')}</h2>
       <div class="grid grid-cols-2 gap-3">
-        {#each quickActions as action}
+        {#each quickActions.filter((action) => $mayOpen(action.href)) as action}
           <a
             href={action.href}
             class="flex items-center gap-3 p-3 rounded-lg border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 hover:border-gray-300 dark:hover:border-gray-600 transition-colors"
@@ -152,7 +153,7 @@
               <span class="mt-0.5 text-base">{activityIcon(entry.module)}</span>
               <div class="min-w-0 flex-1">
                 <p class="text-sm text-gray-700 dark:text-gray-300 truncate">
-                  {#if url}<a class="hover:underline" href={url}>{describe(entry)}</a>{:else}{describe(entry)}{/if}
+                  {#if url && $mayOpen(url)}<a class="hover:underline" href={url}>{describe(entry)}</a>{:else}{describe(entry)}{/if}
                 </p>
                 <p class="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
                   {formatDistanceToNow(new Date(entry.createdAt), { addSuffix: true, locale: dateLocale })}{entry.userEmail ? t(' by {0}', entry.userEmail) : ''}

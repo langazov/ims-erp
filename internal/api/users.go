@@ -3,7 +3,6 @@ package api
 import (
 	"cmp"
 	"context"
-	"net"
 	"slices"
 	"strings"
 	"time"
@@ -26,6 +25,8 @@ type StoredRole struct {
 	Permissions []string  `json:"permissions" bson:"permissions"`
 	CreatedAt   time.Time `json:"createdAt" bson:"createdAt"`
 	UpdatedAt   time.Time `json:"updatedAt" bson:"updatedAt"`
+
+	PermissionsVersion int `json:"-" bson:"permissionsVersion"`
 }
 
 type roleView struct {
@@ -47,8 +48,24 @@ type userView struct {
 	Status    domain.UserStatus `json:"status"`
 	Avatar    *string           `json:"avatar"`
 	LastLogin *time.Time        `json:"lastLogin"`
+	Authy     *authyView        `json:"authy,omitempty"` // if they sign in with IMS Authy, or want to
 	CreatedAt time.Time         `json:"createdAt"`
 	UpdatedAt time.Time         `json:"updatedAt"`
+}
+
+type authyView struct {
+	Linked  bool                 `json:"linked"`
+	Groups  []string             `json:"groups"`
+	URL     string               `json:"url,omitempty"`
+	Request *domain.AuthyRequest `json:"request,omitempty"`
+}
+
+func (a *API) userView(u domain.User) userView {
+	view := newUserView(u)
+	if u.AuthySubject != "" || u.AuthyRequest != nil {
+		view.Authy = &authyView{Linked: u.AuthySubject != "", Groups: append([]string{}, u.AuthyGroups...), URL: a.auth.AuthyURL(), Request: u.AuthyRequest}
+	}
+	return view
 }
 
 func newUserView(u domain.User) userView {
@@ -63,6 +80,10 @@ func (a *API) UseAuth(service *auth.AuthService) { a.auth = service }
 func (a *API) RegisterAuth(rt *httpapi.Router) {
 	session, users, roles := base+"/auth", base+"/users", base+"/roles"
 	rt.Handle("POST "+session+"/login", httpapi.Public, a.login)
+	rt.Handle("GET "+session+"/options", httpapi.Public, a.signInOptions)
+	rt.Handle("GET "+session+"/authy/login", httpapi.Public, a.authyLogin)
+	rt.Handle("GET "+session+"/authy/callback", httpapi.Public, a.authyCallback)
+	rt.Handle("POST "+session+"/authy/session", httpapi.Public, a.authySession)
 	rt.Handle("POST "+session+"/refresh", httpapi.Public, a.refresh)
 	rt.Handle("POST "+session+"/forgot-password", httpapi.Public, a.forgotPassword)
 	rt.Handle("POST "+session+"/reset-password", httpapi.Public, a.resetPassword)
@@ -74,7 +95,10 @@ func (a *API) RegisterAuth(rt *httpapi.Router) {
 	rt.Handle("GET "+users, "user:read", a.listUsers)
 	rt.Handle("POST "+users, "user:write", a.createUser)
 	rt.Handle("GET "+users+"/stats", "user:read", a.userStats)
+	rt.Handle("GET "+users+"/authy-report", "user:read", a.authyReport)
 	rt.Handle("GET "+users+"/{id}", "user:read", a.getUser)
+	rt.Handle("POST "+users+"/{id}/authy", "user:write", a.linkAuthy)
+	rt.Handle("DELETE "+users+"/{id}/authy", "user:write", a.unlinkAuthy)
 	rt.Handle("PATCH "+users+"/{id}", "user:write", a.updateUser)
 	rt.Handle("DELETE "+users+"/{id}", "user:delete", a.deleteUser)
 
@@ -102,10 +126,7 @@ func (a *API) login(r *httpapi.Request) (interface{}, error) {
 	if in.Email == "" || in.Password == "" {
 		return nil, apperr.InvalidArgument("enter your email and password")
 	}
-	// The gateway sets this header; it is only recorded with the session
-	if in.IPAddress = r.Header.Get("X-Forwarded-For"); in.IPAddress == "" {
-		in.IPAddress, _, _ = net.SplitHostPort(r.RemoteAddr)
-	}
+	in.IPAddress = address(r)
 	in.UserAgent = r.UserAgent()
 	return a.auth.Login(r.Context(), tenantID, &in)
 }
@@ -153,7 +174,7 @@ func (a *API) resetPassword(r *httpapi.Request) (interface{}, error) {
 }
 
 func (a *API) logout(r *httpapi.Request) (interface{}, error) {
-	return nil, a.auth.Logout(r.Context(), r.User.String(), r.Query("sessionId"))
+	return nil, a.auth.Logout(r.Context(), r.User.String(), r.Identity.SessionID)
 }
 
 func (a *API) me(r *httpapi.Request) (interface{}, error) {
@@ -162,7 +183,10 @@ func (a *API) me(r *httpapi.Request) (interface{}, error) {
 		return nil, err
 	}
 	user.Permissions = r.Identity.Permissions
-	return user, nil
+	return struct {
+		*domain.User
+		Authy bool `json:"authy"` // no password to change here
+	}{user, r.Identity.Authy}, nil
 }
 
 func (a *API) changePassword(r *httpapi.Request) (interface{}, error) {
@@ -172,6 +196,9 @@ func (a *API) changePassword(r *httpapi.Request) (interface{}, error) {
 	}
 	if err := r.Decode(&in); err != nil {
 		return nil, err
+	}
+	if r.Identity.Authy {
+		return nil, apperr.Conflict("your password is managed in IMS Authy")
 	}
 	return nil, a.auth.ChangePassword(r.Context(), r.TenantID(), r.User.String(), in.CurrentPassword, in.NewPassword)
 }
@@ -189,7 +216,7 @@ func (a *API) listUsers(r *httpapi.Request) (interface{}, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &repository.Page[userView]{Data: mapSlice(users, newUserView), Total: total, Page: options.Page, PageSize: options.PageSize,
+	return &repository.Page[userView]{Data: mapSlice(users, a.userView), Total: total, Page: options.Page, PageSize: options.PageSize,
 		TotalPages: int((total + int64(options.PageSize) - 1) / int64(options.PageSize))}, nil
 }
 
@@ -218,7 +245,7 @@ func (a *API) getUser(r *httpapi.Request) (interface{}, error) {
 	if err != nil {
 		return nil, err
 	}
-	return newUserView(*user), nil
+	return a.userView(*user), nil
 }
 
 // mayGrant refuses a role that has permissions the caller does not have. Otherwise
@@ -284,6 +311,8 @@ func splitName(name string) (string, string) {
 	return first, strings.TrimSpace(last)
 }
 
+var errEmergencyUser = apperr.Conflict("this is the emergency administrator, who must be able to sign in while IMS Authy is down")
+
 func (a *API) updateUser(r *httpapi.Request) (interface{}, error) {
 	var in struct {
 		Name   *string            `json:"name"`
@@ -299,8 +328,14 @@ func (a *API) updateUser(r *httpapi.Request) (interface{}, error) {
 		return nil, err
 	}
 	current := auth.EffectiveRole(user)
-	if err := a.mayManage(r, current); err != nil {
+	if err := a.mayManage(r, user); err != nil {
 		return nil, err
+	}
+	if user.AuthySubject != "" && (in.Name != nil || in.Role != nil && *in.Role != current) {
+		return nil, apperr.Conflict("the name and the groups of this user are managed in IMS Authy")
+	}
+	if a.auth.IsEmergency(user) && (in.Role != nil && *in.Role != current || in.Status != nil && *in.Status != domain.UserStatusActive) {
+		return nil, errEmergencyUser
 	}
 	losesAdmin := false
 	if in.Role != nil && *in.Role != current {
@@ -313,7 +348,7 @@ func (a *API) updateUser(r *httpapi.Request) (interface{}, error) {
 	if in.Status != nil && *in.Status != user.Status {
 		switch *in.Status {
 		case domain.UserStatusActive:
-			if user.PasswordHash == "" {
+			if user.PasswordHash == "" && user.AuthySubject == "" {
 				return nil, apperr.Conflict("this user must choose a password through their invitation first")
 			}
 			user.Unlock()
@@ -343,16 +378,17 @@ func (a *API) updateUser(r *httpapi.Request) (interface{}, error) {
 		return nil, err
 	}
 	a.record(r, "user", "updated", user.ID, auth.DisplayName(user))
-	return newUserView(*user), nil
+	return a.userView(*user), nil
 }
 
-// mayManage is like mayGrant, but a role that no longer exists has no permissions.
-func (a *API) mayManage(r *httpapi.Request, role string) error {
-	permissions, err := a.RolePermissions(r.Context(), r.TenantID(), role)
+// mayManage refuses to change a user who has permissions the caller does not have, by
+// their role or in IMS Authy. A role that no longer exists has no permissions.
+func (a *API) mayManage(r *httpapi.Request, user *domain.User) error {
+	permissions, err := a.RolePermissions(r.Context(), r.TenantID(), auth.EffectiveRole(user))
 	if err != nil {
 		return err
 	}
-	return coversAll(r.Identity.Permissions, permissions)
+	return coversAll(r.Identity.Permissions, append(permissions[:len(permissions):len(permissions)], user.AuthyPermissions...))
 }
 
 // keepAdmin makes sure that another active administrator remains.
@@ -376,8 +412,11 @@ func (a *API) deleteUser(r *httpapi.Request) (interface{}, error) {
 		return nil, apperr.Conflict("you cannot delete your own account")
 	}
 	role := auth.EffectiveRole(user)
-	if err := a.mayManage(r, role); err != nil {
+	if err := a.mayManage(r, user); err != nil {
 		return nil, err
+	}
+	if a.auth.IsEmergency(user) {
+		return nil, errEmergencyUser
 	}
 	if role == "admin" {
 		if err := a.keepAdmin(r, user.ID); err != nil {
@@ -426,7 +465,25 @@ func (a *API) listRoles(r *httpapi.Request) (interface{}, error) {
 }
 
 func (a *API) listPermissions(*httpapi.Request) (interface{}, error) {
-	return map[string]interface{}{"modules": auth.Modules, "actions": auth.Actions}, nil
+	return map[string]interface{}{"modules": auth.Modules}, nil
+}
+
+// UpgradeRoles gives the roles that tenants made the permissions that were split off from
+// the ones they have, so that nobody loses access.
+func (a *API) UpgradeRoles(ctx context.Context) error {
+	roles, err := a.roles.FindInAllTenants(ctx, bson.M{"permissionsVersion": bson.M{"$ne": auth.PermissionsVersion}}, 0)
+	if err != nil {
+		return err
+	}
+	for _, role := range roles {
+		_, err := a.roles.UpdateWhere(ctx, role.TenantID.String(), bson.M{"_id": role.ID, "updatedAt": role.UpdatedAt, "permissionsVersion": bson.M{"$ne": auth.PermissionsVersion}},
+			bson.M{"$set": bson.M{"permissions": auth.UpgradePermissions(role.Permissions), "permissionsVersion": auth.PermissionsVersion}})
+		if err != nil && !apperr.Is(err, apperr.CodeConflict) { // another instance was faster
+			return err
+		}
+		a.log.New(ctx).Info("Role upgraded", "role", role.Name, "tenant_id", role.TenantID.String())
+	}
+	return nil
 }
 
 type roleInput struct {
@@ -453,7 +510,7 @@ func (in *roleInput) apply(r *httpapi.Request, role *StoredRole) error {
 	if _, taken := auth.BuiltInRole(strings.ToLower(role.Name)); taken {
 		return apperr.AlreadyExists("role %s already exists", role.Name)
 	}
-	role.UpdatedAt = now()
+	role.PermissionsVersion, role.UpdatedAt = auth.PermissionsVersion, now()
 	return cmp.Or(checkText("name", role.Name, true), checkText("description", role.Description, false), coversAll(r.Identity.Permissions, role.Permissions))
 }
 
@@ -462,7 +519,7 @@ func (a *API) createRole(r *httpapi.Request) (interface{}, error) {
 	if err := r.Decode(&in); err != nil {
 		return nil, err
 	}
-	role := &StoredRole{ID: uuid.New(), TenantID: r.Tenant, Permissions: []string{}, CreatedAt: now()}
+	role := &StoredRole{ID: uuid.New(), TenantID: r.Tenant, Permissions: []string{}, PermissionsVersion: auth.PermissionsVersion, CreatedAt: now()}
 	if err := in.apply(r, role); err != nil {
 		return nil, err
 	}

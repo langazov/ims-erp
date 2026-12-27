@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/ims-erp/system/internal/auth"
 	"github.com/ims-erp/system/internal/domain"
 	"github.com/ims-erp/system/internal/httpapi"
 	"github.com/ims-erp/system/internal/repository"
@@ -148,7 +149,7 @@ func (a *API) dashboard(r *httpapi.Request) (interface{}, error) {
 	if err != nil {
 		return nil, err
 	}
-	low, err := a.lowProducts(ctx, tenantID, 100_000)
+	low, err := a.lowProducts(r, 100_000)
 	if err != nil {
 		return nil, err
 	}
@@ -378,7 +379,7 @@ func (a *API) sales(r *httpapi.Request) (interface{}, error) {
 	if err != nil {
 		return nil, err
 	}
-	low, err := a.lowProducts(ctx, tenantID, 100_000)
+	low, err := a.lowProducts(r, 100_000)
 	if err != nil {
 		return nil, err
 	}
@@ -592,7 +593,7 @@ func (a *API) search(r *httpapi.Request) (interface{}, error) {
 		return results, nil
 	}
 	ctx, tenantID, few := r.Context(), r.TenantID(), repository.ListOptions{PageSize: 5}
-	allowed := func(module string) bool { return httpapi.Allowed(r.Identity.Permissions, module+":read") }
+	allowed := func(module string) bool { return r.May(module + ":read") }
 	if allowed("client") {
 		page, err := a.clients.List(ctx, tenantID, merge(repository.SearchFilter(text, "name", "email", "code"), bson.M{"status": bson.M{"$ne": domain.ClientStatusMerged}}), few)
 		if err != nil {
@@ -642,7 +643,7 @@ func (a *API) search(r *httpapi.Request) (interface{}, error) {
 		if err != nil {
 			return nil, err
 		}
-		if !managesTime(r) {
+		if !seesAllTime(r) {
 			filter["members.userId"] = r.User
 		}
 		page, err := a.projects.List(ctx, tenantID, filter, few)
@@ -677,7 +678,7 @@ func (a *API) search(r *httpapi.Request) (interface{}, error) {
 
 func (a *API) notifications(r *httpapi.Request) ([]Notification, error) {
 	ctx, tenantID := r.Context(), r.TenantID()
-	allowed := func(module string) bool { return httpapi.Allowed(r.Identity.Permissions, module+":read") }
+	allowed := func(module string) bool { return r.May(module + ":read") }
 	latest := repository.ListOptions{PageSize: 20}
 	result := []Notification{}
 	if allowed("invoice") {
@@ -698,7 +699,7 @@ func (a *API) notifications(r *httpapi.Request) ([]Notification, error) {
 		result = append(result, list...)
 	}
 	if allowed("product") {
-		low, err := a.lowProducts(ctx, tenantID, 20)
+		low, err := a.lowProducts(r, 20)
 		if err != nil {
 			return nil, err
 		}
@@ -722,7 +723,7 @@ func (a *API) notifications(r *httpapi.Request) ([]Notification, error) {
 				Message: o.Total.StringFixed(2) + " " + o.Currency, URL: "/orders/" + o.ID.String(), Timestamp: o.CreatedAt})
 		}
 	}
-	if managesTime(r) {
+	if r.May(auth.TimeApprove) {
 		submitted, err := a.timeEntries.List(ctx, tenantID, bson.M{"status": domain.TimeStatusSubmitted}, repository.ListOptions{PageSize: 1, SortBy: "updatedAt"})
 		if err != nil {
 			return nil, err

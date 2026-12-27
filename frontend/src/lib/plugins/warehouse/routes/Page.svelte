@@ -14,6 +14,7 @@
   import Pagination from '$lib/shared/components/data/Pagination.svelte';
   import { getWarehouses, deleteWarehouse } from '$lib/shared/api/warehouse';
   import type { Warehouse, WarehouseType, WarehouseStatus } from '$lib/shared/api/warehouse';
+  import { errorMessage } from '$lib/shared/api';
   import { latest } from '$lib/shared/utils/latest';
 
   const newest = latest();
@@ -28,7 +29,6 @@
   let totalPages = 1;
   let totalItems = 0;
   let pageSize = 10;
-  let showCreateModal = false;
   let deleteWarehouseId: string | null = null;
 
   const statusOptions = [
@@ -126,7 +126,8 @@
       deleteWarehouseId = null;
       await loadWarehouses();
     } catch (err) {
-      error = t('Failed to delete warehouse');
+      deleteWarehouseId = null; // the message is behind the dialog
+      error = errorMessage(err, t('Failed to delete warehouse'));
     }
   }
 
@@ -151,7 +152,7 @@
       <p class="page-description">{t('Manage your warehouse locations and storage facilities')}</p>
     </div>
     <div class="header-actions">
-      <Button variant="primary" on:click={() => showCreateModal = true}>
+      <Button needs="warehouse:write" variant="primary" on:click={() => goto('/warehouse/new')}>
         {t('Add Warehouse')}
       </Button>
     </div>
@@ -213,7 +214,7 @@
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
         </svg>
         <p class="text-gray-500 mb-4">{t('No warehouses found')}</p>
-        <Button variant="primary" on:click={() => showCreateModal = true}>
+        <Button needs="warehouse:write" variant="primary" on:click={() => goto('/warehouse/new')}>
           {t('Add Your First Warehouse')}
         </Button>
       </div>
@@ -246,10 +247,10 @@
               <td>{warehouse.locationCount}</td>
               <td>
                 <div class="actions-cell">
-                  <Button variant="ghost" size="sm" on:click={(e) => handleEdit(warehouse, e)}>
+                  <Button needs="warehouse:write" variant="ghost" size="sm" on:click={(e) => handleEdit(warehouse, e)}>
                     {t('Edit')}
                   </Button>
-                  <Button variant="ghost" size="sm" on:click={(e) => handleDelete(warehouse, e)}>
+                  <Button needs="warehouse:delete" variant="ghost" size="sm" on:click={(e) => handleDelete(warehouse, e)}>
                     {t('Delete')}
                   </Button>
                 </div>
@@ -270,32 +271,17 @@
   </Card>
 </div>
 
-<Modal
-  bind:open={showCreateModal}
-  title={t('Create Warehouse')}
-  size="lg"
->
-  <p class="text-gray-600">{t('Warehouse creation form will be implemented here.')}</p>
-  
-  <svelte:fragment slot="footer" let:close>
-    <Button variant="secondary" on:click={close}>{t('Cancel')}</Button>
-    <Button variant="primary" on:click={() => {
-      showCreateModal = false;
-      // Handle create
-    }}>{t('Create')}</Button>
-  </svelte:fragment>
-</Modal>
-
 {#if deleteWarehouseId}
   <Modal
     open={true}
     title={t('Delete Warehouse')}
     size="sm"
+    on:close={() => (deleteWarehouseId = null)}
   >
     <p>{t('Are you sure you want to delete this warehouse? This action cannot be undone.')}</p>
     
     <svelte:fragment slot="footer" let:close>
-      <Button variant="secondary" on:click={() => { close(); deleteWarehouseId = null; }}>{t('Cancel')}</Button>
+      <Button variant="secondary" on:click={close}>{t('Cancel')}</Button>
       <Button variant="danger" on:click={confirmDelete}>{t('Delete')}</Button>
     </svelte:fragment>
   </Modal>

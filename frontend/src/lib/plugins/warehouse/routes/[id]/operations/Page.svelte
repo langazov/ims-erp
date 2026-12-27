@@ -138,7 +138,7 @@
       <p class="page-description">{t('Manage inventory operations for this warehouse')}</p>
     </div>
     <div class="header-actions">
-      <Button variant="primary" on:click={handleCreateOperation}>
+      <Button needs={['warehouse:write', 'product:read']} variant="primary" on:click={handleCreateOperation}>
         <Plus class="w-4 h-4 mr-2" />
         {t('New Operation')}
       </Button>
@@ -184,14 +184,14 @@
                 {t('View')}
               </Button>
               {#if row.status === 'pending'}
-                <Button
+                <Button needs="warehouse:write"
                   variant="ghost"
                   size="sm"
                   on:click={() => handleAction(row, 'start')}
                 >
                   {t('Start')}
                 </Button>
-                <Button
+                <Button needs="warehouse:write"
                   variant="ghost"
                   size="sm"
                   class="text-red-600 hover:text-red-700"
@@ -200,14 +200,14 @@
                   {t('Cancel')}
                 </Button>
               {:else if row.status === 'in_progress'}
-                <Button
+                <Button needs="warehouse:write"
                   variant="ghost"
                   size="sm"
                   on:click={() => handleAction(row, 'complete')}
                 >
                   {t('Complete')}
                 </Button>
-                <Button
+                <Button needs="warehouse:write"
                   variant="ghost"
                   size="sm"
                   class="text-red-600 hover:text-red-700"

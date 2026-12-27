@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/ims-erp/system/internal/auth"
 	"github.com/ims-erp/system/internal/domain"
 	"github.com/ims-erp/system/internal/httpapi"
 	apperr "github.com/ims-erp/system/pkg/errors"
@@ -112,7 +113,7 @@ func (a *API) timeEntryView(r *httpapi.Request, entry *domain.TimeEntry) (*timeE
 }
 
 // timeFilter reads the filters that lists and reports share. Without the permission to
-// manage time only a person's own entries match.
+// manage or approve time only a person's own entries match.
 func timeFilter(r *httpapi.Request) (bson.M, error) {
 	filter := bson.M{}
 	for _, field := range []string{"projectId", "userId", "positionId", "status"} {
@@ -120,7 +121,7 @@ func timeFilter(r *httpapi.Request) (bson.M, error) {
 			filter[field] = value
 		}
 	}
-	if !managesTime(r) {
+	if !seesAllTime(r) {
 		filter["userId"] = r.User
 	}
 	return filter, dateRange(r, filter, "date")
@@ -284,9 +285,9 @@ func (a *API) deleteTimeEntry(r *httpapi.Request) (interface{}, error) {
 
 // timeSteps lists the ways an entry can change its status.
 var timeSteps = map[string]struct {
-	from   []domain.TimeStatus
-	to     domain.TimeStatus
-	manage bool
+	from    []domain.TimeStatus
+	to      domain.TimeStatus
+	approve bool
 }{
 	"submit":   {[]domain.TimeStatus{domain.TimeStatusDraft, domain.TimeStatusRejected}, domain.TimeStatusSubmitted, false},
 	"withdraw": {[]domain.TimeStatus{domain.TimeStatusSubmitted}, domain.TimeStatusDraft, false},
@@ -313,7 +314,7 @@ func (a *API) changeTimeStatus(r *httpapi.Request) (interface{}, error) {
 	if len(in.IDs) == 0 || len(in.IDs) > maxStatusChanges {
 		return nil, apperr.InvalidArgument("choose between 1 and %d time entries", maxStatusChanges)
 	}
-	if step.manage && !managesTime(r) {
+	if step.approve && !r.May(auth.TimeApprove) {
 		return nil, apperr.Forbidden("you do not have permission to do this")
 	}
 	in.Reason = strings.TrimSpace(in.Reason)
@@ -321,7 +322,7 @@ func (a *API) changeTimeStatus(r *httpapi.Request) (interface{}, error) {
 		return nil, err
 	}
 	filter := bson.M{"_id": bson.M{"$in": in.IDs}, "status": bson.M{"$in": step.from}, "invoiceId": nil}
-	if !managesTime(r) {
+	if !seesAllTime(r) {
 		filter["userId"] = r.User
 	}
 	change := bson.M{"status": step.to, "rejectReason": in.Reason, "updatedAt": now()}

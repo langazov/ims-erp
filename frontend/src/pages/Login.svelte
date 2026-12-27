@@ -1,9 +1,11 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { t } from '$lib/i18n';
   import LanguageSwitch from '$lib/shared/components/forms/LanguageSwitch.svelte';
   import { goto } from '$lib/router';
   import Input from '$lib/shared/components/forms/Input.svelte';
   import Button from '$lib/shared/components/forms/Button.svelte';
+  import { authyLoginUrl, getSignInOptions } from '$lib/shared/api/auth';
   import { auth } from '$lib/shared/stores/auth';
   import { DEFAULT_TENANT_ID } from '$lib/shared/utils/tenant';
 
@@ -12,6 +14,50 @@
   let password = $state('');
   let error = $state('');
   let loading = $state(false);
+  let options = $state<{ local: boolean; authy: boolean } | null>(null);
+
+  // The emergency administrator still has a password when everyone else uses IMS Authy
+  const emergency = new URLSearchParams(window.location.search).has('emergency');
+  const VERIFIER = 'authy_verifier';
+
+  const problems: Record<string, string> = {
+    cancelled: t('Signing in with IMS Authy was cancelled.'),
+    expired: t('This sign-in has expired. Start again.'),
+    unavailable: t('IMS Authy cannot be reached. Try again in a moment.'),
+    off: t('Signing in with IMS Authy is not set up.')
+  };
+
+  onMount(async () => {
+    const answer = new URLSearchParams(window.location.hash.slice(1));
+    if (answer.size) history.replaceState(history.state, '', window.location.pathname + window.location.search);
+    const code = answer.get('code');
+    if (code) await finishAuthy(code);
+    else if (answer.has('error')) error = problems[answer.get('error') ?? ''] ?? t('Login failed. Please try again.');
+    // Without an answer, the password form is better than nothing
+    options = await getSignInOptions().catch(() => ({ local: true, authy: false }));
+  });
+
+  const base64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+  /** Only the browser that has the verifier can use the code that comes back. */
+  async function startAuthy() {
+    loading = true;
+    error = '';
+    const verifier = base64url(crypto.getRandomValues(new Uint8Array(32)));
+    sessionStorage.setItem(VERIFIER, verifier);
+    const sum = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+    window.location.assign(authyLoginUrl(base64url(new Uint8Array(sum))));
+  }
+
+  async function finishAuthy(code: string) {
+    const verifier = sessionStorage.getItem(VERIFIER) ?? '';
+    sessionStorage.removeItem(VERIFIER);
+    loading = true;
+    const result = await auth.loginWithAuthy(code, verifier);
+    loading = false;
+    if (result.success) goto('/');
+    else error = result.error;
+  }
 
 
   async function handleSubmit(event: Event) {
@@ -96,6 +142,21 @@
         </div>
       {/if}
 
+      {#if !options}
+        <p class="text-center text-sm text-gray-600 dark:text-gray-400">{loading ? t('Signing in...') : t('Loading...')}</p>
+      {/if}
+
+      {#if options?.authy}
+        <Button fullWidth {loading} disabled={loading} on:click={startAuthy}>{t('Sign in with IMS Authy')}</Button>
+      {/if}
+
+      {#if options?.authy && (options.local || emergency)}
+        <p class="my-6 text-center text-sm text-gray-500 dark:text-gray-400">
+          {options.local ? t('or with your ERP password') : t('For the emergency administrator only. Each sign-in is recorded.')}
+        </p>
+      {/if}
+
+      {#if options && (options.local || emergency)}
       <form onsubmit={handleSubmit} class="space-y-5">
         <Input
           id="tenantId"
@@ -146,6 +207,7 @@
           {/if}
         </Button>
       </form>
+      {/if}
 
       <div class="mt-6 text-center">
         <p class="text-sm text-gray-600 dark:text-gray-400">

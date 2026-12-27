@@ -2,6 +2,7 @@
   import { t } from '$lib/i18n';
   import { page } from '$lib/router';
   import { goto } from '$lib/router';
+  import { homePage, mayOpen } from '$lib/router/permissions';
   import { getContext, onMount, onDestroy } from 'svelte';
   import { type Writable } from 'svelte/store';
   import type { Core, PluginInstance, PluginManifestEntry } from '$lib/core';
@@ -160,7 +161,7 @@
 <aside class="sidebar" class:collapsed>
   <!-- Logo / Brand -->
   <div class="sidebar-header">
-    <button class="logo" on:click={() => goto('/dashboard')} title={t('Dashboard')}>
+    <button class="logo" on:click={() => goto($homePage)} title={t('Home')}>
       <div class="logo-icon">
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="logo-svg">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
@@ -174,7 +175,7 @@
 
   <!-- Navigation -->
   <nav class="sidebar-nav">
-    {#each categories as category}
+    {#each categories.map((category) => ({ ...category, items: category.items.filter((item) => $mayOpen(item.path)) })).filter((category) => category.items.length) as category (category.name)}
       {#if !collapsed && category.name}
         <div class="category-label">{category.name}</div>
       {/if}

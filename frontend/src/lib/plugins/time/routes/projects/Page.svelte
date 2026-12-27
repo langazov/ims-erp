@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Link from '$lib/shared/components/display/Link.svelte';
   import { label, t } from '$lib/i18n';
   import { onMount } from 'svelte';
   import { goto } from '$lib/router';
@@ -57,7 +58,7 @@
 <div class="mx-auto flex max-w-6xl flex-col gap-6 p-6">
   <div class="flex flex-wrap items-center justify-between gap-3">
     <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{t('Projects')}</h1>
-    {#if $canManage}<Button on:click={() => goto('/time/projects/new')}>{t('New Project')}</Button>{/if}
+    {#if $canManage}<Button needs={['time:manage', 'client:read']} on:click={() => goto('/time/projects/new')}>{t('New Project')}</Button>{/if}
   </div>
   <TimeNav />
   {#if error}<Alert variant="error">{error}</Alert>{/if}
@@ -68,7 +69,7 @@
   </form>
   <Table {columns} data={projects} {loading} emptyMessage={t('No projects found')}>
     <svelte:fragment slot="cell" let:row let:column>
-      {#if column.key === 'name'}<a class="font-medium text-primary-600 hover:underline" href="/time/projects/{row.id}">{row.name}</a>
+      {#if column.key === 'name'}<Link class="font-medium text-primary-600 hover:underline" href="/time/projects/{row.id}">{row.name}</Link>
       {:else if column.key === 'clientName'}{row.clientName || '—'}
       {:else if column.key === 'members'}{team(row)}
       {:else}<Badge variant={row.status === 'active' ? 'green' : 'gray'}>{label(row.status)}</Badge>{/if}

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { cn } from '$lib/shared/utils/helpers';
+  import { can } from '$lib/shared/stores/permissions';
 
   export let variant: 'primary' | 'secondary' | 'danger' | 'ghost' | 'link' = 'primary';
   export let size: 'sm' | 'md' | 'lg' = 'md';
@@ -8,6 +9,8 @@
   export let type: 'button' | 'submit' | 'reset' = 'button';
   export let fullWidth = false;
   export let href: string | undefined = undefined;
+  /** Permissions for what the button does. Without them it is not shown. */
+  export let needs: string | string[] = [];
 
   function ignoreWhenDisabled(event: MouseEvent) {
     if (disabled || loading) {
@@ -16,6 +19,7 @@
     }
   }
 
+  $: shown = $can(...[needs].flat());
   $: baseClasses = cn(
     'inline-flex items-center justify-center font-medium rounded-lg',
     'transition-all duration-150',
@@ -46,7 +50,7 @@
   );
 </script>
 
-{#if href}
+{#if !shown}<!-- not allowed -->{:else if href}
   <a
     {href}
     class={cn(baseClasses, $$props.class)}

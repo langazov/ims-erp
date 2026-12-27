@@ -1,13 +1,11 @@
 import { locale, value } from '$lib/i18n';
 import type { Bill } from '$lib/shared/api/bills';
-import { currentUser } from '$lib/shared/stores/auth';
-import { grants } from '$lib/plugins/users/permissions';
-import { derived } from 'svelte/store';
+import { may } from '$lib/shared/stores/permissions';
 
-const may = (permission: string) => derived(currentUser, (user) => grants(user?.permissions ?? [], permission));
 export const canEdit = may('purchase:write');
-/** Approving, paying and the bank accounts of suppliers */
-export const canApprove = may('purchase:delete');
+/** Approving, and the bank accounts of suppliers */
+export const canApprove = may('purchase:approve');
+export const canDelete = may('purchase:delete');
 
 export const money = (value: number, currency: string): string => new Intl.NumberFormat(locale, { style: 'currency', currency }).format(value);
 

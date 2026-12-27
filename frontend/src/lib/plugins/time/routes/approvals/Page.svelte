@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Link from '$lib/shared/components/display/Link.svelte';
   import { label, t } from '$lib/i18n';
   import { onMount } from 'svelte';
   import Alert from '$lib/shared/components/display/Alert.svelte';
@@ -15,7 +16,7 @@
   import { loadAll } from '$lib/shared/utils/files';
   import { latest } from '$lib/shared/utils/latest';
   import TimeNav from '../../components/TimeNav.svelte';
-  import { badge, canManage, day, duration, entryCount, money, personName } from '../../display';
+  import { badge, canApprove, day, duration, entryCount, money, personName } from '../../display';
 
   type Option = { value: string; label: string };
   const newest = latest();
@@ -94,7 +95,7 @@
     <Input id="dateFrom" label={t('From')} type="date" bind:value={filter.dateFrom} on:change={() => load()} />
     <Input id="dateTo" label={t('To')} type="date" bind:value={filter.dateTo} on:change={() => load()} />
   </div>
-  {#if $canManage}
+  {#if $canApprove}
     <div class="flex flex-wrap items-center gap-3">
       <Button loading={busy} disabled={!allSubmitted} on:click={() => change('approve')}>{t('Approve')}</Button>
       <Button variant="danger" disabled={!allSubmitted || busy} on:click={() => (rejecting = true)}>{t('Reject')}</Button>
@@ -123,7 +124,7 @@
             <td class="whitespace-nowrap p-3 text-right">{entry.currency ? money(entry.rate ?? 0, entry.currency) : '—'}</td>
             <td class="p-3">
               <Badge variant={badge(entry).variant}>{badge(entry).label}</Badge>
-              {#if entry.invoiceNumber}<br /><a class="text-xs text-primary-600 hover:underline" href="/invoices/{entry.invoiceId}">{entry.invoiceNumber}</a>{/if}
+              {#if entry.invoiceNumber}<br /><Link class="text-xs text-primary-600 hover:underline" href="/invoices/{entry.invoiceId}">{entry.invoiceNumber}</Link>{/if}
             </td>
           </tr>
         {:else}

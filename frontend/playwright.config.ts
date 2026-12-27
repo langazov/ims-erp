@@ -1,5 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
+// What each group may see does not depend on the browser, and the check takes minutes
+const testIgnore = '**/groups.spec.ts';
+
 export default defineConfig({
   testDir: './tests/e2e',
   fullyParallel: true,
@@ -18,18 +21,22 @@ export default defineConfig({
     },
     {
       name: 'firefox',
+      testIgnore,
       use: { ...devices['Desktop Firefox'] },
     },
     {
       name: 'webkit',
+      testIgnore,
       use: { ...devices['Desktop Safari'] },
     },
     {
       name: 'Mobile Chrome',
+      testIgnore,
       use: { ...devices['Pixel 5'] },
     },
     {
       name: 'Mobile Safari',
+      testIgnore,
       use: { ...devices['iPhone 12'] },
     },
   ],

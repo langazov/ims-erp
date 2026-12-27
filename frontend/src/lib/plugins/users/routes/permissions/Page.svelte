@@ -1,6 +1,7 @@
 <script lang="ts">
   import { t, value } from '$lib/i18n';
-  import { grants, permissionModules, type PermissionModule } from '$lib/plugins/users/permissions';
+  import { permissionModules, type PermissionModule } from '$lib/plugins/users/permissions';
+  import { can, grants } from '$lib/shared/stores/permissions';
   import { toast } from '$lib/shared/stores/toast';
   import { getPermissionList, getRoles, updateRole, type Role } from '$lib/shared/api/users';
   import { errorMessage } from '$lib/shared/api';
@@ -150,7 +151,7 @@
           {t('Cancel')}
         </Button>
       {/if}
-      <Button variant="primary" on:click={handleSave} loading={saving} disabled={!hasChanges}>
+      <Button needs="user:write" variant="primary" on:click={handleSave} loading={saving} disabled={!hasChanges}>
         {saving ? t('Saving...') : t('Save Changes')}
       </Button>
     </div>
@@ -202,7 +203,7 @@
                     type="checkbox"
                     checked={isAllModulePermissions(rolePermissions[role.id], module)}
                     indeterminate={isSomeModulePermissions(rolePermissions[role.id], module)}
-                    disabled={role.isSystem || saving}
+                    disabled={role.isSystem || saving || !$can('user:write')}
                     on:change={(e) => toggleAllForRole(role.id, module, e.currentTarget.checked)}
                     title={t('Toggle all {0} permissions for {1}', module.name, role.name)}
                   />
@@ -220,7 +221,7 @@
                     <input
                       type="checkbox"
                       checked={rolePermissions[role.id].includes(permission.id)}
-                      disabled={role.isSystem || saving}
+                      disabled={role.isSystem || saving || !$can('user:write')}
                       on:change={() => togglePermission(role.id, permission.id)}
                       title="{role.name}: {permission.name}"
                     />
