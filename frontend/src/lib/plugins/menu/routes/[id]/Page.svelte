@@ -2,6 +2,7 @@
   import { t, value } from '$lib/i18n';
   import { getContext } from 'svelte';
   import { goto, page } from '$lib/router';
+  import { mayOpen } from '$lib/router/permissions';
   import type { Core } from '$lib/core';
   import Button from '$lib/shared/components/forms/Button.svelte';
   import Card from '$lib/shared/components/layout/Card.svelte';
@@ -15,8 +16,10 @@
   $: plugin = $plugins && core.registry.getAll().find((p) => p.manifest.id === $page.params.id);
   $: module = plugin ? moduleInfo(plugin) : null;
 
+  $: home = module ? module.route || `/${module.id}` : '';
+
   function navigateToModule() {
-    if (module) goto(module.route || `/${module.id}`);
+    goto(home);
   }
 </script>
 
@@ -50,9 +53,11 @@
         </div>
       </div>
       <div class="header-actions">
-        <Button variant="primary" on:click={navigateToModule}>
-          {t('Open Module')}
-        </Button>
+        {#if $mayOpen(home)}
+          <Button variant="primary" on:click={navigateToModule}>
+            {t('Open Module')}
+          </Button>
+        {/if}
       </div>
     </div>
 
@@ -106,9 +111,11 @@
         <h2 class="card-title">{t('Route')}</h2>
         <div class="route-info">
           <code class="route-code">{module.route || '/' + module.id}</code>
-          <Button variant="secondary" size="sm" on:click={navigateToModule}>
-            {t('Navigate')}
-          </Button>
+          {#if $mayOpen(home)}
+            <Button variant="secondary" size="sm" on:click={navigateToModule}>
+              {t('Navigate')}
+            </Button>
+          {/if}
         </div>
       </Card>
 

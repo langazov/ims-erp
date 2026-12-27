@@ -1,20 +1,16 @@
 <script lang="ts">
   import { t } from '$lib/i18n';
   import { page } from '$lib/router';
-  import { canManage } from '../display';
+  import { mayOpen } from '$lib/router/permissions';
 
   const links = $derived([
     { href: '/time', label: t('My Time') },
-    ...($canManage
-      ? [
-          { href: '/time/approvals', label: t('Approval') },
-          { href: '/time/projects', label: t('Projects') },
-          { href: '/time/positions', label: t('Positions') },
-          { href: '/time/billing', label: t('Invoicing') }
-        ]
-      : []),
+    { href: '/time/approvals', label: t('Approval') },
+    { href: '/time/projects', label: t('Projects') },
+    { href: '/time/positions', label: t('Positions') },
+    { href: '/time/billing', label: t('Invoicing') },
     { href: '/time/reports', label: t('Statistics') }
-  ]);
+  ].filter((link) => $mayOpen(link.href)));
   const current = $derived(links.findLast((link) => $page.url.pathname.startsWith(link.href))?.href);
 </script>
 

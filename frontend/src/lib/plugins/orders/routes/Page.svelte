@@ -142,7 +142,7 @@
       <h1 class="page-title">{t('Orders')}</h1>
       <p class="page-subtitle">{t('Manage customer orders and fulfillment')}</p>
     </div>
-    <Button variant="primary" on:click={() => goto('/orders/new')}>{t('New Order')}</Button>
+    <Button needs={['order:write', 'client:read', 'product:read']} variant="primary" on:click={() => goto('/orders/new')}>{t('New Order')}</Button>
   </div>
 
   <Card>
@@ -214,7 +214,7 @@
                   {t('View')}
                 </Button>
                 {#if order.status !== 'cancelled' && order.status !== 'delivered'}
-                  <Button
+                  <Button needs="order:write"
                     variant="ghost"
                     size="sm"
                     on:click={() => openCancelModal(order)}

@@ -162,7 +162,7 @@
         </p>
       </div>
       <div class="header-actions">
-        <Button variant="secondary" on:click={handleReserve}>
+        <Button needs="inventory:write" variant="secondary" on:click={handleReserve}>
           {t('Reserve Stock')}
         </Button>
       </div>
@@ -217,7 +217,7 @@
             </div>
           </Card>
 
-          <Card class="stats-card">
+          {#if item.unitCost !== undefined}<Card class="stats-card">
             <div class="stat-item">
               <div class="stat-icon purple">
                 <MapPin class="w-6 h-6" />
@@ -227,7 +227,7 @@
                 <span class="stat-value">{formatCurrency(item.unitCost)}</span>
               </div>
             </div>
-          </Card>
+          </Card>{/if}
         </div>
 
         <div class="details-grid">
@@ -266,10 +266,10 @@
                   <span class="reorder-label">{t('Reorder Point')}</span>
                   <span class="reorder-value">{t('{0} units', item.lowStockThreshold)}</span>
                 </div>
-                <div class="reorder-item">
+                {#if item.totalValue !== undefined}<div class="reorder-item">
                   <span class="reorder-label">{t('Stock Value')}</span>
                   <span class="reorder-value">{formatCurrency(item.totalValue)}</span>
-                </div>
+                </div>{/if}
               </div>
             </div>
           </Card>

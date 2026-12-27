@@ -135,7 +135,7 @@
       <Button variant="secondary" on:click={() => goto('/documents/search')}>
         {t('Advanced Search')}
       </Button>
-      <Button variant="primary" on:click={() => goto('/documents/upload')}>
+      <Button needs="document:write" variant="primary" on:click={() => goto('/documents/upload')}>
         {t('Upload Document')}
       </Button>
     </div>
@@ -197,7 +197,7 @@
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
         </svg>
         <p class="text-gray-500 mb-4">{t('No documents found')}</p>
-        <Button variant="primary" on:click={() => goto('/documents/upload')}>
+        <Button needs="document:write" variant="primary" on:click={() => goto('/documents/upload')}>
           {t('Upload Your First Document')}
         </Button>
       </div>
@@ -238,7 +238,7 @@
                   <Button variant="ghost" size="sm" on:click={(e) => handleDownload(document, e)}>
                     {t('Download')}
                   </Button>
-                  <Button variant="ghost" size="sm" on:click={(e) => handleDelete(document, e)}>
+                  <Button needs="document:delete" variant="ghost" size="sm" on:click={(e) => handleDelete(document, e)}>
                     {t('Delete')}
                   </Button>
                 </div>

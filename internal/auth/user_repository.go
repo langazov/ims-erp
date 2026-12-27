@@ -32,11 +32,12 @@ func NewUserRepository(db *repository.MongoDB) *UserRepository {
 	return &UserRepository{collection: db.Collection("users")}
 }
 
-// EnsureIndexes makes emails unique within a tenant.
+// EnsureIndexes makes emails unique within a tenant, and links to IMS Authy unique.
 func (r *UserRepository) EnsureIndexes(ctx context.Context) error {
-	_, err := r.collection.Indexes().CreateOne(ctx, mongo.IndexModel{
-		Keys:    bson.D{{Key: "tenantid", Value: 1}, {Key: "email", Value: 1}},
-		Options: options.Index().SetUnique(true),
+	_, err := r.collection.Indexes().CreateMany(ctx, []mongo.IndexModel{
+		{Keys: bson.D{{Key: "tenantid", Value: 1}, {Key: "email", Value: 1}}, Options: options.Index().SetUnique(true)},
+		{Keys: bson.D{{Key: "authyissuer", Value: 1}, {Key: "authysubject", Value: 1}},
+			Options: options.Index().SetUnique(true).SetPartialFilterExpression(bson.M{"authysubject": bson.M{"$gt": ""}})},
 	})
 	if err != nil {
 		return fmt.Errorf("failed to create user index: %w", err)
@@ -86,6 +87,11 @@ func (r *UserRepository) Delete(ctx context.Context, tenantID, id string) error 
 // FindByEmail returns the user with an email, or nil.
 func (r *UserRepository) FindByEmail(ctx context.Context, email, tenantID string) (*domain.User, error) {
 	return r.findOne(ctx, bson.M{"tenantid": tenantID, "email": email})
+}
+
+// FindByAuthy returns the user who is linked to an IMS Authy account, or nil.
+func (r *UserRepository) FindByAuthy(ctx context.Context, tenantID, issuer, subject string) (*domain.User, error) {
+	return r.findOne(ctx, bson.M{"tenantid": tenantID, "authyissuer": issuer, "authysubject": subject})
 }
 
 // FindByID returns the user with an ID, or nil.

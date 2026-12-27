@@ -191,7 +191,7 @@
       <p class="page-description">{t('Manage billing and shipping addresses')}</p>
     </div>
     <div class="header-actions">
-      <Button variant="primary" on:click={openAddModal}>
+      <Button needs="client:write" variant="primary" on:click={openAddModal}>
         {t('Add Address')}
       </Button>
     </div>
@@ -216,7 +216,7 @@
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
         </svg>
         <p class="text-gray-500 mb-4">{t('No addresses found')}</p>
-        <Button variant="primary" on:click={openAddModal}>
+        <Button needs="client:write" variant="primary" on:click={openAddModal}>
           {t('Add First Address')}
         </Button>
       </div>
@@ -242,10 +242,10 @@
               </td>
               <td>
                 <div class="actions-cell">
-                  <Button variant="ghost" size="sm" on:click={() => openEditModal(address)}>
+                  <Button needs="client:write" variant="ghost" size="sm" on:click={() => openEditModal(address)}>
                     {t('Edit')}
                   </Button>
-                  <Button variant="ghost" size="sm" on:click={() => deleteAddressId = address.id}>
+                  <Button needs="client:write" variant="ghost" size="sm" on:click={() => deleteAddressId = address.id}>
                     {t('Delete')}
                   </Button>
                 </div>

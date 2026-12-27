@@ -1,9 +1,10 @@
 <script lang="ts">
+  import Link from '$lib/shared/components/display/Link.svelte';
   import { t } from '$lib/i18n';
   import LanguageSwitch from '$lib/shared/components/forms/LanguageSwitch.svelte';
   import CompanyForm from '../components/CompanyForm.svelte';
   import StripeCard from '../components/StripeCard.svelte';
-  import { grants } from '$lib/plugins/users/permissions';
+  import { can } from '$lib/shared/stores/permissions';
   import Alert from '$lib/shared/components/display/Alert.svelte';
   import Button from '$lib/shared/components/forms/Button.svelte';
   import Input from '$lib/shared/components/forms/Input.svelte';
@@ -73,15 +74,15 @@
     <LanguageSwitch />
   </Card>
 
-  {#if $currentUser && grants($currentUser.permissions ?? [], 'invoice:read')}
+  {#if $currentUser && $can('invoice:read')}
     <Card>
-      <CompanyForm readonly={!grants($currentUser.permissions ?? [], 'company:write')} />
+      <CompanyForm readonly={!$can('company:write')} />
     </Card>
   {/if}
 
-  {#if $currentUser && grants($currentUser.permissions ?? [], 'payment:read')}
+  {#if $currentUser && $can('payment:read')}
     <Card>
-      <StripeCard canManage={grants($currentUser.permissions ?? [], 'payment:delete')} />
+      <StripeCard canManage={$can('payment:stripe')} />
     </Card>
   {/if}
 
@@ -90,12 +91,15 @@
       <h2 class="mb-2 text-lg font-semibold text-gray-900 dark:text-white">{t('Account')}</h2>
       <p class="text-sm text-gray-700 dark:text-gray-300">
         {t('Signed in as {0}.', $currentUser.email)}
-        <a class="font-medium text-primary-600 hover:text-primary-500" href="/users/{$currentUser.id}">{t('View profile')}</a>
+        <Link class="font-medium text-primary-600 hover:text-primary-500" href="/users/{$currentUser.id}">{t('View profile')}</Link>
       </p>
     </Card>
 
     <Card>
       <h2 class="mb-4 text-lg font-semibold text-gray-900 dark:text-white">{t('Change password')}</h2>
+      {#if $currentUser.authy}
+        <p class="text-sm text-gray-700 dark:text-gray-300">{t('You sign in with IMS Authy. Change your password there.')}</p>
+      {:else}
       <form class="space-y-4" onsubmit={savePassword}>
         {#if passwordError}
           <Alert variant="error">{passwordError}</Alert>
@@ -105,6 +109,7 @@
         <Input id="repeatedPassword" label={t('Repeat new password')} type="password" bind:value={repeated} required autocomplete="new-password" />
         <Button type="submit" loading={saving}>{t('Change Password')}</Button>
       </form>
+      {/if}
     </Card>
   {/if}
 </div>

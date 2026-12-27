@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Link from '$lib/shared/components/display/Link.svelte';
   import { label, server, t } from '$lib/i18n';
   import { onMount } from 'svelte';
   import { goto, page } from '$lib/router';
@@ -15,7 +16,7 @@
   import { saveFile } from '$lib/shared/utils/files';
   import ProjectLink from '$lib/plugins/time/components/ProjectLink.svelte';
   import ApproveForm from '../../components/ApproveForm.svelte';
-  import { badge, canApprove, canEdit, day, money, today } from '../../display';
+  import { badge, canEdit, day, money, today } from '../../display';
 
   const id = $page.params.id;
   const sources = { manual: t('Entered by hand'), upload: t('Uploaded e-invoice'), network: t('Received from the e-invoice network') };
@@ -81,7 +82,7 @@
 <svelte:head><title>{t('Bill {0}', bill?.number ?? '')} | ERP System</title></svelte:head>
 
 <div class="mx-auto flex max-w-4xl flex-col gap-6 p-6">
-  <a class="text-sm text-gray-500 hover:text-primary-600" href="/bills">{t('← Back to Bills')}</a>
+  <Link class="text-sm text-gray-500 hover:text-primary-600" href="/bills">{t('← Back to Bills')}</Link>
   {#if error}<Alert variant="error">{error}</Alert>{/if}
   {#if bill}
     <div class="flex flex-wrap items-start justify-between gap-4">
@@ -89,18 +90,16 @@
         <h1 class="flex items-center gap-3 text-2xl font-bold text-gray-900 dark:text-white">
           {bill.type === 'credit_note' ? t('Credit note') : t('Bill')} {bill.number} <Badge variant={badge(bill).variant}>{badge(bill).label}</Badge>
         </h1>
-        <a class="text-primary-600 hover:underline" href="/suppliers/{bill.supplierId}">{bill.seller?.name}</a>
+        <Link class="text-primary-600 hover:underline" href="/suppliers/{bill.supplierId}">{bill.seller?.name}</Link>
       </div>
       <div class="flex flex-wrap gap-2">
         {#if bill.hasFile}<Button size="sm" variant="secondary" on:click={download}>{t('Download E-Invoice')}</Button>{/if}
-        {#if bill.status === 'received' && bill.source === 'manual' && $canEdit}<Button size="sm" variant="secondary" on:click={() => goto(`/bills/${id}/edit`)}>{t('Edit')}</Button>{/if}
-        {#if $canApprove}
-          {#if bill.source === 'manual' && (bill.status === 'received' || bill.status === 'rejected')}<Button size="sm" variant="secondary" on:click={() => (deleting = true)}>{t('Delete')}</Button>{/if}
-          {#if bill.status !== 'received'}<Button size="sm" variant="secondary" disabled={busy} on:click={() => run(() => reopenBill(id), t('Last step undone'))}>{t('Undo {0}', bill.status === 'paid' ? t('Payment') : bill.status === 'approved' ? t('Approval') : t('Rejection'))}</Button>{/if}
-          {#if bill.status === 'received' || bill.status === 'approved'}<Button size="sm" variant="danger" on:click={() => (rejecting = true)}>{t('Reject')}</Button>{/if}
-          {#if bill.status === 'received'}<Button size="sm" on:click={() => (approving = true)}>{t('Approve')}</Button>{/if}
-          {#if bill.status === 'approved'}<Button size="sm" on:click={() => (paying = true)}>{t('Mark as Paid')}</Button>{/if}
-        {/if}
+        {#if bill.status === 'received' && bill.source === 'manual' && $canEdit}<Button needs="purchase:write" size="sm" variant="secondary" on:click={() => goto(`/bills/${id}/edit`)}>{t('Edit')}</Button>{/if}
+          {#if bill.source === 'manual' && (bill.status === 'received' || bill.status === 'rejected')}<Button needs="purchase:delete" size="sm" variant="secondary" on:click={() => (deleting = true)}>{t('Delete')}</Button>{/if}
+          {#if bill.status !== 'received'}<Button needs={bill.status === 'paid' ? 'purchase:pay' : 'purchase:approve'} size="sm" variant="secondary" disabled={busy} on:click={() => run(() => reopenBill(id), t('Last step undone'))}>{t('Undo {0}', bill.status === 'paid' ? t('Payment') : bill.status === 'approved' ? t('Approval') : t('Rejection'))}</Button>{/if}
+          {#if bill.status === 'received' || bill.status === 'approved'}<Button needs="purchase:approve" size="sm" variant="danger" on:click={() => (rejecting = true)}>{t('Reject')}</Button>{/if}
+          {#if bill.status === 'received'}<Button needs="purchase:approve" size="sm" on:click={() => (approving = true)}>{t('Approve')}</Button>{/if}
+          {#if bill.status === 'approved'}<Button needs="purchase:pay" size="sm" on:click={() => (paying = true)}>{t('Mark as Paid')}</Button>{/if}
       </div>
     </div>
     {#if bill.warnings.length}

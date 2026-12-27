@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/ims-erp/system/internal/auth"
 	"github.com/ims-erp/system/internal/domain"
 	"github.com/ims-erp/system/internal/httpapi"
 	"github.com/ims-erp/system/internal/repository"
@@ -72,26 +73,26 @@ type CountItem struct {
 }
 
 type itemView struct {
-	ID                uuid.UUID       `json:"id"`
-	TenantID          uuid.UUID       `json:"tenantId"`
-	ProductID         uuid.UUID       `json:"productId"`
-	ProductName       string          `json:"productName"`
-	SKU               string          `json:"sku"`
-	WarehouseID       uuid.UUID       `json:"warehouseId"`
-	WarehouseName     string          `json:"warehouseName"`
-	LocationID        uuid.UUID       `json:"locationId"`
-	Location          string          `json:"location"`
-	Quantity          int             `json:"quantity"`
-	ReservedQuantity  int             `json:"reservedQuantity"`
-	AvailableQuantity int             `json:"availableQuantity"`
-	LowStockThreshold int             `json:"lowStockThreshold"`
-	UnitCost          decimal.Decimal `json:"unitCost"`
-	TotalValue        decimal.Decimal `json:"totalValue"`
-	Status            string          `json:"status"` // available, low_stock or out_of_stock
-	LastCountDate     *time.Time      `json:"lastCountDate"`
-	ExpirationDate    *time.Time      `json:"expirationDate"`
-	CreatedAt         time.Time       `json:"createdAt"`
-	UpdatedAt         time.Time       `json:"updatedAt"`
+	ID                uuid.UUID        `json:"id"`
+	TenantID          uuid.UUID        `json:"tenantId"`
+	ProductID         uuid.UUID        `json:"productId"`
+	ProductName       string           `json:"productName"`
+	SKU               string           `json:"sku"`
+	WarehouseID       uuid.UUID        `json:"warehouseId"`
+	WarehouseName     string           `json:"warehouseName"`
+	LocationID        uuid.UUID        `json:"locationId"`
+	Location          string           `json:"location"`
+	Quantity          int              `json:"quantity"`
+	ReservedQuantity  int              `json:"reservedQuantity"`
+	AvailableQuantity int              `json:"availableQuantity"`
+	LowStockThreshold int              `json:"lowStockThreshold"`
+	UnitCost          *decimal.Decimal `json:"unitCost,omitempty"` // costs are only for those who may see them
+	TotalValue        *decimal.Decimal `json:"totalValue,omitempty"`
+	Status            string           `json:"status"` // available, low_stock or out_of_stock
+	LastCountDate     *time.Time       `json:"lastCountDate"`
+	ExpirationDate    *time.Time       `json:"expirationDate"`
+	CreatedAt         time.Time        `json:"createdAt"`
+	UpdatedAt         time.Time        `json:"updatedAt"`
 }
 
 func countVersion(c *CycleCount) *int64 { return &c.Version }
@@ -104,13 +105,13 @@ func (a *API) RegisterInventory(rt *httpapi.Router) {
 	rt.Handle("GET "+inventory+"/items/low-stock", "inventory:read", a.lowStock)
 	rt.Handle("GET "+inventory+"/items/product/{productId}", "inventory:read", a.itemsOfProduct)
 	rt.Handle("GET "+inventory+"/items/{id}", "inventory:read", a.getItem)
-	rt.Handle("POST "+inventory+"/items/{id}/adjust", "inventory:write", a.adjustItem)
+	rt.Handle("POST "+inventory+"/items/{id}/adjust", auth.InventoryApprove, a.adjustItem)
 	rt.Handle("GET "+inventory+"/stats", "inventory:read", a.inventoryStats)
 	rt.Handle("GET "+inventory+"/transactions", "inventory:read", a.listMovements)
 	rt.Handle("GET "+inventory+"/adjustments", "inventory:read", a.listAdjustments)
 	rt.Handle("POST "+inventory+"/adjustments", "inventory:write", a.createAdjustment)
-	rt.Handle("POST "+inventory+"/adjustments/{id}/approve", "inventory:write", a.approveAdjustment)
-	rt.Handle("POST "+inventory+"/adjustments/{id}/reject", "inventory:write", a.rejectAdjustment)
+	rt.Handle("POST "+inventory+"/adjustments/{id}/approve", auth.InventoryApprove, a.approveAdjustment)
+	rt.Handle("POST "+inventory+"/adjustments/{id}/reject", auth.InventoryApprove, a.rejectAdjustment)
 	rt.Handle("GET "+inventory+"/reservations", "inventory:read", a.listReservations)
 	rt.Handle("POST "+inventory+"/reservations", "inventory:write", a.createReservation)
 	rt.Handle("POST "+inventory+"/reservations/{id}/release", "inventory:write", a.releaseReservation)
@@ -120,7 +121,7 @@ func (a *API) RegisterInventory(rt *httpapi.Router) {
 	rt.Handle("GET "+inventory+"/cycle-counts/{id}", "inventory:read", a.getCount)
 	rt.Handle("POST "+inventory+"/cycle-counts/{id}/start", "inventory:write", a.startCount)
 	rt.Handle("POST "+inventory+"/cycle-counts/{id}/record", "inventory:write", a.recordCount)
-	rt.Handle("POST "+inventory+"/cycle-counts/{id}/complete", "inventory:write", a.completeCount)
+	rt.Handle("POST "+inventory+"/cycle-counts/{id}/complete", auth.InventoryApprove, a.completeCount)
 	rt.Handle("POST "+inventory+"/cycle-counts/{id}/cancel", "inventory:write", a.cancelCount)
 }
 
@@ -148,8 +149,8 @@ func (a *API) loadStockNames(ctx context.Context, tenantID string, products, war
 	return result, err
 }
 
-func (a *API) itemViews(ctx context.Context, tenantID string, items []domain.InventoryItem) ([]itemView, error) {
-	known, err := a.loadStockNames(ctx, tenantID,
+func (a *API) itemViews(r *httpapi.Request, items []domain.InventoryItem) ([]itemView, error) {
+	known, err := a.loadStockNames(r.Context(), r.TenantID(),
 		mapSlice(items, func(i domain.InventoryItem) uuid.UUID { return i.ProductID }),
 		mapSlice(items, func(i domain.InventoryItem) uuid.UUID { return i.WarehouseID }),
 		mapSlice(items, func(i domain.InventoryItem) uuid.UUID { return i.LocationID }))
@@ -158,19 +159,23 @@ func (a *API) itemViews(ctx context.Context, tenantID string, items []domain.Inv
 	}
 	return mapSlice(items, func(i domain.InventoryItem) itemView {
 		product := known.products[i.ProductID]
-		return itemView{
+		view := itemView{
 			ID: i.ID, TenantID: i.TenantID, ProductID: i.ProductID, ProductName: product.Name, SKU: cmp.Or(product.SKU, i.SKU),
 			WarehouseID: i.WarehouseID, WarehouseName: known.warehouses[i.WarehouseID],
 			LocationID: i.LocationID, Location: known.locations[i.LocationID],
 			Quantity: i.Quantity, ReservedQuantity: i.ReservedQty, AvailableQuantity: i.AvailableQty,
-			LowStockThreshold: product.Inventory.ReorderPoint, UnitCost: i.UnitCost, TotalValue: i.TotalValue,
-			Status: stockStatus(i.AvailableQty, product.Inventory.ReorderPoint), LastCountDate: i.LastCountedAt, ExpirationDate: i.ExpirationDate, CreatedAt: i.CreatedAt, UpdatedAt: i.UpdatedAt,
+			LowStockThreshold: product.Inventory.ReorderPoint,
+			Status:            stockStatus(i.AvailableQty, product.Inventory.ReorderPoint), LastCountDate: i.LastCountedAt, ExpirationDate: i.ExpirationDate, CreatedAt: i.CreatedAt, UpdatedAt: i.UpdatedAt,
 		}
+		if r.May(auth.ProductCost) {
+			view.UnitCost, view.TotalValue = &i.UnitCost, &i.TotalValue
+		}
+		return view
 	}), nil
 }
 
-func (a *API) itemView(ctx context.Context, item *domain.InventoryItem) (*itemView, error) {
-	views, err := a.itemViews(ctx, item.TenantID.String(), []domain.InventoryItem{*item})
+func (a *API) itemView(r *httpapi.Request, item *domain.InventoryItem) (*itemView, error) {
+	views, err := a.itemViews(r, []domain.InventoryItem{*item})
 	if err != nil {
 		return nil, err
 	}
@@ -251,7 +256,7 @@ func (a *API) listItems(r *httpapi.Request) (interface{}, error) {
 	if err != nil {
 		return nil, err
 	}
-	views, err := a.itemViews(r.Context(), r.TenantID(), page.Data)
+	views, err := a.itemViews(r, page.Data)
 	if err != nil {
 		return nil, err
 	}
@@ -268,7 +273,7 @@ func (a *API) getItem(r *httpapi.Request) (interface{}, error) {
 	if err != nil {
 		return nil, err
 	}
-	return a.itemView(r.Context(), item)
+	return a.itemView(r, item)
 }
 
 func (a *API) itemsOfProduct(r *httpapi.Request) (interface{}, error) {
@@ -280,7 +285,7 @@ func (a *API) itemsOfProduct(r *httpapi.Request) (interface{}, error) {
 	if err != nil {
 		return nil, err
 	}
-	return a.itemViews(r.Context(), r.TenantID(), items)
+	return a.itemViews(r, items)
 }
 
 // createItem puts a product in a warehouse for the first time, or adds to what is there.
@@ -309,7 +314,7 @@ func (a *API) createItem(r *httpapi.Request) (interface{}, error) {
 		}
 	}
 	a.record(r, "inventory", "stock_added", item.ID, item.SKU)
-	view, err := a.itemView(r.Context(), item)
+	view, err := a.itemView(r, item)
 	if err != nil {
 		return nil, err
 	}
@@ -339,17 +344,17 @@ func (a *API) adjustItem(r *httpapi.Request) (interface{}, error) {
 		return nil, err
 	}
 	a.record(r, "inventory", "adjusted", item.ID, item.SKU)
-	return a.itemView(r.Context(), item)
+	return a.itemView(r, item)
 }
 
 // lowProducts returns active products at or below their threshold, stock included.
-func (a *API) lowProducts(ctx context.Context, tenantID string, limit int) ([]productView, error) {
+func (a *API) lowProducts(r *httpapi.Request, limit int) ([]productView, error) {
 	var rows []struct {
 		domain.Product `bson:",inline"`
 		OnHand         int `bson:"onHand"`
 		Available      int `bson:"available"`
 	}
-	err := a.products.Aggregate(ctx, tenantID, append(append([]bson.M{{"$match": bson.M{
+	err := a.products.Aggregate(r.Context(), r.TenantID(), append(append([]bson.M{{"$match": bson.M{
 		"status": domain.ProductStatusActive, "inventory.trackInventory": true}}}, stockStages...),
 		bson.M{"$match": bson.M{"$expr": bson.M{"$lte": bson.A{"$available", "$inventory.reorderPoint"}}}},
 		bson.M{"$sort": bson.M{"available": 1, "name": 1}}, bson.M{"$limit": limit}), &rows)
@@ -358,7 +363,7 @@ func (a *API) lowProducts(ctx context.Context, tenantID string, limit int) ([]pr
 	}
 	views := make([]productView, len(rows))
 	for i, row := range rows {
-		views[i] = newProductView(row.Product, stockLevel{
+		views[i] = newProductView(r, row.Product, stockLevel{
 			OnHand:    row.OnHand - row.Inventory.QuantityOnHand,
 			Available: row.Available - row.Inventory.QuantityAvailable,
 		})
@@ -367,7 +372,7 @@ func (a *API) lowProducts(ctx context.Context, tenantID string, limit int) ([]pr
 }
 
 func (a *API) lowStock(r *httpapi.Request) (interface{}, error) {
-	return a.lowProducts(r.Context(), r.TenantID(), 200)
+	return a.lowProducts(r, 200)
 }
 
 func (a *API) inventoryStats(r *httpapi.Request) (interface{}, error) {
@@ -382,7 +387,7 @@ func (a *API) inventoryStats(r *httpapi.Request) (interface{}, error) {
 	if err := a.items.Aggregate(r.Context(), r.TenantID(), levels, &rows); err != nil {
 		return nil, err
 	}
-	low, err := a.lowProducts(r.Context(), r.TenantID(), 100_000)
+	low, err := a.lowProducts(r, 100_000)
 	if err != nil {
 		return nil, err
 	}
@@ -392,10 +397,15 @@ func (a *API) inventoryStats(r *httpapi.Request) (interface{}, error) {
 			out++
 		}
 	}
-	stats := map[string]interface{}{"totalItems": 0, "totalQuantity": 0, "totalReserved": 0, "totalValue": decimal.Zero, "lowStock": len(low) - out, "outOfStock": out}
+	stats := map[string]interface{}{"totalItems": 0, "totalQuantity": 0, "totalReserved": 0, "lowStock": len(low) - out, "outOfStock": out}
 	if len(rows) > 0 {
 		stats["totalItems"], stats["totalQuantity"], stats["totalReserved"] = rows[0].Items, rows[0].Quantity, rows[0].Reserved
-		stats["totalValue"] = rows[0].Value
+	}
+	if r.May(auth.ProductCost) {
+		stats["totalValue"] = decimal.Zero
+		if len(rows) > 0 {
+			stats["totalValue"] = rows[0].Value
+		}
 	}
 	return stats, nil
 }
@@ -844,7 +854,7 @@ func (a *API) startCount(r *httpapi.Request) (interface{}, error) {
 		if len(items) == 0 {
 			return apperr.Conflict("there is no stock to count in this warehouse")
 		}
-		views, err := a.itemViews(r.Context(), r.TenantID(), items)
+		views, err := a.itemViews(r, items)
 		if err != nil {
 			return err
 		}

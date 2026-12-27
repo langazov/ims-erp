@@ -42,8 +42,24 @@ type User struct {
 	LastLoginAt   *time.Time `json:"lastLoginAt"`
 	LoginAttempts int        `json:"-"`
 	LockedUntil   *time.Time `json:"lockedUntil"`
-	CreatedAt     time.Time  `json:"createdAt"`
-	UpdatedAt     time.Time  `json:"updatedAt"`
+
+	// The account in IMS Authy, if the user signs in there
+	AuthyIssuer      string        `json:"-"`
+	AuthySubject     string        `json:"-"`
+	AuthyGroups      []string      `json:"-"`
+	AuthyPermissions []string      `json:"-"` // at the last sign-in or refresh
+	AuthyRequest     *AuthyRequest `json:"-"`
+
+	CreatedAt time.Time `json:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
+}
+
+// AuthyRequest is an IMS Authy account that wants to be linked to a user with the same
+// email. An administrator decides, because IMS Authy has not verified the email.
+type AuthyRequest struct {
+	Subject string    `json:"subject"`
+	Name    string    `json:"name"`
+	At      time.Time `json:"at"`
 }
 
 func NewUser(tenantID uuid.UUID, email, password, firstName, lastName string) (*User, error) {

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Link from '$lib/shared/components/display/Link.svelte';
   import { label, t, value as text } from '$lib/i18n';
   import { onMount } from 'svelte';
   import Alert from '$lib/shared/components/display/Alert.svelte';
@@ -59,8 +60,8 @@
   <Checkbox id="only-open" label={t('Only open ones')} bind:checked={onlyOpen} on:change={() => load()} />
   <Table {columns} data={disputes} {loading} emptyMessage={t('No disputes')}>
     <svelte:fragment slot="cell" let:row let:column let:value>
-      {#if column.key === 'paymentNumber'}<a class="font-medium text-primary-600 hover:underline" href="/payments/{row.paymentId}">{row.paymentNumber}</a>
-      {:else if column.key === 'invoiceNumber'}<a class="text-primary-600 hover:underline" href="/invoices/{row.invoiceId}">{row.invoiceNumber}</a>
+      {#if column.key === 'paymentNumber'}<Link class="font-medium text-primary-600 hover:underline" href="/payments/{row.paymentId}">{row.paymentNumber}</Link>
+      {:else if column.key === 'invoiceNumber'}<Link class="text-primary-600 hover:underline" href="/invoices/{row.invoiceId}">{row.invoiceNumber}</Link>
       {:else if column.key === 'amount'}{money(row.amount, row.currency)}
       {:else if column.key === 'reason'}{text(row.reason)}
       {:else if column.key === 'status'}<Badge variant={stripeVariant(row.status)}>{label(row.status)}</Badge>

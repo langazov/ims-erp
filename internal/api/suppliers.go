@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+	"github.com/ims-erp/system/internal/auth"
 	"github.com/ims-erp/system/internal/domain"
 	"github.com/ims-erp/system/internal/httpapi"
 	"github.com/ims-erp/system/internal/repository"
@@ -15,7 +16,7 @@ import (
 
 // approvePurchases is the permission to approve and pay bills. Setting the bank account
 // of a supplier needs it too, or whoever enters bills could send the money elsewhere.
-const approvePurchases = "purchase:delete"
+const approvePurchases = auth.PurchaseApprove
 
 type supplierInput struct {
 	Name               *string         `json:"name"`
@@ -92,7 +93,7 @@ func supplierExists(err error) error {
 }
 
 func checkAccountChange(r *httpapi.Request, before, after *domain.Supplier) error {
-	if (before.IBAN != after.IBAN || before.BIC != after.BIC) && !httpapi.Allowed(r.Identity.Permissions, approvePurchases) {
+	if (before.IBAN != after.IBAN || before.BIC != after.BIC) && !r.May(approvePurchases) {
 		return apperr.Forbidden("only someone who may approve bills can set the bank account of a supplier")
 	}
 	return nil

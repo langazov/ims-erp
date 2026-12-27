@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { can } from '$lib/shared/stores/permissions';
   import { locale, t, value } from '$lib/i18n';
   import { toast } from '$lib/shared/stores/toast';
   import { errorMessage } from '$lib/shared/api';
@@ -79,7 +80,7 @@
       sku: variantSku.trim(),
       name: variantName.trim(),
       price: Number(variantPrice) || 0,
-      cost: Number(variantCost) || 0,
+      cost: $can('product:cost') ? Number(variantCost) || 0 : undefined,
       stockQuantity: parseInt(variantStock, 10) || 0,
       attributes: Object.fromEntries(variantAttributes.filter((a) => a.key.trim() && a.value.trim()).map((a) => [a.key.trim(), a.value.trim()]))
     };
@@ -122,7 +123,7 @@
     variantSku = variant.sku;
     variantName = variant.name;
     variantPrice = String(variant.price);
-    variantCost = String(variant.cost);
+    variantCost = String(variant.cost ?? '');
     variantStock = variant.stockQuantity.toString();
     variantStatus = variant.status;
     variantAttributes = Object.entries(variant.attributes).map(([key, value]) => ({ key, value: String(value) }));
@@ -194,7 +195,7 @@
         <p class="page-description">{t('Manage product variants and options')}</p>
       </div>
       <div class="header-actions">
-        <Button variant="primary" on:click={openCreateModal}>
+        <Button needs="product:write" variant="primary" on:click={openCreateModal}>
           {t('Add Variant')}
         </Button>
       </div>
@@ -207,7 +208,7 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 6h16M4 10h16M4 14h16M4 18h16" />
           </svg>
           <p class="text-gray-500 mb-4">{t('No variants found for this product')}</p>
-          <Button variant="primary" on:click={openCreateModal}>
+          <Button needs="product:write" variant="primary" on:click={openCreateModal}>
             {t('Create First Variant')}
           </Button>
         </div>
@@ -238,10 +239,10 @@
                 </td>
                 <td>
                   <div class="actions-cell">
-                    <Button variant="ghost" size="sm" on:click={() => openEditModal(variant)}>
+                    <Button needs="product:write" variant="ghost" size="sm" on:click={() => openEditModal(variant)}>
                       {t('Edit')}
                     </Button>
-                    <Button variant="ghost" size="sm" on:click={() => openDeleteModal(variant)}>
+                    <Button needs="product:delete" variant="ghost" size="sm" on:click={() => openDeleteModal(variant)}>
                       {t('Delete')}
                     </Button>
                   </div>
@@ -294,7 +295,7 @@
         min="0"
         step="0.01"
       />
-      <Input
+      {#if $can('product:cost')}<Input
         id="variantCost"
         label={t('Cost')}
         type="number"
@@ -302,7 +303,7 @@
         bind:value={variantCost}
         min="0"
         step="0.01"
-      />
+      />{/if}
     </div>
     <div class="form-row two-col">
       <Input
@@ -400,14 +401,14 @@
         min="0"
         step="0.01"
       />
-      <Input
+      {#if $can('product:cost')}<Input
         id="editVariantCost"
         label={t('Cost')}
         type="number"
         bind:value={variantCost}
         min="0"
         step="0.01"
-      />
+      />{/if}
     </div>
     <div class="form-row two-col">
       <Input

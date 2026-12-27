@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { can } from '$lib/shared/stores/permissions';
   import { t } from '$lib/i18n';
   import { categoryOptions } from '$lib/plugins/products/categories';
   import { onMount } from 'svelte';
@@ -64,7 +65,7 @@
       category = product.category;
       categories = await categoryOptions(category);
       price = String(product.price);
-      cost = String(product.cost);
+      cost = String(product.cost ?? '');
       stockQuantity = product.stockQuantity.toString();
       lowStockThreshold = product.lowStockThreshold.toString();
       unit = product.unit;
@@ -155,7 +156,7 @@
           <h2 class="section-title">{t('Pricing')}</h2>
           <div class="form-grid">
             <Input id="price" label={t('Price ($)')} type="number" placeholder="0.00" bind:value={price} min="0" step="0.01" required error={errors.price} />
-            <Input id="cost" label={t('Cost ($)')} type="number" placeholder="0.00" bind:value={cost} min="0" step="0.01" error={errors.cost} />
+            {#if $can('product:cost')}<Input id="cost" label={t('Cost ($)')} type="number" placeholder="0.00" bind:value={cost} min="0" step="0.01" error={errors.cost} />{/if}
           </div>
         </div>
 

@@ -147,7 +147,8 @@ ims-erp/
 - `/health` and `/ready` on every service
 
 ### Security
-- JWT-based authentication
+- JWT-based authentication, or sign-in with IMS Authy, whose groups decide what people may do
+- Separate permissions for approving, issuing, paying and refunding
 - Refresh token rotation
 - Rate limiting
 - CORS support

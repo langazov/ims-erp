@@ -103,7 +103,7 @@
       <p class="page-description">{t('Manage your customer relationships')}</p>
     </div>
     <div class="header-actions">
-      <Button variant="primary" on:click={() => goto('/clients/new')}>
+      <Button needs="client:write" variant="primary" on:click={() => goto('/clients/new')}>
         {t('Add Client')}
       </Button>
     </div>
@@ -154,7 +154,7 @@
     {:else if $clientsStore.clients.length === 0}
       <div class="empty-container">
         <p>{t('No clients found')}</p>
-        <Button variant="primary" on:click={() => goto('/clients/new')}>
+        <Button needs="client:write" variant="primary" on:click={() => goto('/clients/new')}>
           {t('Add Your First Client')}
         </Button>
       </div>
@@ -175,10 +175,10 @@
               <td>{formatCurrency(client.creditLimit)}</td>
               <td>
                 <div class="actions-cell">
-                  <Button variant="ghost" size="sm" on:click={(e) => handleEdit(client, e)}>
+                  <Button needs="client:write" variant="ghost" size="sm" on:click={(e) => handleEdit(client, e)}>
                     {t('Edit')}
                   </Button>
-                  <Button variant="ghost" size="sm" on:click={(e) => handleDelete(client, e)}>
+                  <Button needs="client:delete" variant="ghost" size="sm" on:click={(e) => handleDelete(client, e)}>
                     {t('Delete')}
                   </Button>
                 </div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { mayOpen } from '$lib/router/permissions';
   import { label, locale, t } from '$lib/i18n';
   import { methodLabels, methodOptions } from '$lib/plugins/payments/methods';
   import { onMount } from 'svelte';
@@ -264,13 +265,11 @@
               <td class="td">{payment.paymentNumber}</td>
               <td class="td">{payment.clientName}</td>
               <td class="td">
-                <a
-                  href="/invoices/{payment.invoiceId}"
-                  class="link"
-                  on:click|stopPropagation
-                >
+                {#if $mayOpen('/invoices/1')}
+                  <a href="/invoices/{payment.invoiceId}" class="link" on:click|stopPropagation>{payment.invoiceNumber}</a>
+                {:else}
                   {payment.invoiceNumber}
-                </a>
+                {/if}
               </td>
               <td class="td font-medium">{formatCurrency(payment.amount, payment.currency)}</td>
               <td class="td">{methodLabels[payment.method] ?? payment.method}</td>

@@ -34,6 +34,9 @@ type TokenClaims struct {
 	TenantRole  string   `json:"tenantRole"`
 	Permissions []string `json:"permissions"`
 	Use         string   `json:"use"`
+	SessionID   string   `json:"sid,omitempty"`
+	Generation  string   `json:"gen,omitempty"`   // of a refresh token, see RevokeAllSessions
+	Authy       bool     `json:"authy,omitempty"` // the session was started with IMS Authy
 }
 
 // Token uses. A refresh token must never be accepted as an access token.
@@ -86,6 +89,10 @@ func NewJWTService(cfg *config.AuthConfig, log *logger.Logger) *JWTService {
 }
 
 func (s *JWTService) GenerateAccessToken(user *domain.User) (string, time.Time, error) {
+	return s.accessToken(user, "", false)
+}
+
+func (s *JWTService) accessToken(user *domain.User, sessionID string, authy bool) (string, time.Time, error) {
 	expiresAt := time.Now().UTC().Add(s.config.AccessTokenExpiry)
 
 	claims := TokenClaims{
@@ -105,6 +112,8 @@ func (s *JWTService) GenerateAccessToken(user *domain.User) (string, time.Time, 
 		TenantRole:  user.TenantRole,
 		Permissions: user.Permissions,
 		Use:         tokenUseAccess,
+		SessionID:   sessionID,
+		Authy:       authy,
 	}
 
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
@@ -116,7 +125,7 @@ func (s *JWTService) GenerateAccessToken(user *domain.User) (string, time.Time, 
 	return signedToken, expiresAt, nil
 }
 
-func (s *JWTService) GenerateRefreshToken(userID, tenantID string) (string, time.Time, error) {
+func (s *JWTService) refreshToken(userID, tenantID, sessionID, generation string, authy bool) (string, time.Time, error) {
 	expiresAt := time.Now().UTC().Add(s.config.RefreshTokenExpiry)
 
 	claims := TokenClaims{
@@ -129,9 +138,12 @@ func (s *JWTService) GenerateRefreshToken(userID, tenantID string) (string, time
 			NotBefore: jwt.NewNumericDate(time.Now().UTC()),
 			ID:        uuid.New().String(),
 		},
-		UserID:   userID,
-		TenantID: tenantID,
-		Use:      tokenUseRefresh,
+		UserID:     userID,
+		TenantID:   tenantID,
+		Use:        tokenUseRefresh,
+		SessionID:  sessionID,
+		Generation: generation,
+		Authy:      authy,
 	}
 
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
@@ -181,22 +193,37 @@ func (s *JWTService) ValidateAccessToken(tokenString string) (*TokenClaims, erro
 	return claims, nil
 }
 
-func (s *TokenService) GenerateTokenPair(user *domain.User) (*TokenPair, error) {
-	accessToken, accessExpiresAt, err := s.jwtService.GenerateAccessToken(user)
+func refreshKey(userID, sessionID string) string { return "refresh:" + userID + ":" + sessionID }
+
+func generationKey(userID string) string { return "refresh-generation:" + userID }
+
+// Generation returns the value that new refresh tokens of a user must carry. Read it
+// before checking the user, so that a change made meanwhile also ends the new session.
+func (s *TokenService) Generation(ctx context.Context, userID string) (string, error) {
+	generation, err := s.redis.Get(ctx, generationKey(userID))
+	if err != nil {
+		return "", fmt.Errorf("failed to read sessions: %w", err)
+	}
+	return generation, nil
+}
+
+// GenerateTokenPair returns new tokens for a session. They replace its earlier refresh token.
+func (s *TokenService) GenerateTokenPair(ctx context.Context, user *domain.User, sessionID, generation string) (*TokenPair, error) {
+	return s.generateTokenPair(ctx, user, sessionID, generation, false)
+}
+
+func (s *TokenService) generateTokenPair(ctx context.Context, user *domain.User, sessionID, generation string, authy bool) (*TokenPair, error) {
+	accessToken, accessExpiresAt, err := s.jwtService.accessToken(user, sessionID, authy)
 	if err != nil {
 		return nil, err
 	}
-
-	refreshToken, _, err := s.jwtService.GenerateRefreshToken(user.ID.String(), user.TenantID.String())
+	refreshToken, _, err := s.jwtService.refreshToken(user.ID.String(), user.TenantID.String(), sessionID, generation, authy)
 	if err != nil {
 		return nil, err
 	}
-
-	refreshKey := fmt.Sprintf("refresh:%s", user.ID.String())
-	if err := s.redis.Set(context.Background(), refreshKey, refreshToken, s.config.RefreshTokenExpiry); err != nil {
+	if err := s.redis.Set(ctx, refreshKey(user.ID.String(), sessionID), refreshToken, s.config.RefreshTokenExpiry); err != nil {
 		return nil, fmt.Errorf("failed to store refresh token: %w", err)
 	}
-
 	return &TokenPair{
 		AccessToken:  accessToken,
 		RefreshToken: refreshToken,
@@ -206,29 +233,37 @@ func (s *TokenService) GenerateTokenPair(user *domain.User) (*TokenPair, error) 
 	}, nil
 }
 
-// VerifyRefreshToken checks a refresh token and returns its claims. Each user has one
-// valid refresh token: using it, signing out or changing the password replaces it.
+// VerifyRefreshToken checks a refresh token and returns its claims. Each session has one
+// valid refresh token: using it or signing out replaces or ends it. Changing the user or
+// their password ends all sessions.
 func (s *TokenService) VerifyRefreshToken(ctx context.Context, refreshToken string) (*TokenClaims, error) {
 	claims, err := s.jwtService.ValidateToken(refreshToken)
-	if err != nil || claims.Use != tokenUseRefresh {
+	if err != nil || claims.Use != tokenUseRefresh || claims.SessionID == "" {
 		return nil, apperr.Unauthorized("invalid refresh token")
 	}
-	stored, err := s.redis.Get(ctx, fmt.Sprintf("refresh:%s", claims.UserID))
-	if err != nil || subtle.ConstantTimeCompare([]byte(stored), []byte(refreshToken)) != 1 {
+	generation, err := s.Generation(ctx, claims.UserID)
+	if err != nil {
+		return nil, err
+	}
+	stored, err := s.redis.Get(ctx, refreshKey(claims.UserID, claims.SessionID))
+	if err != nil {
+		return nil, fmt.Errorf("failed to read refresh token: %w", err)
+	}
+	if generation != "" && generation != claims.Generation || subtle.ConstantTimeCompare([]byte(stored), []byte(refreshToken)) != 1 {
 		return nil, apperr.Unauthorized("refresh token has been revoked")
 	}
 	return claims, nil
 }
 
-func (s *TokenService) RevokeRefreshToken(ctx context.Context, userID string) error {
-	refreshKey := fmt.Sprintf("refresh:%s", userID)
-	return s.redis.Del(ctx, refreshKey)
+// RevokeSession ends one session of a user.
+func (s *TokenService) RevokeSession(ctx context.Context, userID, sessionID string) error {
+	return s.redis.Del(ctx, refreshKey(userID, sessionID))
 }
 
-func (s *TokenService) RevokeAllTokens(ctx context.Context, userID string) error {
-	accessKey := fmt.Sprintf("access:blacklist:%s", userID)
-	refreshKey := fmt.Sprintf("refresh:%s", userID)
-	return s.redis.Del(ctx, accessKey, refreshKey)
+// RevokeAllSessions makes every refresh token that the user has now useless. The new
+// generation only has to be remembered until the last of them expires.
+func (s *TokenService) RevokeAllSessions(ctx context.Context, userID string) error {
+	return s.redis.Set(ctx, generationKey(userID), generateSecureToken(16), s.config.RefreshTokenExpiry)
 }
 
 func (s *TokenService) IsTokenBlacklisted(ctx context.Context, tokenID string) (bool, error) {

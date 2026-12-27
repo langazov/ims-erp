@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/ims-erp/system/internal/auth"
 	"github.com/ims-erp/system/internal/domain"
 	"github.com/ims-erp/system/internal/httpapi"
 	"github.com/ims-erp/system/internal/lang"
@@ -113,11 +114,11 @@ func (a *API) RegisterInvoices(rt *httpapi.Router) {
 	rt.Handle("GET "+invoices+"/stats", "invoice:read", a.invoiceStats)
 	rt.Handle("GET "+invoices+"/company", "invoice:read", a.getCompany)
 	rt.Handle("PUT "+invoices+"/company", "company:write", a.updateCompany)
-	rt.Handle("POST "+invoices+"/{id}/credit-note", "invoice:write", a.createCreditNote)
-	rt.Handle("POST "+invoices+"/{id}/deliver", "invoice:write", a.deliverInvoice)
-	rt.Handle("POST "+invoices+"/{id}/pay-link", "invoice:write", a.createPayLink)
-	rt.Handle("DELETE "+invoices+"/{id}/pay-link", "invoice:write", a.deletePayLink)
-	rt.Handle("POST "+invoices+"/{id}/email", "invoice:write", a.emailInvoice)
+	rt.Handle("POST "+invoices+"/{id}/credit-note", auth.InvoiceCredit, a.createCreditNote)
+	rt.Handle("POST "+invoices+"/{id}/deliver", auth.InvoiceIssue, a.deliverInvoice)
+	rt.Handle("POST "+invoices+"/{id}/pay-link", auth.InvoiceIssue, a.createPayLink)
+	rt.Handle("DELETE "+invoices+"/{id}/pay-link", auth.InvoiceIssue, a.deletePayLink)
+	rt.Handle("POST "+invoices+"/{id}/email", auth.InvoiceIssue, a.emailInvoice)
 	rt.Handle("GET "+invoices+"/{id}/xml", "invoice:read", a.invoiceXML)
 	rt.Handle("GET "+invoices+"/{id}", "invoice:read", a.getInvoice)
 	rt.Handle("PATCH "+invoices+"/{id}", "invoice:write", a.updateInvoice)
@@ -503,6 +504,9 @@ func (a *API) updateInvoice(r *httpapi.Request) (interface{}, error) {
 		}
 		switch *in.Status {
 		case domain.InvoiceStatusSent:
+			if !r.May(auth.InvoiceIssue) {
+				return apperr.Forbidden("you may prepare invoices, but not issue them")
+			}
 			if i.Status != domain.InvoiceStatusDraft {
 				return apperr.Conflict("this invoice is already %s", invoiceStatus(i))
 			}

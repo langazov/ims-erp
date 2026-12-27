@@ -165,7 +165,7 @@
       <p class="page-description">{t('Manage your product catalog categories')}</p>
     </div>
     <div class="header-actions">
-      <Button variant="primary" on:click={openCreateModal}>
+      <Button needs="product:write" variant="primary" on:click={openCreateModal}>
         {t('Add Category')}
       </Button>
     </div>
@@ -203,7 +203,7 @@
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
         </svg>
         <p class="text-gray-500 mb-4">{t('No categories found')}</p>
-        <Button variant="primary" on:click={openCreateModal}>
+        <Button needs="product:write" variant="primary" on:click={openCreateModal}>
           {t('Create First Category')}
         </Button>
       </div>
@@ -222,10 +222,10 @@
                 <Badge variant={getStatusVariant(category.status)}>
                   {value(category.status, 'f')}
                 </Badge>
-                <Button variant="ghost" size="sm" on:click={() => openEditModal(category)}>
+                <Button needs="product:write" variant="ghost" size="sm" on:click={() => openEditModal(category)}>
                   {t('Edit')}
                 </Button>
-                <Button variant="ghost" size="sm" on:click={() => openDeleteModal(category)}>
+                <Button needs="product:write" variant="ghost" size="sm" on:click={() => openDeleteModal(category)}>
                   {t('Delete')}
                 </Button>
               </div>

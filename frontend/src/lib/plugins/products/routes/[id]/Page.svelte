@@ -67,8 +67,8 @@
     <Button variant="secondary" on:click={() => goto('/products')}>{t('← Products')}</Button>
     {#if product}
       <div class="header-actions">
-        <Button variant="secondary" on:click={() => goto(`/products/${id}/edit`)}>{t('Edit')}</Button>
-        <Button variant="danger" on:click={() => showDeleteConfirm = true}>{t('Delete')}</Button>
+        <Button needs="product:write" variant="secondary" on:click={() => goto(`/products/${id}/edit`)}>{t('Edit')}</Button>
+        <Button needs="product:delete" variant="danger" on:click={() => showDeleteConfirm = true}>{t('Delete')}</Button>
       </div>
     {/if}
   </div>
@@ -94,7 +94,7 @@
           <div class="detail-item"><span class="detail-label">{t('Category')}</span><span class="detail-value">{product.category || '—'}</span></div>
           <div class="detail-item"><span class="detail-label">{t('Unit')}</span><span class="detail-value">{product.unit || '—'}</span></div>
           <div class="detail-item"><span class="detail-label">{t('Price')}</span><span class="detail-value price">{formatCurrency(product.price)}</span></div>
-          <div class="detail-item"><span class="detail-label">{t('Cost')}</span><span class="detail-value">{formatCurrency(product.cost)}</span></div>
+          {#if product.cost !== undefined}<div class="detail-item"><span class="detail-label">{t('Cost')}</span><span class="detail-value">{formatCurrency(product.cost)}</span></div>{/if}
           {#if Number(product.price) > 0 && Number(product.cost) > 0}
             <div class="detail-item">
               <span class="detail-label">{t('Margin')}</span>

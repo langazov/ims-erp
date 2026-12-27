@@ -17,6 +17,7 @@
   import Avatar from '$lib/shared/components/display/Avatar.svelte';
   import { getUsers, deleteUser } from '$lib/shared/api/users';
   import type { User, UserFilter } from '$lib/shared/api/users';
+  import { errorMessage } from '$lib/shared/api';
   import { latest } from '$lib/shared/utils/latest';
 
   const newest = latest();
@@ -31,7 +32,6 @@
   let totalPages = 1;
   let totalItems = 0;
   let pageSize = 10;
-  let showCreateModal = false;
   let deleteUserId: string | null = null;
 
   const statusOptions = [
@@ -47,9 +47,8 @@
   const columns = [
     { key: 'user', label: t('User'), sortable: true },
     { key: 'email', label: t('Email'), sortable: true },
-    { key: 'role', label: t('Role'), sortable: true },
+    { key: 'role', label: t('Role or groups'), sortable: true },
     { key: 'status', label: t('Status'), sortable: true },
-    { key: 'department', label: t('Department'), sortable: true },
     { key: 'lastLogin', label: t('Last Login'), sortable: true },
     { key: 'actions', label: t('Actions'), sortable: false }
   ];
@@ -130,7 +129,8 @@
       deleteUserId = null;
       await loadUsers();
     } catch (err) {
-      error = t('Failed to delete user');
+      deleteUserId = null; // the message is behind the dialog
+      error = errorMessage(err, t('Failed to delete user'));
     }
   }
 
@@ -156,7 +156,8 @@
       <p class="page-description">{t('Manage system users and permissions')}</p>
     </div>
     <div class="header-actions">
-      <Button variant="primary" on:click={() => showCreateModal = true}>
+      <Button variant="secondary" on:click={() => goto('/users/authy')}>{t('Move to IMS Authy')}</Button>
+      <Button needs="user:write" variant="primary" on:click={() => goto('/users/new')}>
         {t('Add User')}
       </Button>
     </div>
@@ -218,7 +219,7 @@
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
         </svg>
         <p class="text-gray-500 mb-4">{t('No users found')}</p>
-        <Button variant="primary" on:click={() => showCreateModal = true}>
+        <Button needs="user:write" variant="primary" on:click={() => goto('/users/new')}>
           {t('Add Your First User')}
         </Button>
       </div>
@@ -240,23 +241,27 @@
               </td>
               <td>{user.email}</td>
               <td>
-                <Badge variant={getRoleVariant(user.role)}>
-                  {value(user.role)}
-                </Badge>
+                {#if user.authy?.linked}
+                  {#each user.authy.groups as group}<Badge variant="blue">{group}</Badge> {:else}-{/each}
+                {:else}
+                  <Badge variant={getRoleVariant(user.role)}>
+                    {value(user.role)}
+                  </Badge>
+                {/if}
+                {#if user.authy?.request}<Badge variant="yellow">{t('Wants to be linked')}</Badge>{/if}
               </td>
               <td>
                 <Badge variant={getStatusVariant(user.status)}>
                   {value(user.status)}
                 </Badge>
               </td>
-              <td class="capitalize">{(user as any).department ?? '-'}</td>
               <td class="text-sm text-gray-500">{formatDate(user.lastLogin)}</td>
               <td>
                 <div class="actions-cell">
-                  <Button variant="ghost" size="sm" on:click={(e) => handleEdit(user, e)}>
+                  <Button needs="user:write" variant="ghost" size="sm" on:click={(e) => handleEdit(user, e)}>
                     {t('Edit')}
                   </Button>
-                  <Button variant="ghost" size="sm" on:click={(e) => handleDelete(user, e)}>
+                  <Button needs="user:delete" variant="ghost" size="sm" on:click={(e) => handleDelete(user, e)}>
                     {t('Delete')}
                   </Button>
                 </div>
@@ -277,31 +282,17 @@
   </Card>
 </div>
 
-<Modal
-  bind:open={showCreateModal}
-  title={t('Create User')}
-  size="lg"
->
-  <p class="text-gray-600">{t('User creation form will be implemented here.')}</p>
-  
-  <svelte:fragment slot="footer" let:close>
-    <Button variant="secondary" on:click={close}>{t('Cancel')}</Button>
-    <Button variant="primary" on:click={() => {
-      showCreateModal = false;
-    }}>{t('Create')}</Button>
-  </svelte:fragment>
-</Modal>
-
 {#if deleteUserId}
   <Modal
     open={true}
     title={t('Delete User')}
     size="sm"
+    on:close={() => (deleteUserId = null)}
   >
     <p>{t('Are you sure you want to delete this user? This action cannot be undone.')}</p>
     
     <svelte:fragment slot="footer" let:close>
-      <Button variant="secondary" on:click={() => { close(); deleteUserId = null; }}>{t('Cancel')}</Button>
+      <Button variant="secondary" on:click={close}>{t('Cancel')}</Button>
       <Button variant="danger" on:click={confirmDelete}>{t('Delete')}</Button>
     </svelte:fragment>
   </Modal>

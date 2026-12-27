@@ -1,3 +1,5 @@
+import { get } from 'svelte/store';
+import { can } from '../stores/permissions';
 import { getClients } from '../api/clients';
 import { getWarehouses } from '../api/warehouse';
 import { loadAll } from './files';
@@ -7,9 +9,9 @@ export interface Option {
   label: string;
 }
 
-/** Warehouses for a select box. With `all`, the first option means no choice. A failure gives an empty list. */
+/** Warehouses for a select box. With `all`, the first option means no choice. A failure gives an empty list, and so does not being allowed to see them. */
 export async function warehouseOptions(all?: string): Promise<Option[]> {
-  const warehouses = await loadAll((page, pageSize) => getWarehouses({ page, pageSize })).catch(() => []);
+  const warehouses = !get(can)('warehouse:read') ? [] : await loadAll((page, pageSize) => getWarehouses({ page, pageSize })).catch(() => []);
   const options = warehouses.map((warehouse) => ({ value: warehouse.id, label: warehouse.name }));
   return all === undefined ? options : [{ value: '', label: all }, ...options];
 }

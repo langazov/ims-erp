@@ -119,7 +119,7 @@
       <p class="page-description">{t('Manage reserved inventory for orders and transfers')}</p>
     </div>
     <div class="header-actions">
-      <Button variant="primary" on:click={handleCreateReservation}>
+      <Button needs="inventory:write" variant="primary" on:click={handleCreateReservation}>
         <Plus class="w-4 h-4 mr-2" />
         {t('New Reservation')}
       </Button>
@@ -158,7 +158,7 @@
           {:else if column.key === 'actions'}
             <div class="flex items-center gap-2">
               {#if row.status === 'active'}
-                <Button
+                <Button needs="inventory:write"
                   variant="ghost"
                   size="sm"
                   on:click={() => handleRelease(row)}

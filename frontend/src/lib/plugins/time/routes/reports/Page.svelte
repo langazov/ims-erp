@@ -14,7 +14,7 @@
   import { latest } from '$lib/shared/utils/latest';
   import GroupTable from '../../components/GroupTable.svelte';
   import TimeNav from '../../components/TimeNav.svelte';
-  import { amounts, canManage, chartData, duration, personName, reportCsv, share, today } from '../../display';
+  import { amounts, canManage, chartData, duration, personName, reportCsv, seesEveryone, share, today } from '../../display';
 
   const newest = latest();
   let filter = $state({ dateFrom: `${today().slice(0, 7)}-01`, dateTo: today(), userId: '', projectId: $page.url.searchParams.get('projectId') ?? '' });
@@ -51,7 +51,7 @@
     try {
       const all = await loadAll((page, pageSize) => getProjects({ page, pageSize, sortBy: 'name', sortOrder: 'asc' }));
       projects = all.map((project) => ({ value: project.id, label: `${project.name} (${project.clientName})` }));
-      if ($canManage) people = (await getPeople()).map((person) => ({ value: person.id, label: person.name }));
+      if ($seesEveryone) people = (await getPeople()).map((person) => ({ value: person.id, label: person.name }));
     } catch {
       // The statistics work without these filters
     }
@@ -71,7 +71,7 @@
     <Input id="dateFrom" label={t('From')} type="date" bind:value={filter.dateFrom} on:change={load} />
     <Input id="dateTo" label={t('To')} type="date" bind:value={filter.dateTo} on:change={load} />
     <Select id="project" label={t('Project')} options={[{ value: '', label: t('All projects') }, ...projects]} bind:value={filter.projectId} on:change={load} />
-    {#if $canManage}<Select id="person" label={t('Person')} options={[{ value: '', label: t('Everyone') }, ...people]} bind:value={filter.userId} on:change={load} />{/if}
+    {#if $seesEveryone}<Select id="person" label={t('Person')} options={[{ value: '', label: t('Everyone') }, ...people]} bind:value={filter.userId} on:change={load} />{/if}
   </div>
   {#if report}
     <div class="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">

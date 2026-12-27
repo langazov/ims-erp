@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/ims-erp/system/internal/auth"
 	"github.com/ims-erp/system/internal/domain"
 	"github.com/ims-erp/system/internal/httpapi"
 	"github.com/ims-erp/system/internal/repository"
@@ -620,6 +621,9 @@ func (a *API) completeOperation(r *httpapi.Request) (interface{}, error) {
 	operation, err := a.loadOperation(r)
 	if err != nil {
 		return nil, err
+	}
+	if corrects := operation.Type == domain.OperationTypeAdjustment || operation.Type == domain.OperationTypeCount; corrects && !r.May(auth.InventoryApprove) {
+		return nil, apperr.Forbidden("someone who may approve stock corrections must complete this operation")
 	}
 	actual := map[uuid.UUID]int{}
 	for _, item := range in.Items {

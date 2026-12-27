@@ -195,7 +195,15 @@ func TestWhoMayApproveBills(t *testing.T) {
 	assert.Equal(t, 200, viewer.send("GET", path, nil).Code)
 	assert.Equal(t, 403, viewer.send("POST", "/bills", bill).Code)
 	admin.do(200, "PATCH", "/suppliers/"+supplier, object{"iban": otherIBAN})
-	admin.do(200, "POST", path+"/approve", object{"vatPeriod": "2026-03"})
+	approver, payer := s.as(s.tenant, "approver", "purchase:read", "purchase:approve"), s.as(s.tenant, "payer", "purchase:read", "purchase:pay")
+	assert.Equal(t, 403, payer.send("POST", path+"/approve", object{"vatPeriod": "2026-03"}).Code)
+	approver.do(200, "POST", path+"/approve", object{"vatPeriod": "2026-03"})
+	assert.Equal(t, 403, approver.send("POST", path+"/pay", object{}).Code)
+	payer.do(200, "POST", path+"/pay", object{})
+	assert.Equal(t, 403, approver.send("POST", path+"/reopen", object{}).Code, "it is paid")
+	payer.do(200, "POST", path+"/reopen", object{})
+	assert.Equal(t, 403, payer.send("POST", path+"/reopen", object{}).Code, "it is approved")
+	approver.do(200, "POST", path+"/reopen", object{})
 }
 
 // provider is an e-invoice provider that answers with a given status.

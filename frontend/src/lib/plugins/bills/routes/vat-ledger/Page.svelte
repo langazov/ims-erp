@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Link from '$lib/shared/components/display/Link.svelte';
   import { decimal, t } from '$lib/i18n';
   import { onMount } from 'svelte';
   import Alert from '$lib/shared/components/display/Alert.svelte';
@@ -55,7 +56,7 @@
           {#each ledger.entries as entry (entry.id)}
             <tr class="border-t border-gray-100 dark:border-gray-700">
               <td class="whitespace-nowrap p-3">{day(entry.issueDate)}</td>
-              <td class="p-3"><a class="text-primary-600 hover:underline" href="/bills/{entry.id}">{entry.number}</a></td>
+              <td class="p-3"><Link class="text-primary-600 hover:underline" href="/bills/{entry.id}">{entry.number}</Link></td>
               <td class="p-3">{entry.supplier}<br /><span class="text-xs text-gray-500">{entry.vatNumber}</span></td>
               {#each ledgerColumns as column (column.key)}<td class="p-3 text-right">{decimal(entry[column.key])}</td>{/each}
             </tr>

@@ -1,15 +1,16 @@
 import { derived } from 'svelte/store';
 import { label, locale, plural, t } from '$lib/i18n';
-import { grants } from '$lib/plugins/users/permissions';
+import { can, may } from '$lib/shared/stores/permissions';
 import type { Project, TimeEntry, TimeReport, TimeTotals } from '$lib/shared/api/time';
-import { currentUser } from '$lib/shared/stores/auth';
 import { toCsv } from '$lib/shared/utils/files';
 
-export const may = (permission: string) => derived(currentUser, (user) => grants(user?.permissions ?? [], permission));
 export const canSeeProjects = may('time:read');
 export const canTrack = may('time:write');
-/** Projects, rates, approval, invoices and the time of others */
-export const canManage = may('time:delete');
+/** Projects, positions, rates and invoices */
+export const canManage = may('time:manage');
+export const canApprove = may('time:approve');
+/** Everyone's time, instead of only their own */
+export const seesEveryone = derived(can, (check) => check('time:manage') || check('time:approve'));
 
 export const money = (amount: number, currency: string): string => new Intl.NumberFormat(locale, { style: 'currency', currency }).format(amount);
 

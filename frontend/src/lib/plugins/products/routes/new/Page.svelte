@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { can } from '$lib/shared/stores/permissions';
   import { t } from '$lib/i18n';
   import { onMount } from 'svelte';
   import { categoryOptions } from '$lib/plugins/products/categories';
@@ -124,10 +125,12 @@
             <label for="price">{t('Price')} <span class="required">*</span></label>
             <Input id="price" type="number" min="0" step="0.01" bind:value={price} placeholder="0.00" required />
           </div>
-          <div class="field">
-            <label for="cost">{t('Cost')}</label>
-            <Input id="cost" type="number" min="0" step="0.01" bind:value={cost} placeholder="0.00" />
-          </div>
+          {#if $can('product:cost')}
+            <div class="field">
+              <label for="cost">{t('Cost')}</label>
+              <Input id="cost" type="number" min="0" step="0.01" bind:value={cost} placeholder="0.00" />
+            </div>
+          {/if}
           {#if margin !== null}
             <div class="field full">
               <div class="margin-indicator">

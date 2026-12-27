@@ -25,7 +25,7 @@ nats:
 auth:
   jwt_secret: "dev-secret-key-change-in-production"
   jwt_issuer: "erp-system"
-  access_token_expiry: 1h
+  access_token_expiry: 15m
   refresh_token_expiry: 168h
   password_min_length: 8
   max_login_attempts: 5

@@ -10,7 +10,7 @@
   import Alert from '$lib/shared/components/display/Alert.svelte';
   import Modal from '$lib/shared/components/layout/Modal.svelte';
   import Avatar from '$lib/shared/components/display/Avatar.svelte';
-  import { getUserById, deleteUser } from '$lib/shared/api/users';
+  import { getUserById, deleteUser, linkAuthy, unlinkAuthy } from '$lib/shared/api/users';
   import type { User, UserRole, UserStatus } from '$lib/shared/api/users';
 
   const userId = $page.params.id;
@@ -20,6 +20,8 @@
   let error: string | null = null;
   let showDeleteModal = false;
   let deleting = false;
+  let linkError: string | null = null;
+  let showUnlinkModal = false;
 
   async function loadUser() {
     loading = true;
@@ -84,6 +86,14 @@
     }
   }
 
+  async function changeLink(change: () => Promise<User>) {
+    try {
+      user = await change();
+    } catch (err) {
+      linkError = err instanceof Error ? err.message : t('Failed to update user. Please try again.');
+    }
+  }
+
   function handleBack() {
     goto('/users');
   }
@@ -118,9 +128,11 @@
           <div class="header-text">
             <h1 class="page-title">{user.name}</h1>
             <div class="header-badges">
-              <Badge variant={getRoleVariant(user.role)} size="md">
-                {value(user.role)}
-              </Badge>
+              {#if !user.authy?.linked}
+                <Badge variant={getRoleVariant(user.role)} size="md">
+                  {value(user.role)}
+                </Badge>
+              {/if}
               <Badge variant={getStatusVariant(user.status)} size="md">
                 {value(user.status)}
               </Badge>
@@ -130,10 +142,10 @@
         <p class="page-description">{user.email}</p>
       </div>
       <div class="header-actions">
-        <Button variant="secondary" on:click={handleEdit}>
+        <Button needs="user:write" variant="secondary" on:click={handleEdit}>
           {t('Edit')}
         </Button>
-        <Button variant="danger" on:click={handleDelete}>
+        <Button needs="user:delete" variant="danger" on:click={handleDelete}>
           {t('Delete')}
         </Button>
       </div>
@@ -152,11 +164,13 @@
             <dd>{user.email}</dd>
           </div>
           <div class="info-item">
-            <dt>{t('Role')}</dt>
+            <dt>{user.authy?.linked ? t('Role with an ERP password') : t('Role')}</dt>
             <dd>
-              <Badge variant={getRoleVariant(user.role)}>
-                {value(user.role)}
-              </Badge>
+              {#if user.role}
+                <Badge variant={getRoleVariant(user.role)}>
+                  {value(user.role)}
+                </Badge>
+              {:else}-{/if}
             </dd>
           </div>
           <div class="info-item">
@@ -187,6 +201,33 @@
           </div>
         </dl>
       </Card>
+
+      {#if user.authy}
+        <Card class="full-width">
+          <h2 class="section-title">IMS Authy</h2>
+          {#if linkError}<Alert variant="error" class="mb-4">{linkError}</Alert>{/if}
+          {#if user.authy.request}
+            {@const request = user.authy.request}
+            <Alert variant="warning" class="mb-4">
+              {t('An IMS Authy account with this email asks to be linked: {0} ({1}). IMS Authy has not checked the email, so ask the person before you link it.', request.name || '-', request.subject)}
+            </Alert>
+            <Button needs="user:write" on:click={() => changeLink(() => linkAuthy(userId, request.subject))}>{t('Link this account')}</Button>
+          {/if}
+          {#if user.authy.linked}
+            <dl class="info-list">
+              <div class="info-item">
+                <dt>{t('Groups')}</dt>
+                <dd>{#each user.authy.groups as group}<Badge variant="blue">{group}</Badge>{:else}{t('Known after the next sign-in')}{/each}</dd>
+              </div>
+            </dl>
+            <p class="my-4 text-sm text-gray-500">
+              {t('Name, email, password and groups are managed in IMS Authy.')}
+              {#if user.authy.url}<a class="font-medium text-primary-600 hover:text-primary-500" href={user.authy.url} target="_blank" rel="noreferrer">{t('Open IMS Authy')}</a>{/if}
+            </p>
+            <Button needs="user:write" variant="secondary" on:click={() => (showUnlinkModal = true)}>{t('Unlink')}</Button>
+          {/if}
+        </Card>
+      {/if}
 
       <Card class="full-width">
         <h2 class="section-title">{t('System Information')}</h2>
@@ -231,6 +272,15 @@
     <Button variant="danger" on:click={confirmDelete} loading={deleting}>
       {deleting ? t('Deleting...') : t('Delete')}
     </Button>
+  </svelte:fragment>
+</Modal>
+
+<Modal bind:open={showUnlinkModal} title={t('Unlink')} size="sm">
+  <p>{t('{0} is signed out and gets the role from before back. The next sign-in with IMS Authy links the account again if the email matches.', user?.name)}</p>
+
+  <svelte:fragment slot="footer" let:close>
+    <Button variant="secondary" on:click={close}>{t('Cancel')}</Button>
+    <Button variant="danger" on:click={() => { close(); void changeLink(() => unlinkAuthy(userId)); }}>{t('Unlink')}</Button>
   </svelte:fragment>
 </Modal>
 

@@ -98,7 +98,7 @@
       <p class="page-description">{t('Track stock levels and manage inventory across warehouses')}</p>
     </div>
     <div class="header-actions">
-      <Button variant="primary" on:click={() => goto('/inventory/adjustments/new')}>
+      <Button needs="inventory:write" variant="primary" on:click={() => goto('/inventory/adjustments/new')}>
         {t('New Adjustment')}
       </Button>
     </div>

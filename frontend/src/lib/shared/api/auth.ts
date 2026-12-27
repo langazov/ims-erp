@@ -8,6 +8,8 @@ export interface User {
   role: string;
   tenantRole: string;
   permissions: string[];
+  /** Signed in with IMS Authy, which also keeps the password */
+  authy?: boolean;
   status: UserStatus;
   mfaEnabled: boolean;
   lastLoginAt?: string;
@@ -51,6 +53,21 @@ const BASE_PATH = '/auth';
 export async function login(tenantId: string, data: LoginRequest): Promise<LoginResponse> {
   const response = await api.post<LoginResponse>(`${BASE_PATH}/login?tenantId=${tenantId}`, data);
   return response;
+}
+
+/** The ways to sign in that the sign-in page offers. */
+export async function getSignInOptions(): Promise<{ local: boolean; authy: boolean }> {
+  return api.get(`${BASE_PATH}/options`);
+}
+
+/** Where the browser goes to sign in with IMS Authy. The challenge proves later that this browser started. */
+export function authyLoginUrl(challenge: string): string {
+  return api.address(`${BASE_PATH}/authy/login`, { challenge });
+}
+
+/** Swaps the code that came back from IMS Authy for a session. */
+export async function loginWithAuthy(code: string, verifier: string): Promise<LoginResponse> {
+  return api.post(`${BASE_PATH}/authy/session`, { code, verifier });
 }
 
 export async function logout(sessionId: string): Promise<void> {

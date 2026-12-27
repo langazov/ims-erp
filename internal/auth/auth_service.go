@@ -3,12 +3,9 @@ package auth
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"fmt"
 	"net/mail"
 	"regexp"
-	"slices"
 	"strings"
 	"time"
 
@@ -38,6 +35,7 @@ type AuthService struct {
 	redis          RedisClient
 	logger         *logger.Logger
 	config         *config.AuthConfig
+	authy          *Authy // nil if it is not set up
 }
 
 // UserStore stores user accounts. Lookups return nil if there is no match.
@@ -47,6 +45,7 @@ type UserStore interface {
 	Delete(ctx context.Context, tenantID, id string) error
 	FindByEmail(ctx context.Context, email, tenantID string) (*domain.User, error)
 	FindByID(ctx context.Context, tenantID, id string) (*domain.User, error)
+	FindByAuthy(ctx context.Context, tenantID, issuer, subject string) (*domain.User, error)
 }
 
 // RoleResolver returns the permissions of a role.
@@ -126,6 +125,9 @@ func (s *AuthService) Register(ctx context.Context, tenantID string, req *Regist
 	if _, err := mail.ParseAddress(email); err != nil {
 		return nil, "", apperr.InvalidArgument("enter a valid email address")
 	}
+	if !s.mayUsePassword(tenantID, email) {
+		return nil, "", apperr.Conflict("people sign in with IMS Authy, add them there")
+	}
 	if req.Password != "" {
 		if err := s.validatePassword(req.Password); err != nil {
 			return nil, "", apperr.InvalidArgument("%s", err)
@@ -184,10 +186,14 @@ func (s *AuthService) Login(ctx context.Context, tenantID string, req *LoginRequ
 	if err != nil {
 		return nil, err
 	}
-	if user == nil || user.PasswordHash == "" {
+	if user == nil || user.PasswordHash == "" || !s.mayUsePassword(tenantID, email) {
 		// Take as long as a real check, so timing does not reveal which emails exist.
 		_ = bcrypt.CompareHashAndPassword(dummyHash, []byte(req.Password))
 		return nil, invalid
+	}
+	generation, err := s.tokenService.Generation(ctx, user.ID.String())
+	if err != nil {
+		return nil, err
 	}
 	if user.IsLocked() {
 		return nil, apperr.TooManyRequests("too many sign-in attempts, try again later")
@@ -213,11 +219,11 @@ func (s *AuthService) Login(ctx context.Context, tenantID string, req *LoginRequ
 	if err := s.applyPermissions(ctx, user); err != nil {
 		return nil, err
 	}
-	tokens, err := s.tokenService.GenerateTokenPair(user)
+	session, err := s.sessionService.CreateSession(ctx, user.ID.String(), tenantID, "", req.IPAddress, req.UserAgent)
 	if err != nil {
 		return nil, err
 	}
-	session, err := s.sessionService.CreateSession(ctx, user.ID.String(), tenantID, "", req.IPAddress, req.UserAgent)
+	tokens, err := s.tokenService.GenerateTokenPair(ctx, user, session.SessionID, generation)
 	if err != nil {
 		return nil, err
 	}
@@ -230,6 +236,10 @@ func (s *AuthService) Login(ctx context.Context, tenantID string, req *LoginRequ
 	}
 	user.LastLoginAt = stored.LastLoginAt
 	s.logger.Info("User signed in", "user_id", user.ID.String(), "tenant_id", tenantID)
+	if s.authy != nil && s.authy.config.Mode == ModeAuthy && tenantID == s.authy.config.TenantID {
+		s.logger.Warn("The emergency administrator signed in", "user_id", user.ID.String(), "ip_address", req.IPAddress)
+		s.authy.activity.RecordUser(ctx, user, "emergency_sign_in", req.IPAddress)
+	}
 	return &LoginResponse{User: user, Tokens: tokens, SessionID: session.SessionID}, nil
 }
 
@@ -251,7 +261,7 @@ func EffectiveRole(user *domain.User) string {
 	return user.TenantRole
 }
 
-// Logout ends the session and revokes the refresh token.
+// Logout ends one session. The user stays signed in on other devices.
 func (s *AuthService) Logout(ctx context.Context, userID, sessionID string) error {
 	if sessionID != "" {
 		session, err := s.sessionService.GetSession(ctx, sessionID)
@@ -261,7 +271,8 @@ func (s *AuthService) Logout(ctx context.Context, userID, sessionID string) erro
 			}
 		}
 	}
-	return s.tokenService.RevokeRefreshToken(ctx, userID)
+	s.endAuthy(ctx, sessionID)
+	return s.tokenService.RevokeSession(ctx, userID, sessionID)
 }
 
 // RefreshToken exchanges a refresh token for a new pair, with the user's current role.
@@ -270,17 +281,20 @@ func (s *AuthService) RefreshToken(ctx context.Context, refreshToken string) (*T
 	if err != nil {
 		return nil, err
 	}
+	if claims.Authy {
+		return s.refreshAuthy(ctx, refreshToken, claims)
+	}
 	user, err := s.userStore.FindByID(ctx, claims.TenantID, claims.UserID)
 	if err != nil {
 		return nil, err
 	}
-	if user == nil || user.Status != domain.UserStatusActive {
+	if user == nil || user.Status != domain.UserStatusActive || !s.mayUsePassword(claims.TenantID, user.Email) {
 		return nil, apperr.Unauthorized("this account is not active")
 	}
 	if err := s.applyPermissions(ctx, user); err != nil {
 		return nil, err
 	}
-	return s.tokenService.GenerateTokenPair(user)
+	return s.tokenService.GenerateTokenPair(ctx, user, claims.SessionID, claims.Generation)
 }
 
 // ChangePassword sets a new password after checking the current one.
@@ -312,7 +326,7 @@ func (s *AuthService) setPassword(ctx context.Context, user *domain.User, passwo
 	if err := s.userStore.Update(ctx, user); err != nil {
 		return err
 	}
-	return s.tokenService.RevokeRefreshToken(ctx, user.ID.String())
+	return s.tokenService.RevokeAllSessions(ctx, user.ID.String())
 }
 
 // RequestPasswordReset sends a reset link if the account exists. The caller must not
@@ -330,7 +344,7 @@ func (s *AuthService) RequestPasswordReset(ctx context.Context, tenantID, email 
 	if err != nil || user == nil {
 		return err
 	}
-	if user.Status == domain.UserStatusInactive || user.Status == domain.UserStatusSuspended {
+	if blocked(user) || !s.mayUsePassword(tenantID, email) || user.PasswordHash == "" && user.AuthySubject != "" {
 		return nil
 	}
 	_, err = s.sendPasswordLink(ctx, user, resetTokenTTL)
@@ -364,7 +378,7 @@ func (s *AuthService) ResetPassword(ctx context.Context, token, newPassword stri
 	if err != nil {
 		return err
 	}
-	if user == nil || user.Status == domain.UserStatusInactive || user.Status == domain.UserStatusSuspended {
+	if user == nil || blocked(user) || !s.mayUsePassword(tenantID, user.Email) {
 		return invalid
 	}
 	if err := s.validatePassword(newPassword); err != nil {
@@ -396,7 +410,7 @@ func (s *AuthService) SaveUser(ctx context.Context, user *domain.User) error {
 	if err := s.userStore.Update(ctx, user); err != nil {
 		return err
 	}
-	return s.tokenService.RevokeRefreshToken(ctx, user.ID.String())
+	return s.tokenService.RevokeAllSessions(ctx, user.ID.String())
 }
 
 // DeleteUser removes an account.
@@ -404,7 +418,7 @@ func (s *AuthService) DeleteUser(ctx context.Context, tenantID, userID string) e
 	if err := s.userStore.Delete(ctx, tenantID, userID); err != nil {
 		return err
 	}
-	return s.tokenService.RevokeRefreshToken(ctx, userID)
+	return s.tokenService.RevokeAllSessions(ctx, userID)
 }
 
 func (s *AuthService) validatePassword(password string) error {
@@ -448,58 +462,5 @@ func normalizeEmail(email string) string { return strings.ToLower(strings.TrimSp
 
 // resetKey hashes the token, so that reading Redis does not reveal usable links.
 func resetKey(token string) string {
-	sum := sha256.Sum256([]byte(token))
-	return "password-link:" + hex.EncodeToString(sum[:])
-}
-
-// Role is a named set of permissions.
-type Role struct {
-	Name        string   `json:"name" bson:"name"`
-	Description string   `json:"description" bson:"description"`
-	Permissions []string `json:"permissions" bson:"permissions"`
-	BuiltIn     bool     `json:"builtIn" bson:"-"`
-}
-
-// Modules and Actions make up the permissions, e.g. "client:read".
-var (
-	Modules = []string{"client", "product", "inventory", "warehouse", "order", "invoice", "payment", "purchase", "time", "document", "analytics", "user", "company"}
-	Actions = []string{"read", "write", "delete"}
-)
-
-// BuiltInRoles exist in every tenant and cannot be changed.
-var BuiltInRoles = []Role{
-	{Name: "admin", Description: "Full access", Permissions: []string{"*"}, BuiltIn: true},
-	{Name: "manager", Description: "Full access except managing users", BuiltIn: true,
-		Permissions: append([]string{"*:read"}, businessPermissions("write", "delete")...)},
-	{Name: "user", Description: "Can view and edit, but not delete or refund", BuiltIn: true,
-		Permissions: append([]string{"*:read"}, businessPermissions("write")...)},
-	{Name: "viewer", Description: "Read-only access", Permissions: []string{"*:read"}, BuiltIn: true},
-}
-
-func businessPermissions(actions ...string) []string {
-	var permissions []string
-	for _, module := range Modules {
-		if module == "user" || module == "analytics" || module == "company" {
-			continue
-		}
-		for _, action := range actions {
-			permissions = append(permissions, module+":"+action)
-		}
-	}
-	return permissions
-}
-
-// BuiltInRole returns a built-in role by name.
-func BuiltInRole(name string) (Role, bool) {
-	i := slices.IndexFunc(BuiltInRoles, func(r Role) bool { return r.Name == name })
-	if i < 0 {
-		return Role{}, false
-	}
-	return BuiltInRoles[i], true
-}
-
-// ValidPermission reports whether a custom role may contain a permission.
-func ValidPermission(permission string) bool {
-	module, action, ok := strings.Cut(permission, ":")
-	return ok && slices.Contains(Modules, module) && slices.Contains(Actions, action)
+	return "password-link:" + hashed(token)
 }

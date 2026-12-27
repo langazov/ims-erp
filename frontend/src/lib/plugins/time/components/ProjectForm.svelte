@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Link from '$lib/shared/components/display/Link.svelte';
   import { label, t } from '$lib/i18n';
   import { onMount, untrack } from 'svelte';
   import Alert from '$lib/shared/components/display/Alert.svelte';
@@ -98,7 +99,7 @@
       <Button size="sm" variant="secondary" on:click={() => rows.push(newRow())}>{t('+ Add Member')}</Button>
     </div>
     <p class="mb-4 text-sm text-gray-500 dark:text-gray-400">{t('Add a person once for each position they have on this project. A new rate applies to time that is approved from then on.')}</p>
-    {#if !positions.length}<p class="mb-4 text-sm"><a class="text-primary-600 hover:underline" href="/time/positions">{t('Add positions first')}</a></p>{/if}
+    {#if !positions.length}<p class="mb-4 text-sm"><Link class="text-primary-600 hover:underline" href="/time/positions">{t('Add positions first')}</Link></p>{/if}
     <div class="flex flex-col gap-3">
       {#each rows as row, index (row.key)}
         <div class="grid items-end gap-3 text-xs text-gray-500 dark:text-gray-400 sm:grid-cols-[1.5fr_1.5fr_8rem_2rem]">

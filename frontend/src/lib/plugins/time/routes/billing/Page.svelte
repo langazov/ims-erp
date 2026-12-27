@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Link from '$lib/shared/components/display/Link.svelte';
   import { decimal, t } from '$lib/i18n';
   import { onMount } from 'svelte';
   import { goto, page } from '$lib/router';
@@ -122,7 +123,7 @@
           <tr class="border-t border-gray-100 dark:border-gray-700">
             <td class="p-3"><input type="checkbox" aria-label={t('Invoice {0}', project.name)} value={project.id} bind:group={chosen} disabled={!project.minutes || !fits(project)} onchange={show} /></td>
             <td class="p-3">{project.clientName}</td>
-            <td class="p-3"><a class="text-primary-600 hover:underline" href="/time/projects/{project.id}">{project.name}</a></td>
+            <td class="p-3"><Link class="text-primary-600 hover:underline" href="/time/projects/{project.id}">{project.name}</Link></td>
             <td class="p-3 text-right">{duration(project.minutes)}</td>
             <td class="p-3 text-right">{money(project.value, project.currency)}</td>
             <td class="p-3 text-right">{project.pendingMinutes ? duration(project.pendingMinutes) : '—'}</td>

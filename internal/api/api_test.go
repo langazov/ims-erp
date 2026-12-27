@@ -83,6 +83,16 @@ func (m *memory) Allow(_ context.Context, key string, limit int, _ time.Duration
 	return used <= limit, max(limit-used, 0), nil
 }
 
+func (m *memory) Lock(_ context.Context, key string, _ time.Duration) (bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	_, taken := m.values["lock:"+key]
+	m.values["lock:"+key] = "locked"
+	return !taken, nil
+}
+
+func (m *memory) Unlock(ctx context.Context, key string) error { return m.Del(ctx, "lock:"+key) }
+
 type mailbox struct{ links chan string }
 
 func (m mailbox) SendPasswordLink(_ context.Context, _, token string) error {
@@ -98,6 +108,8 @@ type system struct {
 	tokens  *auth.JWTService
 	users   *auth.UserRepository
 	mail    mailbox
+	auth    *auth.AuthService
+	redis   *memory
 	tenant  uuid.UUID
 	db      *repository.MongoDB
 }
@@ -137,7 +149,9 @@ func newSystem(t *testing.T, options ...func(*api.Options)) *system {
 	s := &system{t: t, tokens: auth.NewJWTService(cfg, log), users: auth.NewUserRepository(db), mail: mailbox{make(chan string, 10)}, tenant: tenant, db: db}
 	s.api = api.New(db, noEvents{}, log, settings)
 	redis := &memory{values: map[string]string{}}
-	s.api.UseAuth(auth.NewAuthService(s.users, auth.NewTokenService(cfg, redis, log), auth.NewSessionService(redis, log, time.Hour), redis, s.api, s.mail, redis, cfg, log))
+	s.auth = auth.NewAuthService(s.users, auth.NewTokenService(cfg, redis, log), auth.NewSessionService(redis, log, time.Hour), redis, s.api, s.mail, redis, cfg, log)
+	s.api.UseAuth(s.auth)
+	s.redis = redis
 	require.NoError(t, s.api.EnsureIndexes(context.Background()))
 
 	router := httpapi.NewRouter(s.tokens, log)
@@ -547,6 +561,7 @@ func TestSignInAndUsers(t *testing.T) {
 	assert.Equal(t, 401, guest.send("POST", login, object{"email": "ana@example.com", "password": "wrong"}).Code)
 	assert.Equal(t, 401, (&caller{system: s, token: tokens["refreshToken"].(string)}).send("GET", "/auth/me", nil).Code, "a refresh token is not an access token")
 	guest.do(200, "POST", "/auth/refresh", object{"refreshToken": tokens["refreshToken"]})
+	assert.Equal(t, 401, guest.send("POST", "/auth/refresh", object{"refreshToken": tokens["refreshToken"]}).Code, "it works once")
 
 	invited := admin.do(201, "POST", "/users", object{"name": "Bo", "email": "bo@example.com", "role": "viewer"})
 	token := strings.TrimPrefix(invited["inviteUrl"].(string), "http://erp.test/reset-password?token=")
@@ -561,7 +576,7 @@ func TestSignInAndUsers(t *testing.T) {
 	assert.Equal(t, 403, clerk.send("POST", "/users", object{"name": "Eve", "email": "eve@example.com", "role": "admin", "password": testPassword}).Code)
 	assert.Equal(t, 403, clerk.send("PATCH", "/users/"+clerk.id, object{"role": "admin"}).Code)
 	assert.Equal(t, 403, clerk.send("PATCH", "/users/"+admin.id, object{"status": "inactive"}).Code)
-	assert.Equal(t, 403, clerk.send("POST", "/roles", object{"name": "Boss", "permissions": []string{"payment:delete"}}).Code)
+	assert.Equal(t, 403, clerk.send("POST", "/roles", object{"name": "Boss", "permissions": []string{"payment:refund"}}).Code)
 
 	role := admin.do(201, "POST", "/roles", object{"name": "Counter", "permissions": []string{"inventory:read", "inventory:write"}})
 	assert.Equal(t, 400, admin.send("POST", "/roles", object{"name": "Odd", "permissions": []string{"moon:read"}}).Code)

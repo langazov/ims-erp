@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Link from '$lib/shared/components/display/Link.svelte';
   import { locale, server, t, value } from '$lib/i18n';
   import { formatFileSize, statusVariant, typeIcon, typeLabel } from '$lib/plugins/documents/format';
   import { describe } from '$lib/shared/utils/activity';
@@ -6,6 +7,7 @@
   import { deleteDocument, downloadDocument, getDocumentById, reprocessDocument, updateDocument, type Document } from '$lib/shared/api/documents';
   import { getActivity, type Activity } from '$lib/shared/api/activity';
   import { errorMessage } from '$lib/shared/api';
+  import { can } from '$lib/shared/stores/permissions';
   import { onDestroy, onMount } from 'svelte';
   import { page } from '$lib/router';
   import { goto } from '$lib/router';
@@ -67,8 +69,7 @@
       if (stopped) return;
       document = loaded;
       if (!isEditingDescription) editedDescription = loaded.description || '';
-      const page = await getActivity({ entityId: documentId, pageSize: 50 });
-      activity = page.data;
+      if ($can('analytics:read')) activity = (await getActivity({ entityId: documentId, pageSize: 50 })).data;
     } catch (err) {
       error = errorMessage(err, t('Failed to load document'));
     } finally {
@@ -202,7 +203,7 @@
           </svg>
           {t('Download')}
         </Button>
-        <Button variant="danger" on:click={handleDelete}>
+        <Button needs="document:delete" variant="danger" on:click={handleDelete}>
           <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
           </svg>
@@ -283,7 +284,7 @@
                 {#if document.entityType === 'project' && document.entityId}
                   <div class="info-item">
                     <dt>{t('Project')}</dt>
-                    <dd><a class="text-primary-600 hover:underline" href="/time/projects/{document.entityId}">{t('Open project')}</a></dd>
+                    <dd><Link class="text-primary-600 hover:underline" href="/time/projects/{document.entityId}">{t('Open project')}</Link></dd>
                   </div>
                 {/if}
                 <div class="info-item">
@@ -304,7 +305,7 @@
             <div class="details-header">
               <h3 class="section-title">{t('Description')}</h3>
               {#if !isEditingDescription}
-                <Button variant="ghost" size="sm" on:click={() => isEditingDescription = true}>
+                <Button needs="document:write" variant="ghost" size="sm" on:click={() => isEditingDescription = true}>
                   {t('Edit')}
                 </Button>
               {/if}
@@ -337,7 +338,7 @@
           <Card class="tags-card">
             <div class="tags-header">
               <h3 class="section-title">{t('Tags')}</h3>
-              <Button 
+              <Button needs="document:write"
                 variant="ghost" 
                 size="sm" 
                 on:click={() => isEditingTags = !isEditingTags}
@@ -374,7 +375,7 @@
           <Card class="extracted-text-card">
             <div class="details-header">
               <h3 class="section-title">{t('Recognised Text')}</h3>
-              <Button variant="ghost" size="sm" on:click={reprocess} disabled={document.status === 'processing'}>
+              <Button needs="document:write" variant="ghost" size="sm" on:click={reprocess} disabled={document.status === 'processing'}>
                 {document.status === 'processing' ? t('Reading…') : t('Read Again')}
               </Button>
             </div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Link from '$lib/shared/components/display/Link.svelte';
   import { t } from '$lib/i18n';
   import { onMount } from 'svelte';
   import { goto } from '$lib/router';
@@ -53,7 +54,7 @@
       <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{t('Suppliers')}</h1>
       <p class="text-sm text-gray-500 dark:text-gray-400">{t('Companies that send you invoices. Senders of e-invoices are added on their own.')}</p>
     </div>
-    {#if $canEdit}<Button on:click={() => goto('/suppliers/new')}>{t('New Supplier')}</Button>{/if}
+    {#if $canEdit}<Button needs="purchase:write" on:click={() => goto('/suppliers/new')}>{t('New Supplier')}</Button>{/if}
   </div>
   {#if error}<Alert variant="error">{error}</Alert>{/if}
   <form class="flex max-w-md items-end gap-3" onsubmit={(event) => { event.preventDefault(); load(); }}>
@@ -62,7 +63,7 @@
   </form>
   <Table {columns} data={suppliers} {loading} emptyMessage={t('No suppliers found')}>
     <svelte:fragment slot="cell" let:row let:column let:value>
-      {#if column.key === 'name'}<a class="font-medium text-primary-600 hover:underline" href="/suppliers/{row.id}">{row.name}</a>{:else}{value || '—'}{/if}
+      {#if column.key === 'name'}<Link class="font-medium text-primary-600 hover:underline" href="/suppliers/{row.id}">{row.name}</Link>{:else}{value || '—'}{/if}
     </svelte:fragment>
   </Table>
   {#if totalPages > 1}

@@ -1,11 +1,12 @@
 <script lang="ts">
   import { t } from '$lib/i18n';
   import { goto } from '$lib/router';
+  import { homePage } from '$lib/router/permissions';
 
   let { status = 500, message }: { status?: number; message?: string } = $props();
 
   function goHome() {
-    goto('/dashboard');
+    goto($homePage);
   }
 
   function goBack() {
@@ -50,6 +51,8 @@
           {t('The page you\'re looking for doesn\'t exist or has been moved.')}
         {:else if status === 500}
           {t('Something went wrong on our end. Please try again later.')}
+        {:else if status === 403}
+          {t('Ask an administrator if you need it for your work.')}
         {:else}
           {message || t('An unexpected error occurred.')}
         {/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Link from '$lib/shared/components/display/Link.svelte';
   import { label, locale, plural, t } from '$lib/i18n';
   import { onMount } from 'svelte';
   import Alert from '$lib/shared/components/display/Alert.svelte';
@@ -70,7 +71,7 @@
       <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{t('Payment Reconciliation')}</h1>
       <p class="text-sm text-gray-500 dark:text-gray-400">
         {t('Payments by day. Stripe sends its money in payouts:')}
-        <a class="text-primary-600 hover:underline" href="/payments/payouts">{t('Payouts')}</a>
+        <Link class="text-primary-600 hover:underline" href="/payments/payouts">{t('Payouts')}</Link>
       </p>
     </div>
     <div class="flex items-end gap-3">
@@ -119,14 +120,14 @@
               <tbody>
                 {#each list as p (p.id)}
                   <tr class="border-t border-gray-100 dark:border-gray-700">
-                    <td class="p-2"><a class="text-primary-600 hover:underline" href="/payments/{p.id}">{p.paymentNumber}</a></td>
+                    <td class="p-2"><Link class="text-primary-600 hover:underline" href="/payments/{p.id}">{p.paymentNumber}</Link></td>
                     <td class="p-2">{p.clientName}</td>
                     <td class="p-2">{methodLabels[p.method] ?? p.method}</td>
                     <td class="p-2"><Badge variant={statusVariant(p.status)} dot>{label(p.status, 'n')}</Badge></td>
                     <td class="p-2 text-right font-medium">{money(p.amount, p.currency)}</td>
                     <td class="p-2 text-right">{p.settlementCurrency ? money(p.fee, p.settlementCurrency) : '—'}</td>
                     <td class="p-2 text-right">{p.settlementCurrency ? money(p.netAmount, p.settlementCurrency) : '—'}</td>
-                    <td class="p-2">{#if p.payoutId}<a class="text-primary-600 hover:underline" href="/payments/payouts/{p.payoutId}">{t('View')}</a>{:else}—{/if}</td>
+                    <td class="p-2">{#if p.payoutId}<Link class="text-primary-600 hover:underline" href="/payments/payouts/{p.payoutId}">{t('View')}</Link>{:else}—{/if}</td>
                   </tr>
                 {/each}
               </tbody>

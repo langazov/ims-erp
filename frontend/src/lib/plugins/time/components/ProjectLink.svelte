@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Link from '$lib/shared/components/display/Link.svelte';
   import { t } from '$lib/i18n';
   import Button from '$lib/shared/components/forms/Button.svelte';
   import Modal from '$lib/shared/components/layout/Modal.svelte';
@@ -35,7 +36,7 @@
 </script>
 
 <span data-testid="project-link">
-  {#each projects as project, index (project.id)}{index ? ', ' : ''}{#if $canSeeProjects}<a class="text-primary-600 hover:underline" href="/time/projects/{project.id}">{project.name}</a>{:else}{project.name}{/if}{:else}—{/each}
+  {#each projects as project, index (project.id)}{index ? ', ' : ''}{#if $canSeeProjects}<Link class="text-primary-600 hover:underline" href="/time/projects/{project.id}">{project.name}</Link>{:else}{project.name}{/if}{:else}—{/each}
   {#if editable && $canSeeProjects}<button type="button" class="ml-2 text-xs text-gray-500 underline hover:text-primary-600" onclick={edit}>{t('Change project')}</button>{/if}
 </span>
 

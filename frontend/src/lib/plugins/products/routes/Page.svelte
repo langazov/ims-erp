@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { can } from '$lib/shared/stores/permissions';
   import { locale, t, value } from '$lib/i18n';
   import { goto } from '$lib/router';
   import { onMount } from 'svelte';
@@ -98,7 +99,7 @@
       <h1 class="page-title">{t('Products')}</h1>
       <p class="page-description">{t('Manage your product catalog')}</p>
     </div>
-    <Button variant="primary" on:click={() => goto('/products/new')}>{t('+ Add Product')}</Button>
+    <Button needs="product:write" variant="primary" on:click={() => goto('/products/new')}>{t('+ Add Product')}</Button>
   </div>
 
   {#if stats}
@@ -132,13 +133,13 @@
     {:else if products.length === 0}
       <div class="empty-container">
         <p>{t('No products found.')}</p>
-        <Button variant="primary" on:click={() => goto('/products/new')}>{t('Add First Product')}</Button>
+        <Button needs="product:write" variant="primary" on:click={() => goto('/products/new')}>{t('Add First Product')}</Button>
       </div>
     {:else}
       <table class="data-table">
         <thead>
           <tr>
-            <th>{t('SKU')}</th><th>{t('Name')}</th><th>{t('Category')}</th><th>{t('Price')}</th><th>{t('Cost')}</th><th>{t('Stock')}</th><th>{t('Status')}</th><th>{t('Actions')}</th>
+            <th>{t('SKU')}</th><th>{t('Name')}</th><th>{t('Category')}</th><th>{t('Price')}</th>{#if $can('product:cost')}<th>{t('Cost')}</th>{/if}<th>{t('Stock')}</th><th>{t('Status')}</th><th>{t('Actions')}</th>
           </tr>
         </thead>
         <tbody>
@@ -148,7 +149,7 @@
               <td class="font-medium">{p.name}</td>
               <td>{p.category || '—'}</td>
               <td>{formatCurrency(p.price)}</td>
-              <td>{formatCurrency(p.cost)}</td>
+              {#if $can('product:cost')}<td>{formatCurrency(p.cost ?? 0)}</td>{/if}
               <td>
                 {#if p.stockQuantity <= p.lowStockThreshold && p.stockQuantity > 0}
                   <Badge variant="yellow">{p.stockQuantity} {value(p.unit || 'units')}</Badge>
@@ -161,8 +162,8 @@
               <td><Badge variant={statusVariant(p.status)}>{value(p.status)}</Badge></td>
               <td>
                 <div class="actions-cell" on:click|stopPropagation>
-                  <Button size="sm" variant="secondary" on:click={() => goto(`/products/${p.id}/edit`)}>{t('Edit')}</Button>
-                  <Button size="sm" variant="danger" on:click={() => confirmDelete(p.id, p.name)}>{t('Delete')}</Button>
+                  <Button needs="product:write" size="sm" variant="secondary" on:click={() => goto(`/products/${p.id}/edit`)}>{t('Edit')}</Button>
+                  <Button needs="product:delete" size="sm" variant="danger" on:click={() => confirmDelete(p.id, p.name)}>{t('Delete')}</Button>
                 </div>
               </td>
             </tr>

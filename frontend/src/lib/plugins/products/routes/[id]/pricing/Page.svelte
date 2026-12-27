@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { can } from '$lib/shared/stores/permissions';
   import { decimal, locale, t, value } from '$lib/i18n';
   import { toast } from '$lib/shared/stores/toast';
   import { errorMessage } from '$lib/shared/api';
@@ -113,7 +114,7 @@
   function calculateMargin(): number {
     if (!product) return 0;
     const price = product.salePrice ?? product.price;
-    const cost = product.cost;
+    const cost = product.cost ?? 0;
     if (price === 0) return 0;
     return ((price - cost) / price) * 100;
   }
@@ -156,7 +157,7 @@
       changePrice(productId, {
         type: priceType,
         price: Number(newPrice),
-        cost: Number(newCost) || 0,
+        cost: $can('product:cost') ? Number(newCost) || 0 : undefined,
         ...(priceType === 'sale' ? { startDate: saleStartDate, endDate: saleEndDate } : {})
       });
     if (await change(update, t('Price updated'), t('Failed to update price'))) showUpdatePriceModal = false;
@@ -211,7 +212,7 @@
         <p class="page-description">{t('Manage pricing and price history')}</p>
       </div>
       <div class="header-actions">
-        <Button variant="primary" on:click={openUpdatePriceModal}>
+        <Button needs="product:write" variant="primary" on:click={openUpdatePriceModal}>
           {t('Update Price')}
         </Button>
       </div>
@@ -230,7 +231,7 @@
         </div>
       </Card>
 
-      <Card class="stat-card">
+      {#if product.cost !== undefined}<Card class="stat-card">
         <div class="stat-icon green">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
@@ -240,9 +241,9 @@
           <span class="stat-label">{t('Margin')}</span>
           <span class="stat-value">{decimal(calculateMargin(), 1)}%</span>
         </div>
-      </Card>
+      </Card>{/if}
 
-      <Card class="stat-card">
+      {#if product.cost !== undefined}<Card class="stat-card">
         <div class="stat-icon purple">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
@@ -252,7 +253,7 @@
           <span class="stat-label">{t('Cost')}</span>
           <span class="stat-value">{formatCurrency(product.cost)}</span>
         </div>
-      </Card>
+      </Card>{/if}
 
       <Card class="stat-card">
         <div class="stat-icon yellow">
@@ -307,7 +308,7 @@
       <Card>
         <div class="section-header">
           <h2 class="section-title">{t('Pricing Tiers')}</h2>
-          <Button variant="secondary" size="sm" on:click={openAddTierModal}>
+          <Button needs="product:write" variant="secondary" size="sm" on:click={openAddTierModal}>
             {t('Add Tier')}
           </Button>
         </div>
@@ -324,10 +325,10 @@
                   </span>
                 </div>
                 <div class="tier-actions">
-                  <Button variant="ghost" size="sm" on:click={() => openEditTierModal(tier)}>
+                  <Button needs="product:write" variant="ghost" size="sm" on:click={() => openEditTierModal(tier)}>
                     {t('Edit')}
                   </Button>
-                  <Button variant="ghost" size="sm" on:click={() => openDeleteTierModal(tier)}>
+                  <Button needs="product:write" variant="ghost" size="sm" on:click={() => openDeleteTierModal(tier)}>
                     {t('Delete')}
                   </Button>
                 </div>
@@ -360,7 +361,7 @@
         step="0.01"
         required
       />
-      <Input
+      {#if $can('product:cost')}<Input
         id="newCost"
         label={t('New Cost')}
         type="number"
@@ -368,7 +369,7 @@
         bind:value={newCost}
         min="0"
         step="0.01"
-      />
+      />{/if}
     </div>
     <div class="form-row">
       <Select

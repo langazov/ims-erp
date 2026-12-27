@@ -5,6 +5,7 @@
   import { createCore } from '$lib/core';
   import { getPluginManifests } from '$lib/plugins/manifests';
   import { goto, page, startRouter } from '$lib/router';
+  import { homePage, mayOpen } from '$lib/router/permissions';
   import Sidebar from '$lib/shared/components/layout/Sidebar.svelte';
   import GlobalSearch from '$lib/shared/components/search/GlobalSearch.svelte';
   import ToastContainer from '$lib/shared/components/layout/ToastContainer.svelte';
@@ -39,6 +40,10 @@
     if ($page.isPublic) return;
     if (!$auth.isAuthenticated) {
       void goto('/login', { replaceState: true });
+      return;
+    }
+    if ($page.url.pathname === '/dashboard' && $homePage !== '/dashboard') {
+      void goto($homePage, { replaceState: true });
       return;
     }
     void initializePlugins();
@@ -83,7 +88,9 @@
 {#snippet currentPage()}
   <!-- Keyed by path so a page reloads its data when only the id in the URL changes -->
   {#key $page.url.pathname}
-    {#if $page.route}
+    {#if $page.route && !$page.isPublic && !$mayOpen($page.url.pathname)}
+      <ErrorPage status={403} message={t('You do not have access to this page')} />
+    {:else if $page.route}
       {#await $page.route.value()}
         <div class="page-loading" role="status">{t('Loading…')}</div>
       {:then module}

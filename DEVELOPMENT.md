@@ -270,6 +270,50 @@ Messages that keep failing appear in Settings with "Try again".
 A refund returns money but does not change the invoice: create a credit note as well, or the amount is due again. The
 invoice of a disputed payment stays paid until the dispute is lost.
 
+## Permissions
+
+Every route names the permission it needs, for example `invoice:issue`. `internal/auth/permissions.go` lists them all, and
+`api/routes.json` shows which route needs which. In the browser, `src/lib/router/permissions.ts` lists what each page needs;
+the menu, links and quick create follow it, and buttons name theirs with `needs`. After adding a route or a permission run
+`UPDATE_ROUTES=1 go test ./internal/api -run ListIsCurrent`.
+
+Access tokens last 15 minutes, so a changed role takes effect within that time.
+
+## Signing in with IMS Authy
+
+People can sign in with their IMS Authy account. Groups there decide what they may do in the ERP: a group carries scopes
+such as `erp:invoice:issue`, and each scope is one permission. One IMS Authy tenant belongs to one ERP tenant. The IMS Authy
+server must have `GROUP_SCOPES_ENABLED` switched on, or a group gives nothing.
+
+1. `scripts/authy-setup.sh --redirect-uri https://<your address>/api/v1/auth/authy/callback` shows which scopes, groups and
+   client it would create. Add `--apply` to create them. It uses `authyctl`, never removes anything, and can be repeated
+   after an update. Name the server with `--context` and the tenant with `--tenant`.
+2. Set these for the auth service. In the chart they are `config.authy`, except the first two, which go into the secret:
+
+| Variable | Meaning |
+|----------|---------|
+| `ERP_AUTHY_CLIENT_ID`, `ERP_AUTHY_CLIENT_SECRET` | From the file that the script wrote |
+| `ERP_AUTHY_MODE` | `local` (default): ERP passwords only. `both`: either. `authy`: IMS Authy only |
+| `ERP_AUTHY_ISSUER` | `https://<server>/tenant/<tenant ID>` |
+| `ERP_AUTHY_EMERGENCY_USER` | Email of the administrator who keeps an ERP password in mode `authy` |
+| `ERP_AUTHY_TENANT_ID` | The ERP tenant, if it is not the default one |
+| `ERP_AUTHY_CONSOLE_URL` | Address of the IMS Authy dashboard, for a link |
+| `ERP_AUTHY_REDIRECT_URL` | Only if the API is not under the public address |
+
+3. In mode `both`, Users → Move to IMS Authy lists who has not signed in with it yet and suggests a group. In this mode an
+   ERP password still works, with the old role. Removing someone's groups locks them out only in mode `authy`.
+4. Then set the mode to `authy`. The emergency administrator signs in at `/login?emergency`, for when IMS Authy is down.
+   Every such sign-in is recorded. To go back, set the mode to `both`.
+
+The first sign-in links to the ERP user with the same email if IMS Authy has verified it. Otherwise an administrator confirms
+the link on the user's page. Without a match a user is created, but only for someone who has an `erp:` scope.
+
+Each refresh of an ERP session also asks IMS Authy, so removed groups and disabled accounts take effect within 15 minutes.
+While IMS Authy is down, people can work until their token ends, and then wait. If its answer gets lost, they sign in again.
+
+On the local cluster, put the `config.authy` settings into `deployments/local/values.yaml.local`, which git ignores, and the
+client ID and secret into the secret `erp-system-secrets`. `scripts/deploy-local.sh` then keeps them at every rebuild.
+
 ## Tests
 
 ```bash

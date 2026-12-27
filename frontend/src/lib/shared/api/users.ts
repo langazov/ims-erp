@@ -10,6 +10,8 @@ export interface User {
   status: UserStatus;
   avatar: string | null;
   lastLogin: string | null;
+  /** Set if the user signs in with IMS Authy, or someone there has the same email and asks to be linked */
+  authy?: { linked: boolean; groups: string[]; url?: string; request?: { subject: string; name: string; at: string } };
   createdAt: string;
   updatedAt: string;
 }
@@ -68,6 +70,21 @@ export async function deleteUser(id: string): Promise<void> {
   return api.delete(`${BASE_PATH}/${id}`);
 }
 
+export async function linkAuthy(id: string, subject: string): Promise<User> {
+  return api.post(`${BASE_PATH}/${id}/authy`, { subject });
+}
+
+export async function unlinkAuthy(id: string): Promise<User> {
+  return api.delete(`${BASE_PATH}/${id}/authy`);
+}
+
+/** A user who has not signed in with IMS Authy yet, with the group that is closest to their role. */
+export type AuthyReportLine = User & { group: string; missing: string[]; extra: string[] };
+
+export async function getAuthyReport(): Promise<{ users: AuthyReportLine[] }> {
+  return api.get(`${BASE_PATH}/authy-report`);
+}
+
 export async function getUserStats(): Promise<{
   total: number;
   active: number;
@@ -91,7 +108,7 @@ export async function getRoles(): Promise<Role[]> {
   return api.get('/roles');
 }
 
-export async function getPermissionList(): Promise<{ modules: string[]; actions: string[] }> {
+export async function getPermissionList(): Promise<{ modules: { name: string; actions: string[] }[] }> {
   return api.get('/roles/permissions');
 }
 

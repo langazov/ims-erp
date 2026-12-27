@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Link from '$lib/shared/components/display/Link.svelte';
   import { label, server, t, value } from '$lib/i18n';
   import { methodLabels } from '$lib/plugins/payments/methods';
   import { onMount } from 'svelte';
@@ -21,10 +22,10 @@
     type PaymentMethod
   } from '$lib/shared/api/payments';
   import { day, disputeOver, kept, moment, money, statusVariant, stripeVariant } from '$lib/plugins/payments/display';
-  import { may } from '$lib/plugins/time/display';
+  import { may } from '$lib/shared/stores/permissions';
   import { toast } from '$lib/shared/stores/toast';
 
-  const canRefund = may('payment:delete');
+  const canRefund = may('payment:refund');
   let payment: Payment | null = null;
   let loading = true;
   let error: string | null = null;
@@ -141,7 +142,7 @@
     {#if payment.disputeStatus}
       <Alert variant={payment.disputeStatus === 'lost' ? 'error' : disputeOver(payment.disputeStatus) ? 'info' : 'warning'} title={t('The client disputed this payment: {0}', value(payment.disputeStatus))}>
         {#if payment.lostAmount > 0}{t('{0} was taken back, so the invoice is due again.', money(payment.lostAmount, payment.currency))}{/if}
-        <a class="font-medium underline" href="/payments/disputes">{t('Disputes')}</a>
+        <Link class="font-medium underline" href="/payments/disputes">{t('Disputes')}</Link>
       </Alert>
     {/if}
 
@@ -186,7 +187,7 @@
             {#if payment.payoutId}
               <div class="detail-item">
                 <span class="detail-label">{t('Payout')}</span>
-                <a class="invoice-link" href="/payments/payouts/{payment.payoutId}">{t('View')}</a>
+                <Link class="invoice-link" href="/payments/payouts/{payment.payoutId}">{t('View')}</Link>
               </div>
             {/if}
             {#if payment.processorResponse}
@@ -228,9 +229,9 @@
           <h2 class="section-title">{t('Related Invoice')}</h2>
           <div class="invoice-link-row">
             <span class="detail-label">{t('Invoice')}</span>
-            <a href="/invoices/{payment.invoiceId}" class="invoice-link">
+            <Link href="/invoices/{payment.invoiceId}" class="invoice-link">
               {payment.invoiceNumber} →
-            </a>
+            </Link>
           </div>
         </Card>
 
@@ -266,12 +267,12 @@
               <p class="text-sm text-gray-500">{t('The client has paid. Stripe is waiting for the money, which can take a few days.')}</p>
             {/if}
             {#if payment.status === 'completed' && refundable > 0 && $canRefund}
-              <Button variant="secondary" on:click={openRefundModal}>
+              <Button needs="payment:refund" variant="secondary" on:click={openRefundModal}>
                 {t('Refund Payment')}
               </Button>
             {/if}
             {#if payment.status === 'pending' || (payment.status === 'processing' && !payment.submitted)}
-              <Button variant="danger" on:click={() => (cancelModalOpen = true)}>
+              <Button needs="payment:write" variant="danger" on:click={() => (cancelModalOpen = true)}>
                 {t('Cancel Payment')}
               </Button>
             {/if}
@@ -464,14 +465,14 @@
     gap: 1rem;
   }
 
-  .invoice-link {
+  :global(.invoice-link) {
     font-size: 0.875rem;
     font-weight: 600;
     color: var(--color-primary-600, #2563eb);
     text-decoration: none;
   }
 
-  .invoice-link:hover {
+  :global(.invoice-link:hover) {
     text-decoration: underline;
   }
 

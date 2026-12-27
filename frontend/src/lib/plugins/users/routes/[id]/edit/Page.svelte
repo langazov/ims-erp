@@ -30,6 +30,8 @@
 
   let errors: Record<string, string> = {};
 
+  $: managed = user?.authy?.linked ?? false;
+
   let roleOptions: Option[] = [];
 
   const statusOptions = [
@@ -60,6 +62,8 @@
     errors = {};
     submitError = null;
 
+    if (managed) return true;
+
     if (!name.trim()) {
       errors.name = t('Name is required');
     } else if (name.trim().length < 2) {
@@ -84,10 +88,10 @@
     try {
       const updateData: Partial<{ name: string; role: UserRole; status: UserStatus }> = {};
       
-      if (name.trim() !== user?.name) {
+      if (!managed && name.trim() !== user?.name) {
         updateData.name = name.trim();
       }
-      if (role !== user?.role) {
+      if (!managed && role !== user?.role) {
         updateData.role = role;
       }
       if (status !== user?.status) {
@@ -162,7 +166,8 @@
                 bind:value={name}
                 required
                 error={errors.name}
-                disabled={submitting}
+                disabled={submitting || managed}
+                helpText={managed ? t('Managed in IMS Authy') : undefined}
               />
             </div>
             <div class="form-item full-width">
@@ -190,8 +195,8 @@
                 label={t('Role')}
                 options={roleOptions}
                 bind:value={role}
-                required
-                disabled={submitting}
+                required={!managed}
+                disabled={submitting || managed}
               />
             </div>
             <div class="form-item">

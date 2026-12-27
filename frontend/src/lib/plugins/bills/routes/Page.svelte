@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Link from '$lib/shared/components/display/Link.svelte';
   import { t } from '$lib/i18n';
   import { onMount } from 'svelte';
   import { goto } from '$lib/router';
@@ -97,8 +98,8 @@
       <Button variant="secondary" on:click={() => goto('/bills/vat-ledger')}>{t('Purchase Ledger')}</Button>
       {#if $canEdit}
         <input class="hidden" type="file" accept=".xml,application/xml,text/xml" aria-label={t('E-invoice file')} bind:this={picker} onchange={upload} />
-        <Button variant="secondary" loading={uploading} on:click={() => picker?.click()}>{t('Upload E-Invoice')}</Button>
-        <Button on:click={() => goto('/bills/new')}>{t('New Bill')}</Button>
+        <Button needs="purchase:write" variant="secondary" loading={uploading} on:click={() => picker?.click()}>{t('Upload E-Invoice')}</Button>
+        <Button needs="purchase:write" on:click={() => goto('/bills/new')}>{t('New Bill')}</Button>
       {/if}
     </div>
   </div>
@@ -110,7 +111,7 @@
   </form>
   <Table {columns} data={bills} {loading} emptyMessage={t('No bills found')}>
     <svelte:fragment slot="cell" let:row let:column let:value>
-      {#if column.key === 'number'}<a class="font-medium text-primary-600 hover:underline" href="/bills/{row.id}">{row.number}</a>
+      {#if column.key === 'number'}<Link class="font-medium text-primary-600 hover:underline" href="/bills/{row.id}">{row.number}</Link>
       {:else if column.key === 'supplier'}{row.seller?.name ?? '—'}
       {:else if column.key === 'issueDate' || column.key === 'dueDate'}{day(value)}
       {:else if column.key === 'total'}{money(row.type === 'credit_note' ? -row.total : row.total, row.currency)}

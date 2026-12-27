@@ -7,6 +7,7 @@
   import Avatar from '$lib/shared/components/display/Avatar.svelte';
   import { auth, currentUser } from '$lib/shared/stores/auth';
   import { goto } from '$lib/router';
+  import { mayOpen } from '$lib/router/permissions';
 
   export let collapsed = false;
 
@@ -97,6 +98,7 @@
 
       <div class="dropdown-section">
         <span class="section-label">{t('Account')}</span>
+        {#if $mayOpen(`/users/${user?.id}`)}
         <button class="dropdown-item" on:click={handleProfile}>
           <svg class="item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
@@ -108,6 +110,7 @@
           </svg>
           <span class="item-label">{t('Profile')}</span>
         </button>
+        {/if}
         <button class="dropdown-item" on:click={handleSettings}>
           <svg class="item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path

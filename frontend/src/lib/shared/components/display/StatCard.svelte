@@ -1,6 +1,7 @@
 <script lang="ts">
   import { decimal, t } from '$lib/i18n';
   import { goto } from '$lib/router';
+  import { mayOpen } from '$lib/router/permissions';
   export let title: string;
   export let value: string | number;
   export let change: number | null = null; // percentage change, positive = good
@@ -11,11 +12,13 @@
   export let loading: boolean = false;
   export let href: string | undefined = undefined;
 
+  /** The figure stays, but leads nowhere, for someone who may not open the page */
+  $: target = href && $mayOpen(href) ? href : undefined;
   $: isPositive = change !== null && change >= 0;
   $: isNegative = change !== null && change < 0;
 </script>
 
-<div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6 {href ? 'hover:shadow-md transition-shadow cursor-pointer' : ''}" on:click={href ? () => goto(href) : undefined}>
+<div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6 {target ? 'hover:shadow-md transition-shadow cursor-pointer' : ''}" on:click={target ? () => goto(target) : undefined}>
   {#if loading}
     <div class="animate-pulse">
       <div class="flex items-center justify-between mb-4">

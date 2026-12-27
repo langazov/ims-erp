@@ -190,7 +190,7 @@
       <p class="page-description">{t('Manage inventory cycle counts and audits')}</p>
     </div>
     <div class="header-actions">
-      <Button variant="primary" on:click={() => showCreateModal = true}>
+      <Button needs="inventory:write" variant="primary" on:click={() => showCreateModal = true}>
         {t('New Cycle Count')}
       </Button>
     </div>
@@ -243,7 +243,7 @@
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
         </svg>
         <p class="text-gray-500">{t('No cycle counts found')}</p>
-        <Button variant="primary" on:click={() => showCreateModal = true}>
+        <Button needs="inventory:write" variant="primary" on:click={() => showCreateModal = true}>
           {t('Create First Count')}
         </Button>
       </div>
@@ -274,17 +274,17 @@
                     {t('View')}
                   </Button>
                   {#if count.status === 'pending'}
-                    <Button variant="secondary" size="sm" on:click={() => handleStartCount(count)}>
+                    <Button needs="inventory:write" variant="secondary" size="sm" on:click={() => handleStartCount(count)}>
                       {t('Start')}
                     </Button>
                   {/if}
                   {#if count.status === 'in_progress'}
-                    <Button variant="primary" size="sm" on:click={() => handleCompleteCount(count)}>
+                    <Button needs="inventory:approve" variant="primary" size="sm" on:click={() => handleCompleteCount(count)}>
                       {t('Complete')}
                     </Button>
                   {/if}
                   {#if count.status === 'pending' || count.status === 'in_progress'}
-                    <Button variant="ghost" size="sm" on:click={() => handleCancelCount(count)}>
+                    <Button needs="inventory:write" variant="ghost" size="sm" on:click={() => handleCancelCount(count)}>
                       {t('Cancel')}
                     </Button>
                   {/if}
@@ -435,7 +435,7 @@
         {t('Close')}
       </Button>
       {#if selectedCount.status === 'in_progress'}
-        <Button variant="primary" on:click={() => { if (selectedCount) handleCompleteCount(selectedCount); }}>
+        <Button needs="inventory:approve" variant="primary" on:click={() => { if (selectedCount) handleCompleteCount(selectedCount); }}>
           {t('Complete Count')}
         </Button>
       {/if}

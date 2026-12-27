@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Link from '$lib/shared/components/display/Link.svelte';
   import { plural, server, t } from '$lib/i18n';
   import { onMount } from 'svelte';
   import Alert from '$lib/shared/components/display/Alert.svelte';
@@ -71,7 +72,7 @@
     </dl>
     {#if status.lastSyncError}<Alert variant="error">{t('The last comparison was not complete: {0}', server(status.lastSyncError))}</Alert>{/if}
     {#if status.openDisputes > 0}
-      <Alert variant="warning"><a class="font-medium underline" href="/payments/disputes">{plural(status.openDisputes, '{0} open dispute', '{0} open disputes')}</a></Alert>
+      <Alert variant="warning"><Link class="font-medium underline" href="/payments/disputes">{plural(status.openDisputes, '{0} open dispute', '{0} open disputes')}</Link></Alert>
     {/if}
     {#if failed.length}
       <div>
