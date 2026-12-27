@@ -32,6 +32,7 @@ type Company struct {
 	BIC                string           `json:"bic" bson:"bic"`
 	ElectronicAddress  string           `json:"electronicAddress" bson:"electronicAddress"`
 	Numbering          InvoiceNumbering `json:"numbering" bson:"numbering"`
+	PaymentLinksOff    bool             `json:"paymentLinksOff" bson:"paymentLinksOff"` // do not add one to every sent invoice
 	UpdatedAt          time.Time        `json:"updatedAt" bson:"updatedAt"`
 	Version            int64            `json:"-" bson:"version"`
 }

@@ -44,6 +44,8 @@ const special: Record<string, string> = {
   'time:rejected': t('Time rejected:'),
   'time:reopened': t('Approval of time taken back:'),
   'time:released': t('Time can be invoiced again:'),
+  'payment:stripe_event_retried': t('Message from Stripe tried again:'),
+  'payment:stripe_compared': t('Payments compared with'),
   'inventory:stock_added': t('Stock added:'),
   'inventory:reserved': t('Stock reserved:'),
   'inventory:adjusted': t('Stock adjusted:')

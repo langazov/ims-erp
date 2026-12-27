@@ -75,10 +75,15 @@ func TestTokenIsRequired(t *testing.T) {
 	assert.Equal(t, 401, call(handler, "GET", "/api/v1/bills/incoming", "").Code)
 	assert.Equal(t, 401, call(handler, "POST", "/api/v1/bills/import", "").Code)
 	assert.Equal(t, 401, call(handler, "DELETE", "/api/v1/documents/1/content", "").Code)
-	for _, path := range []string{"auth/login", "auth/refresh", "auth/forgot-password", "auth/reset-password", "payments/webhooks/stripe", "bills/incoming"} {
+	for _, path := range []string{"auth/login", "auth/refresh", "auth/forgot-password", "auth/reset-password", "payments/webhooks/stripe", "bills/incoming", "pay/token/checkout", "pay/token/refresh"} {
 		assert.Equal(t, 200, call(handler, "POST", "/api/v1/"+path, "").Code, path)
 	}
 	assert.Equal(t, 200, call(handler, "GET", "/api/v1/documents/1/content", "").Code, "protected by its link")
+	assert.Equal(t, 200, call(handler, "GET", "/api/v1/pay/token", "").Code)
+	assert.Equal(t, 200, call(handler, "GET", "/api/v1/pay/token/pdf", "").Code)
+	assert.Equal(t, 401, call(handler, "DELETE", "/api/v1/pay/token", "").Code)
+	assert.Equal(t, 401, call(handler, "GET", "/api/v1/pay/token/other", "").Code)
+	assert.Equal(t, 401, call(handler, "GET", "/api/v1/payments/stripe/status", "").Code)
 }
 
 func TestCORS(t *testing.T) {

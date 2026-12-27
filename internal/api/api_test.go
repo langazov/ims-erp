@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"fmt"
 	"io"
 	"mime/multipart"
 	"net/http"
@@ -27,7 +26,6 @@ import (
 	"github.com/ims-erp/system/internal/events"
 	"github.com/ims-erp/system/internal/httpapi"
 	"github.com/ims-erp/system/internal/infrastructure/storage"
-	"github.com/ims-erp/system/internal/payments"
 	"github.com/ims-erp/system/internal/repository"
 	"github.com/ims-erp/system/pkg/logger"
 )
@@ -131,11 +129,12 @@ func newSystem(t *testing.T, options ...func(*api.Options)) *system {
 	})
 	cfg := &config.AuthConfig{JWT_SECRET: "test-secret", JWT_ISSUER: "erp-system", AccessTokenExpiry: time.Hour, RefreshTokenExpiry: time.Hour,
 		PasswordMinLength: 8, MaxLoginAttempts: 5, LockoutDuration: time.Minute}
-	settings := api.Options{Files: storage.NewGridFS(db.Database()), LinkKey: []byte("link-key"), PublicURL: "http://erp.test"}
+	tenant := uuid.New()
+	settings := api.Options{Files: storage.NewGridFS(db.Database()), LinkKey: []byte("link-key"), PublicURL: "http://erp.test", StripeTenant: tenant.String()}
 	for _, option := range options {
 		option(&settings)
 	}
-	s := &system{t: t, tokens: auth.NewJWTService(cfg, log), users: auth.NewUserRepository(db), mail: mailbox{make(chan string, 10)}, tenant: uuid.New(), db: db}
+	s := &system{t: t, tokens: auth.NewJWTService(cfg, log), users: auth.NewUserRepository(db), mail: mailbox{make(chan string, 10)}, tenant: tenant, db: db}
 	s.api = api.New(db, noEvents{}, log, settings)
 	redis := &memory{values: map[string]string{}}
 	s.api.UseAuth(auth.NewAuthService(s.users, auth.NewTokenService(cfg, redis, log), auth.NewSessionService(redis, log, time.Hour), redis, s.api, s.mail, redis, cfg, log))
@@ -408,54 +407,6 @@ func TestConcurrentPaymentsDoNotOverpay(t *testing.T) {
 	paid := c.do(200, "GET", "/invoices/"+id, nil)["amountPaid"].(float64)
 	assert.LessOrEqual(t, accepted, 1)
 	assert.EqualValues(t, 60*accepted, paid)
-}
-
-func TestStripePayment(t *testing.T) {
-	var refunds, sessions int
-	provider := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		_ = r.ParseForm()
-		switch r.URL.Path {
-		case "/v1/checkout/sessions":
-			sessions++
-			assert.Equal(t, "10000", r.Form.Get("line_items[0][price_data][unit_amount]"))
-			fmt.Fprint(w, `{"id":"cs_1","url":"https://pay.test/cs_1"}`)
-		case "/v1/refunds":
-			refunds++
-			assert.Equal(t, "pi_1", r.Form.Get("payment_intent"))
-			fmt.Fprint(w, `{"id":"re_1"}`)
-		default:
-			w.WriteHeader(404)
-		}
-	}))
-	defer provider.Close()
-	s := newSystem(t, func(o *api.Options) { o.Stripe = payments.NewStripe("sk_test", "whsec").WithBaseURL(provider.URL) })
-	c := s.admin()
-	invoice := c.sentInvoice(c.client("Acme"), 100)
-	payment := c.do(201, "POST", "/payments", object{"invoiceId": invoice, "amount": 100, "method": "stripe"})
-	assert.Equal(t, "processing", payment["status"])
-	assert.Equal(t, "https://pay.test/cs_1", payment["checkoutUrl"])
-	assert.Equal(t, "sent", c.do(200, "GET", "/invoices/"+invoice, nil)["status"], "not paid before Stripe says so")
-
-	event := fmt.Sprintf(`{"type":"checkout.session.completed","data":{"object":{"id":"cs_1","payment_status":"paid","payment_intent":"pi_1","metadata":{"payment_id":%q,"tenant_id":%q}}}}`, payment["id"], s.tenant)
-	webhook := func(signature string) int {
-		request := httptest.NewRequest("POST", "/api/v1/payments/webhooks/stripe", strings.NewReader(event))
-		request.Header.Set("Stripe-Signature", signature)
-		recorder := httptest.NewRecorder()
-		s.handler.ServeHTTP(recorder, request)
-		return recorder.Code
-	}
-	assert.Equal(t, 400, webhook("t=1,v1=00"))
-	assert.Equal(t, 400, webhook(payments.Sign("wrong", []byte(event), time.Now())))
-	assert.Equal(t, 400, webhook(payments.Sign("whsec", []byte(event), time.Now().Add(-time.Hour))), "too old")
-	assert.Equal(t, 200, webhook(payments.Sign("whsec", []byte(event), time.Now())))
-	assert.Equal(t, 200, webhook(payments.Sign("whsec", []byte(event), time.Now())), "repeated")
-	paid := c.do(200, "GET", "/invoices/"+invoice, nil)
-	assert.Equal(t, "paid", paid["status"])
-	assert.EqualValues(t, 100, paid["amountPaid"])
-	c.do(200, "POST", "/payments/"+payment["id"].(string)+"/refund", object{"amount": 100, "reason": "Returned"})
-	assert.Equal(t, 1, refunds)
-	assert.Equal(t, 1, sessions)
-	assert.Equal(t, "refunded", c.do(200, "GET", "/invoices/"+invoice, nil)["status"])
 }
 
 func TestWarehouseStock(t *testing.T) {

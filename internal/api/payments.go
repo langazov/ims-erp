@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"slices"
 	"strings"
 	"time"
@@ -35,10 +34,22 @@ type paymentView struct {
 	GatewayReference  *string              `json:"gatewayReference"`
 	ProcessorResponse *string              `json:"processorResponse"`
 	CheckoutURL       string               `json:"checkoutUrl"` // where the client pays, while the payment is open
-	Notes             string               `json:"notes"`
-	PaidAt            *time.Time           `json:"paidAt"`
-	CreatedAt         time.Time            `json:"createdAt"`
-	UpdatedAt         time.Time            `json:"updatedAt"`
+	StripeURL         string               `json:"stripeUrl"`   // the payment in Stripe's Dashboard
+	Submitted         bool                 `json:"submitted"`   // the client is done, the money is on its way
+
+	Refunds            []domain.PaymentRefund `json:"refunds"`
+	LostAmount         decimal.Decimal        `json:"lostAmount"` // taken back by lost disputes
+	DisputeStatus      string                 `json:"disputeStatus"`
+	Fee                decimal.Decimal        `json:"fee"`                // in settlementCurrency
+	NetAmount          decimal.Decimal        `json:"netAmount"`          // in settlementCurrency
+	SettlementCurrency string                 `json:"settlementCurrency"` // empty until the fee is known
+	ExchangeRate       decimal.Decimal        `json:"exchangeRate"`
+	PayoutID           *uuid.UUID             `json:"payoutId"`
+
+	Notes     string     `json:"notes"`
+	PaidAt    *time.Time `json:"paidAt"`
+	CreatedAt time.Time  `json:"createdAt"`
+	UpdatedAt time.Time  `json:"updatedAt"`
 }
 
 type paymentInput struct {
@@ -61,7 +72,8 @@ func (a *API) RegisterPayments(rt *httpapi.Router) {
 	rt.Handle("POST "+path+"/{id}/process", "payment:write", a.processPayment)
 	rt.Handle("POST "+path+"/{id}/refund", "payment:delete", a.refundPayment)
 	rt.Handle("POST "+path+"/{id}/cancel", "payment:write", a.cancelPayment)
-	rt.Handle("POST "+path+"/webhooks/stripe", httpapi.Public, a.stripeWebhook)
+	a.registerStripe(rt)
+	a.registerPayPages(rt)
 }
 
 // recordedMethod reports whether the money is received outside this system, for example
@@ -92,9 +104,14 @@ func (a *API) paymentViews(ctx context.Context, tenantID string, list []domain.P
 			ClientID: p.ClientID, ClientName: clients[p.ClientID], Amount: p.Amount, RefundedAmount: p.RefundedAmount, Currency: p.Currency,
 			Method: p.Method, Status: p.Status, GatewayReference: optional(cmp.Or(p.TransactionID, p.ProviderID)),
 			ProcessorResponse: optional(p.FailureMessage), Notes: p.Description, PaidAt: p.ProcessedAt, CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt,
+			Refunds: slices.Concat([]domain.PaymentRefund{}, p.Refunds), LostAmount: p.LostAmount, DisputeStatus: p.DisputeStatus, Submitted: p.Submitted,
+			Fee: p.Fee, NetAmount: p.NetAmount, SettlementCurrency: p.SettlementCurrency, ExchangeRate: p.ExchangeRate, PayoutID: p.PayoutID,
 		}
-		if p.Status == domain.PaymentStatusProcessing {
+		if p.Status == domain.PaymentStatusProcessing && !p.Submitted {
 			view.CheckoutURL = p.Metadata["checkoutUrl"]
+		}
+		if stripe := a.stripeFor(tenantID); stripe != nil && p.Provider == "stripe" && p.TransactionID != "" {
+			view.StripeURL = stripe.DashboardURL(p.TransactionID)
 		}
 		return view
 	}), nil
@@ -189,8 +206,8 @@ func (a *API) startPayment(r *httpapi.Request, in paymentInput) (*domain.Payment
 		if in.Method != domain.PaymentMethodStripe {
 			return nil, apperr.InvalidArgument("payment by %s is not available", cmp.Or(in.Method, "this method"))
 		}
-		if a.stripe == nil {
-			return nil, apperr.ServiceUnavailable("Stripe is not set up, add its secret key to the payment service")
+		if _, err := a.needStripe(r.TenantID()); err != nil {
+			return nil, err
 		}
 	}
 	invoice, err := a.invoices.Get(ctx, r.TenantID(), in.InvoiceID.String())
@@ -214,18 +231,12 @@ func (a *API) startPayment(r *httpapi.Request, in paymentInput) (*domain.Payment
 		return nil, apperr.InvalidArgument("the payment date is in the future")
 	}
 
-	payment := domain.NewPayment(r.Tenant, invoice.ID, invoice.ClientID, in.Amount, invoice.Currency, in.Method)
-	payment.Description = in.Notes
-	number, err := a.counter.Next(ctx, r.TenantID(), fmt.Sprintf("payment-%d", now().Year()))
+	if in.Method == domain.PaymentMethodStripe {
+		return a.collectOnline(ctx, invoice, in.Amount, in.Notes, false)
+	}
+	payment, err := a.newPayment(ctx, invoice, in.Amount, in.Method, in.Notes, false)
 	if err != nil {
 		return nil, err
-	}
-	payment.PaymentNumber = fmt.Sprintf("PAY-%d-%05d", now().Year(), number)
-	if err := a.payments.Insert(ctx, payment); err != nil {
-		return nil, err
-	}
-	if in.Method == domain.PaymentMethodStripe {
-		return a.openCheckout(r, payment, invoice)
 	}
 	at := now()
 	if paidAt != nil {
@@ -236,34 +247,20 @@ func (a *API) startPayment(r *httpapi.Request, in paymentInput) (*domain.Payment
 		return nil, err
 	}
 	a.record(r, "payment", "completed", payment.ID, payment.PaymentNumber)
+	a.closeNeedlessCheckouts(ctx, r.TenantID(), invoice.ID)
 	return payment, nil
 }
 
-func (a *API) openCheckout(r *httpapi.Request, payment *domain.Payment, invoice *domain.Invoice) (*domain.Payment, error) {
-	client, err := a.clients.Get(r.Context(), r.TenantID(), payment.ClientID.String())
+// newPayment adds a pending payment with the next number.
+func (a *API) newPayment(ctx context.Context, invoice *domain.Invoice, amount decimal.Decimal, method domain.PaymentMethod, notes string, byLink bool) (*domain.Payment, error) {
+	payment := domain.NewPayment(invoice.TenantID, invoice.ID, invoice.ClientID, amount, invoice.Currency, method)
+	payment.Description, payment.ByLink = notes, byLink
+	number, err := a.counter.Next(ctx, invoice.TenantID.String(), fmt.Sprintf("payment-%d", now().Year()))
 	if err != nil {
 		return nil, err
 	}
-	session, err := a.stripe.CreateSession(r.Context(), payments.Checkout{
-		PaymentID: payment.ID.String(), TenantID: r.TenantID(), Description: "Invoice " + invoice.InvoiceNumber, Email: client.Email,
-		Amount: payment.Amount, Currency: payment.Currency, ReturnURL: a.publicURL + "/payments/" + payment.ID.String(),
-	})
-	if err != nil {
-		message := "the payment page could not be created"
-		var known *apperr.Error
-		if errors.As(err, &known) {
-			message = known.Message
-		}
-		a.undo(r.Context(), "note failed payment", func(ctx context.Context) error {
-			_, err := a.payments.UpdateWhere(ctx, r.TenantID(), bson.M{"_id": payment.ID, "status": domain.PaymentStatusPending},
-				bson.M{"$set": bson.M{"failureMessage": message, "updatedAt": now()}})
-			return err
-		})
-		return nil, err
-	}
-	return a.payments.UpdateWhere(r.Context(), r.TenantID(), bson.M{"_id": payment.ID, "status": domain.PaymentStatusPending},
-		bson.M{"$set": bson.M{"status": domain.PaymentStatusProcessing, "provider": "stripe", "providerId": session.ID, "failureMessage": "",
-			"metadata": bson.M{"checkoutUrl": session.URL}, "updatedAt": now()}})
+	payment.PaymentNumber = fmt.Sprintf("PAY-%d-%05d", now().Year(), number)
+	return payment, a.payments.Insert(ctx, payment)
 }
 
 // processPayment opens the payment page again if that failed before.
@@ -275,21 +272,33 @@ func (a *API) processPayment(r *httpapi.Request) (interface{}, error) {
 	if payment.Status != domain.PaymentStatusPending || payment.Method != domain.PaymentMethodStripe {
 		return nil, apperr.Conflict("this payment is %s", payment.Status)
 	}
-	if a.stripe == nil {
-		return nil, apperr.ServiceUnavailable("Stripe is not set up, add its secret key to the payment service")
+	ctx, tenantID, invoiceID := r.Context(), r.TenantID(), payment.InvoiceID.String()
+	if _, err := a.needStripe(tenantID); err != nil {
+		return nil, err
 	}
-	invoice, err := a.invoices.Get(r.Context(), r.TenantID(), payment.InvoiceID.String())
+	unlock, err := a.lockCheckout(ctx, tenantID, invoiceID)
 	if err != nil {
 		return nil, err
 	}
-	if invoice.Status != domain.InvoiceStatusSent || payment.Amount.GreaterThan(invoice.AmountDue) {
+	defer unlock()
+	submitted, err := a.closeCheckouts(ctx, tenantID, invoiceID, func(domain.Payment) bool { return false })
+	if err != nil {
+		return nil, err
+	}
+	if submitted {
+		return nil, apperr.Conflict("a payment of this invoice is being processed, wait until it is finished")
+	}
+	invoice, err := a.ensurePayToken(ctx, tenantID, invoiceID)
+	if err != nil {
+		return nil, err
+	}
+	if payment.Amount.GreaterThan(invoice.AmountDue) {
 		return nil, apperr.Conflict("this amount is no longer due on invoice %s", invoice.InvoiceNumber)
 	}
-	payment, err = a.openCheckout(r, payment, invoice)
-	if err != nil {
+	if payment, err = a.openCheckout(ctx, payment, invoice); err != nil {
 		return nil, err
 	}
-	return a.paymentView(r.Context(), payment)
+	return a.paymentView(ctx, payment)
 }
 
 // finishPayment completes a payment and updates its invoice. Only one caller can
@@ -302,7 +311,7 @@ func (a *API) finishPayment(ctx context.Context, payment *domain.Payment, at tim
 		open = append(open, domain.PaymentStatusCancelled, domain.PaymentStatusFailed)
 	}
 	done, err := a.payments.UpdateWhere(ctx, tenantID, bson.M{"_id": payment.ID, "status": bson.M{"$in": open}},
-		bson.M{"$set": bson.M{"status": domain.PaymentStatusCompleted, "processedAt": at, "transactionId": transactionID, "failureMessage": "", "updatedAt": now()}})
+		bson.M{"$set": bson.M{"status": domain.PaymentStatusCompleted, "processedAt": at, "transactionId": transactionID, "failureMessage": "", "submitted": false, "updatedAt": now()}})
 	if err != nil {
 		return nil, err
 	}
@@ -320,73 +329,28 @@ func (a *API) finishPayment(ctx context.Context, payment *domain.Payment, at tim
 	return done, nil
 }
 
+var errBalanced = errors.New("the invoice is up to date")
+
 // settleInvoice works out what is paid on an invoice from its payments. It can be
 // repeated safely.
 func (a *API) settleInvoice(ctx context.Context, tenantID string, invoiceID uuid.UUID, allowOverpaid bool) error {
+	if allowOverpaid { // money has already moved, so this must not stop because the caller went away
+		ctx = context.WithoutCancel(ctx)
+	}
 	_, err := mutate(ctx, a.invoices, tenantID, invoiceID.String(), invoiceVersion, func(i *domain.Invoice) error {
-		return a.balanceInvoice(ctx, tenantID, i, allowOverpaid)
-	})
-	return err
-}
-
-func (a *API) refundPayment(r *httpapi.Request) (interface{}, error) {
-	var in struct {
-		Amount decimal.Decimal `json:"amount"`
-		Reason string          `json:"reason"`
-	}
-	if err := r.Decode(&in); err != nil {
-		return nil, err
-	}
-	if err := checkText("reason", strings.TrimSpace(in.Reason), true); err != nil {
-		return nil, err
-	}
-	if !in.Amount.IsPositive() || !in.Amount.Equal(in.Amount.Round(2)) {
-		return nil, apperr.InvalidArgument("enter a valid amount")
-	}
-	payment, err := a.loadPayment(r)
-	if err != nil {
-		return nil, err
-	}
-	if payment.Status != domain.PaymentStatusCompleted {
-		return nil, apperr.Conflict("this payment is %s and cannot be refunded", payment.Status)
-	}
-	left := payment.Amount.Sub(payment.RefundedAmount)
-	if in.Amount.GreaterThan(left) {
-		return nil, apperr.InvalidArgument("at most %s can be refunded", left.StringFixed(2))
-	}
-	if payment.Provider == "stripe" && a.stripe == nil {
-		return nil, apperr.ServiceUnavailable("Stripe is not set up, add its secret key to the payment service")
-	}
-
-	ctx, tenantID := r.Context(), r.TenantID()
-	refunded := payment.RefundedAmount.Add(in.Amount)
-	status := domain.PaymentStatusCompleted
-	if refunded.Equal(payment.Amount) {
-		status = domain.PaymentStatusRefunded
-	}
-	// Claiming the amount first means that two refunds at once cannot return too much.
-	updated, err := a.payments.UpdateWhere(ctx, tenantID,
-		bson.M{"_id": payment.ID, "status": domain.PaymentStatusCompleted, "refundedAmount": payment.RefundedAmount},
-		bson.M{"$set": bson.M{"refundedAmount": refunded, "status": status, "updatedAt": now()}})
-	if err != nil {
-		return nil, err
-	}
-	if payment.Provider == "stripe" {
-		key := fmt.Sprintf("refund-%s-%s", payment.ID, refunded.StringFixed(2))
-		if err := a.stripe.Refund(ctx, payment.TransactionID, in.Amount, payment.Currency, key); err != nil {
-			a.undo(ctx, "revert refund", func(ctx context.Context) error {
-				_, err := a.payments.UpdateWhere(ctx, tenantID, bson.M{"_id": payment.ID, "refundedAmount": refunded},
-					bson.M{"$set": bson.M{"refundedAmount": payment.RefundedAmount, "status": domain.PaymentStatusCompleted}})
-				return err
-			})
-			return nil, err
+		before := *i
+		if err := a.balanceInvoice(ctx, tenantID, i, allowOverpaid); err != nil {
+			return err
 		}
+		if i.Status == before.Status && i.AmountPaid.Equal(before.AmountPaid) && i.AmountDue.Equal(before.AmountDue) {
+			return errBalanced
+		}
+		return nil
+	})
+	if errors.Is(err, errBalanced) {
+		return nil
 	}
-	if err := a.settleInvoice(ctx, tenantID, payment.InvoiceID, true); err != nil {
-		return nil, err
-	}
-	a.record(r, "payment", "refunded", payment.ID, payment.PaymentNumber, in.Amount.StringFixed(2), payment.Currency+":", strings.TrimSpace(in.Reason))
-	return a.paymentView(ctx, updated)
+	return err
 }
 
 func (a *API) cancelPayment(r *httpapi.Request) (interface{}, error) {
@@ -394,10 +358,26 @@ func (a *API) cancelPayment(r *httpapi.Request) (interface{}, error) {
 	if err != nil {
 		return nil, err
 	}
-	if payment.Status == domain.PaymentStatusProcessing && a.stripe != nil {
-		// Close the payment page first. Stripe refuses if it was just paid.
-		if err := a.stripe.ExpireSession(r.Context(), payment.ProviderID); err != nil {
+	if payment.Status == domain.PaymentStatusProcessing && a.stripeFor(r.TenantID()) != nil {
+		state, err := a.refreshPayment(r.Context(), payment)
+		if err != nil {
 			return nil, err
+		}
+		if state == payments.SessionOpen {
+			state, err = a.closeCheckout(r.Context(), payment)
+		}
+		if err == nil && state == payments.SessionSubmitted {
+			err = apperr.Conflict("the client has already paid, wait until Stripe confirms it")
+		}
+		if err != nil {
+			return nil, err
+		}
+		if payment, err = a.loadPayment(r); err != nil {
+			return nil, err
+		}
+		if payment.Status == domain.PaymentStatusCancelled {
+			a.record(r, "payment", "cancelled", payment.ID, payment.PaymentNumber)
+			return a.paymentView(r.Context(), payment)
 		}
 	}
 	payment, err = a.payments.UpdateWhere(r.Context(), r.TenantID(),
@@ -410,58 +390,6 @@ func (a *API) cancelPayment(r *httpapi.Request) (interface{}, error) {
 	return a.paymentView(r.Context(), payment)
 }
 
-// stripeWebhook is called by Stripe when a payment page was paid or has expired.
-// Stripe repeats messages, so handling one twice must not change anything.
-func (a *API) stripeWebhook(r *httpapi.Request) (interface{}, error) {
-	if a.stripe == nil {
-		return nil, apperr.ServiceUnavailable("Stripe is not set up")
-	}
-	payload, err := io.ReadAll(io.LimitReader(r.Body, 1<<20))
-	if err != nil {
-		return nil, apperr.InvalidArgument("invalid request")
-	}
-	event, err := a.stripe.ParseEvent(payload, r.Header.Get("Stripe-Signature"), time.Now())
-	if err != nil {
-		return nil, err
-	}
-	received := map[string]bool{"received": true}
-	session := event.Data.Object
-	if !strings.HasPrefix(event.Type, "checkout.session.") || session.Metadata.PaymentID == "" {
-		return received, nil
-	}
-	tenantID := session.Metadata.TenantID
-	payment, err := a.payments.FindOne(r.Context(), tenantID, bson.M{"_id": session.Metadata.PaymentID})
-	if err != nil {
-		return nil, err
-	}
-	switch event.Type {
-	case "checkout.session.completed", "checkout.session.async_payment_succeeded":
-		if session.PaymentStatus != "paid" {
-			return received, nil
-		}
-		if payment.Status == domain.PaymentStatusCompleted || payment.Status == domain.PaymentStatusRefunded {
-			return received, a.settleInvoice(r.Context(), tenantID, payment.InvoiceID, true)
-		}
-		payment, err = a.finishPayment(r.Context(), payment, now(), session.PaymentIntent, true)
-		if err != nil {
-			return nil, err
-		}
-		if payment.ProviderID == "" {
-			if _, err := a.payments.UpdateWhere(r.Context(), tenantID, bson.M{"_id": payment.ID}, bson.M{"$set": bson.M{"provider": "stripe", "providerId": session.ID}}); err != nil {
-				return nil, err
-			}
-		}
-		a.recordAs(r.Context(), payment.TenantID, uuid.Nil, "Stripe", "payment", "completed", payment.ID, payment.PaymentNumber)
-	case "checkout.session.expired", "checkout.session.async_payment_failed":
-		_, err := a.payments.UpdateWhere(r.Context(), tenantID, bson.M{"_id": payment.ID, "status": domain.PaymentStatusProcessing},
-			bson.M{"$set": bson.M{"status": domain.PaymentStatusFailed, "failureMessage": "The client did not complete the payment", "updatedAt": now()}})
-		if err != nil && !apperr.Is(err, apperr.CodeConflict) {
-			return nil, err
-		}
-	}
-	return received, nil
-}
-
 func (a *API) paymentStats(r *httpapi.Request) (interface{}, error) {
 	var rows []struct {
 		Status domain.PaymentStatus `bson:"_id"`
@@ -470,7 +398,7 @@ func (a *API) paymentStats(r *httpapi.Request) (interface{}, error) {
 		Today  decimal.Decimal      `bson:"today"`
 		Month  decimal.Decimal      `bson:"month"`
 	}
-	net := bson.M{"$subtract": bson.A{"$amount", "$refundedAmount"}}
+	net := netPayment
 	since := func(start time.Time) bson.M {
 		return bson.M{"$sum": bson.M{"$cond": bson.A{bson.M{"$gte": bson.A{"$processedAt", start}}, net, decimal.Zero}}}
 	}

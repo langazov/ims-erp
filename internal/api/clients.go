@@ -362,6 +362,9 @@ func (a *API) clientCreditHistory(r *httpapi.Request) (interface{}, error) {
 		if payment.RefundedAmount.IsPositive() {
 			entries = append(entries, creditEntry{payment.ID.String() + "-refund", payment.UpdatedAt, "refund", "Refund of " + payment.PaymentNumber, payment.RefundedAmount, decimal.Zero})
 		}
+		if payment.LostAmount.IsPositive() {
+			entries = append(entries, creditEntry{payment.ID.String() + "-dispute", payment.UpdatedAt, "dispute", "Lost dispute of " + payment.PaymentNumber, payment.LostAmount, decimal.Zero})
+		}
 	}
 	for _, change := range changes {
 		entries = append(entries, creditEntry{change.ID.String(), change.CreatedAt, "credit_limit_change", change.Detail, decimal.Zero, decimal.Zero})

@@ -63,6 +63,12 @@
     <div class="sm:col-span-2">
       <Select id="companyNumbering" label={t('Invoice numbers')} options={numberings} bind:value={company.numbering} required disabled={readonly} helpText={t('Some countries, such as Bulgaria, require one 10-digit series')} />
     </div>
+    {#if company.onlinePayments}
+      <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300 sm:col-span-2">
+        <input type="checkbox" disabled={readonly} checked={!company.paymentLinksOff} onchange={(event) => { if (company) company.paymentLinksOff = !event.currentTarget.checked; }} />
+        {t('Add a link for online payment to every invoice')}
+      </label>
+    {/if}
     {#if !readonly}<div class="sm:col-span-2"><Button type="submit" loading={saving}>{t('Save Company Details')}</Button></div>{/if}
   </form>
 {/if}

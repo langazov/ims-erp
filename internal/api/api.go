@@ -14,6 +14,7 @@ import (
 	"github.com/ims-erp/system/internal/einvoice"
 	"github.com/ims-erp/system/internal/events"
 	"github.com/ims-erp/system/internal/httpapi"
+	"github.com/ims-erp/system/internal/mail"
 	"github.com/ims-erp/system/internal/payments"
 	"github.com/ims-erp/system/internal/repository"
 	apperr "github.com/ims-erp/system/pkg/errors"
@@ -57,27 +58,43 @@ type API struct {
 	timeEntries  *repository.TenantStore[domain.TimeEntry]
 	timers       *repository.TenantStore[domain.Timer]
 	payments     *repository.TenantStore[domain.Payment]
+	disputes     *repository.TenantStore[domain.Dispute]
+	payouts      *repository.TenantStore[domain.Payout]
+	payoutLines  *repository.TenantStore[domain.PayoutLine]
+	stripeEvents *repository.TenantStore[StripeEvent]
+	stripeSyncs  *repository.TenantStore[StripeSync]
 	documents    *repository.TenantStore[Document]
 	roles        *repository.TenantStore[StoredRole]
 	dismissed    *repository.TenantStore[Dismissal]
 
-	users     *auth.UserRepository
-	auth      *auth.AuthService
-	stripe    *payments.Stripe
-	provider  *einvoice.Provider
-	files     FileStore
-	linkKey   []byte
-	publicURL string
-	jobs      chan struct{}
+	users    *auth.UserRepository
+	auth     *auth.AuthService
+	stripe   *payments.Stripe
+	provider *einvoice.Provider
+	mailer   Mailer
+	// stripeTenant is the company that the Stripe account belongs to
+	stripeTenant string
+	files        FileStore
+	linkKey      []byte
+	publicURL    string
+	jobs         chan struct{}
+}
+
+// Mailer sends email.
+type Mailer interface {
+	Send(ctx context.Context, message mail.Message) error
 }
 
 // Options holds what only some services need.
 type Options struct {
-	Stripe    *payments.Stripe   // nil if Stripe is not set up
-	Provider  *einvoice.Provider // nil if no e-invoice provider is set up
-	Files     FileStore          // stores uploaded documents
-	LinkKey   []byte             // signs download links
-	PublicURL string             // where users open the frontend
+	Stripe *payments.Stripe // nil if Stripe is not set up
+	// StripeTenant is the company that the Stripe account belongs to. Others cannot use it.
+	StripeTenant string
+	Mailer       Mailer             // nil if no mail server is set up
+	Provider     *einvoice.Provider // nil if no e-invoice provider is set up
+	Files        FileStore          // stores uploaded documents
+	LinkKey      []byte             // signs download links
+	PublicURL    string             // where users open the frontend
 }
 
 func init() { decimal.MarshalJSONWithoutQuotes = true } // amounts are numbers in JSON
@@ -111,11 +128,18 @@ func New(db *repository.MongoDB, publisher events.Publisher, log *logger.Logger,
 		timeEntries:  repository.NewTenantStore[domain.TimeEntry](db, "time_entries", "time entry"),
 		timers:       repository.NewTenantStore[domain.Timer](db, "timers", "timer"),
 		payments:     repository.NewTenantStore[domain.Payment](db, "payments", "payment"),
+		disputes:     repository.NewTenantStore[domain.Dispute](db, "disputes", "dispute"),
+		payouts:      repository.NewTenantStore[domain.Payout](db, "payouts", "payout"),
+		payoutLines:  repository.NewTenantStore[domain.PayoutLine](db, "payout_lines", "payout line"),
+		stripeEvents: repository.NewTenantStore[StripeEvent](db, "stripe_events", "event"),
+		stripeSyncs:  repository.NewTenantStore[StripeSync](db, "stripe_syncs", "comparison"),
 		documents:    repository.NewTenantStore[Document](db, "documents", "document"),
 		roles:        repository.NewTenantStore[StoredRole](db, "roles", "role"),
 		dismissed:    repository.NewTenantStore[Dismissal](db, "dismissed_notifications", "notification"),
 		users:        auth.NewUserRepository(db),
 		stripe:       options.Stripe,
+		stripeTenant: options.StripeTenant,
+		mailer:       options.Mailer,
 		provider:     options.Provider,
 		files:        options.Files,
 		linkKey:      options.LinkKey,
@@ -159,6 +183,14 @@ func (a *API) EnsureIndexes(ctx context.Context) error {
 		a.timeEntries.EnsureIndex(ctx, false, "invoiceId"),
 		a.timers.EnsureIndex(ctx, true, "userId"),
 		a.payments.EnsureIndex(ctx, false, "invoiceId"),
+		a.payments.EnsureIndex(ctx, false, "transactionId"),
+		a.payments.EnsureIndex(ctx, false, "status"),
+		a.invoices.EnsureLookup(ctx, "payToken"),
+		a.disputes.EnsureIndex(ctx, true, "stripeId"),
+		a.payouts.EnsureIndex(ctx, true, "stripeId"),
+		a.payoutLines.EnsureIndex(ctx, false, "payoutId"),
+		a.stripeEvents.EnsureIndex(ctx, false, "status", "nextAttempt"),
+		a.stripeEvents.EnsureExpiry(ctx, "createdAt", stripeEventAge),
 		a.documents.EnsureIndex(ctx, false, "createdAt"),
 		a.roles.EnsureIndex(ctx, true, "name"),
 		a.dismissed.EnsureIndex(ctx, true, "userId", "notificationId"),

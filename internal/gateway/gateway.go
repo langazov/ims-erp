@@ -40,7 +40,7 @@ var Services = []Service{
 	{"products", "ERP_GATEWAY_PRODUCTS_URL", "http://localhost:8085", []string{"products", "pricing"}},
 	{"orders", "ERP_GATEWAY_ORDERS_URL", "http://localhost:8086", []string{"orders"}},
 	{"warehouses", "ERP_GATEWAY_WAREHOUSES_URL", "http://localhost:8087", []string{"warehouses", "warehouse"}},
-	{"payments", "ERP_GATEWAY_PAYMENTS_URL", "http://localhost:8088", []string{"payments"}},
+	{"payments", "ERP_GATEWAY_PAYMENTS_URL", "http://localhost:8088", []string{"payments", "pay"}},
 	{"invoices", "ERP_GATEWAY_INVOICES_URL", "http://localhost:8089", []string{"invoices", "suppliers", "bills", "time"}},
 	{"analytics", "ERP_GATEWAY_ANALYTICS_URL", "http://localhost:8090", []string{"analytics", "activity", "search", "notifications"}},
 	{"documents", "ERP_GATEWAY_DOCUMENTS_URL", "http://localhost:8091", []string{"documents"}},
@@ -135,13 +135,18 @@ func (g *Gateway) proxy(name string, address *url.URL) *httputil.ReverseProxy {
 }
 
 // public reports whether a path can be used without a token. The services check this
-// again; document content is protected by a signed link.
+// again; document content is protected by a signed link, payment pages by their token.
 func public(method, path string) bool {
-	if method == http.MethodPost {
-		return slices.Contains([]string{"auth/login", "auth/refresh", "auth/forgot-password", "auth/reset-password", "payments/webhooks/stripe", "bills/incoming"}, path)
-	}
 	parts := strings.Split(path, "/")
-	return method == http.MethodGet && len(parts) == 3 && parts[0] == "documents" && parts[2] == "content"
+	switch method {
+	case http.MethodPost:
+		return slices.Contains([]string{"auth/login", "auth/refresh", "auth/forgot-password", "auth/reset-password", "payments/webhooks/stripe", "bills/incoming"}, path) ||
+			len(parts) == 3 && parts[0] == "pay" && (parts[2] == "checkout" || parts[2] == "refresh")
+	case http.MethodGet:
+		return len(parts) == 3 && (parts[0] == "documents" && parts[2] == "content" || parts[0] == "pay" && parts[2] == "pdf") ||
+			len(parts) == 2 && parts[0] == "pay"
+	}
+	return false
 }
 
 func (g *Gateway) forward(w http.ResponseWriter, r *http.Request) {

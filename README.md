@@ -39,7 +39,7 @@ Browser (Svelte 5 single-page app)
 | Product Service | 8085 | Products, categories, variants, pricing |
 | Order Service | 8086 | Orders from creation to delivery |
 | Warehouse Service | 8087 | Warehouses, locations, operations |
-| Payment Service | 8088 | Payments, refunds, Stripe webhook |
+| Payment Service | 8088 | Payments and refunds; Stripe: payment links, disputes, payouts and fees |
 | Invoice Service | 8089 | Invoices, credit notes and EN 16931 e-invoices; suppliers, their bills and the purchase ledger; time tracking |
 | Analytics Service | 8090 | Dashboard, reports, activity, search, notifications |
 | Document Service | 8091 | Files and their text |

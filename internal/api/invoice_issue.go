@@ -73,6 +73,7 @@ func (a *API) issueInvoice(r *httpapi.Request, i *domain.Invoice) error {
 		return apperr.Conflict("before this invoice can be sent: %s", strings.Join(problems, "; "))
 	}
 	i.Issue(seller, buyer)
+	a.linkPayments(i, company)
 	a.queueDelivery(i)
 	if isDraftNumber(i.InvoiceNumber) { // older drafts already have their number
 		return a.numberInvoice(r.Context(), r.TenantID(), company.Numbering, i)
@@ -101,7 +102,7 @@ func (a *API) balanceInvoice(ctx context.Context, tenantID string, i *domain.Inv
 	paid, refunded := decimal.Zero, decimal.Zero
 	var last *time.Time
 	for _, payment := range list {
-		paid = paid.Add(payment.Amount).Sub(payment.RefundedAmount)
+		paid = paid.Add(payment.Kept())
 		refunded = refunded.Add(payment.RefundedAmount)
 		if payment.ProcessedAt != nil && (last == nil || payment.ProcessedAt.After(*last)) {
 			last = payment.ProcessedAt
@@ -150,6 +151,11 @@ func (a *API) createCreditNote(r *httpapi.Request) (interface{}, error) {
 		return nil, err
 	}
 	ctx, tenantID := r.Context(), r.TenantID()
+	if a.stripeFor(tenantID) != nil { // a page that a client opened and left should not be in the way
+		if _, err := a.closeCheckouts(ctx, tenantID, id, func(p domain.Payment) bool { return !p.ByLink }); err != nil {
+			return nil, err
+		}
+	}
 	open, err := a.payments.Count(ctx, tenantID, bson.M{"invoiceId": id, "status": domain.PaymentStatusProcessing})
 	if err != nil {
 		return nil, err
@@ -199,6 +205,7 @@ func (a *API) createCreditNote(r *httpapi.Request) (interface{}, error) {
 		})
 		return nil, err
 	}
+	a.closeNeedlessCheckouts(ctx, tenantID, invoice.ID) // one may have been opened meanwhile
 	a.record(r, "invoice", "credited", invoice.ID, invoice.InvoiceNumber, note.InvoiceNumber+":", in.Reason)
 	view, err := a.invoiceView(ctx, note)
 	return httpapi.Created(view), err

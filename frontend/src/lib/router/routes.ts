@@ -12,7 +12,8 @@ const BASE_PATHS: Record<string, string> = {
 export const publicRoutes: Route<PageLoader>[] = [
   createRoute<PageLoader>('/login', () => import('../../pages/Login.svelte')),
   createRoute<PageLoader>('/forgot-password', () => import('../../pages/ForgotPassword.svelte')),
-  createRoute<PageLoader>('/reset-password', () => import('../../pages/ResetPassword.svelte'))
+  createRoute<PageLoader>('/reset-password', () => import('../../pages/ResetPassword.svelte')),
+  createRoute<PageLoader>('/pay/[token]', () => import('../../pages/Pay.svelte'))
 ];
 
 /** Every `Page.svelte` under a plugin's `routes` folder. Vite bundles each as its own chunk. */

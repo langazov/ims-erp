@@ -4,6 +4,15 @@ import api from './index';
 export type PaymentStatus = 'pending' | 'processing' | 'completed' | 'failed' | 'refunded' | 'cancelled';
 export type PaymentMethod = 'card' | 'bank_transfer' | 'cash' | 'check' | 'wire' | 'stripe' | 'paypal';
 
+export interface PaymentRefund {
+  id: string;
+  amount: number;
+  reason: string;
+  status: 'pending' | 'succeeded' | 'failed';
+  problem: string;
+  createdAt: string;
+}
+
 export interface Payment {
   id: string;
   tenantId: string;
@@ -21,6 +30,21 @@ export interface Payment {
   processorResponse: string | null;
   /** Where the client pays, while an online payment is open */
   checkoutUrl: string;
+  /** The payment in Stripe's Dashboard */
+  stripeUrl: string;
+  /** The client is done, the money is on its way */
+  submitted: boolean;
+  refunds: PaymentRefund[] | null;
+  /** Taken back by lost disputes */
+  lostAmount: number;
+  disputeStatus: string;
+  /** fee and netAmount are in settlementCurrency, which is empty until they are known */
+  fee: number;
+  netAmount: number;
+  settlementCurrency: string;
+  /** Units of settlementCurrency for one unit of currency, 0 if they are the same */
+  exchangeRate: number;
+  payoutId: string | null;
   notes: string;
   paidAt: string | null;
   createdAt: string;

@@ -89,6 +89,9 @@ type Invoice struct {
 
 	Delivery *Delivery `json:"delivery" bson:"delivery"` // nil unless it goes through the e-invoice provider
 
+	PayToken     string     `json:"-" bson:"payToken,omitempty"`     // lets the client pay without an account
+	CheckoutLock *time.Time `json:"-" bson:"checkoutLock,omitempty"` // while a payment page is opened
+
 	CreatedBy uuid.UUID `json:"createdBy" bson:"createdBy"`
 	CreatedAt time.Time `json:"createdAt" bson:"createdAt"`
 	UpdatedAt time.Time `json:"updatedAt" bson:"updatedAt"`

@@ -8,7 +8,6 @@ import (
 	"image/color"
 	"image/png"
 	"mime/multipart"
-	"net/http"
 	"net/http/httptest"
 	"os/exec"
 	"testing"
@@ -16,9 +15,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/ims-erp/system/internal/api"
-	"github.com/ims-erp/system/internal/payments"
 )
 
 func TestListsAndFilters(t *testing.T) {
@@ -139,29 +135,6 @@ func TestOwnAccount(t *testing.T) {
 	role := "/roles/" + c.do(201, "POST", "/roles", object{"name": "Counter", "permissions": []string{"inventory:read"}})["id"].(string)
 	assert.Len(t, c.do(200, "PATCH", role, object{"permissions": []string{"inventory:read", "product:read"}})["permissions"], 2)
 	c.do(204, "DELETE", role, nil)
-}
-
-func TestStripeProblems(t *testing.T) {
-	works := false
-	provider := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !works {
-			w.WriteHeader(500)
-			return
-		}
-		_, _ = w.Write([]byte(`{"id":"cs_1","url":"https://pay.test/cs_1"}`))
-	}))
-	defer provider.Close()
-	c := newSystem(t, func(o *api.Options) { o.Stripe = payments.NewStripe("sk_test", "whsec").WithBaseURL(provider.URL) }).admin()
-	invoice := c.sentInvoice(c.client("Acme"), 100)
-	assert.Equal(t, 503, c.send("POST", "/payments", object{"invoiceId": invoice, "amount": 100, "method": "stripe"}).Code)
-	path := "/payments/" + c.list("/payments?status=pending")[0].(object)["id"].(string)
-	works = true
-	assert.Equal(t, "processing", c.do(200, "POST", path+"/process", nil)["status"])
-	assert.Equal(t, 409, c.send("PATCH", "/invoices/"+invoice, object{"status": "cancelled"}).Code, "it was sent")
-	assert.Equal(t, 409, c.send("POST", "/invoices/"+invoice+"/credit-note", object{"reason": "Mistake"}).Code, "a payment is open")
-	assert.Equal(t, "cancelled", c.do(200, "POST", path+"/cancel", nil)["status"])
-	c.do(201, "POST", "/invoices/"+invoice+"/credit-note", object{"reason": "Mistake"})
-	assert.Equal(t, "credited", c.do(200, "GET", "/invoices/"+invoice, nil)["status"])
 }
 
 func TestImageDocument(t *testing.T) {

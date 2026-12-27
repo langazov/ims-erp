@@ -18,6 +18,7 @@ import (
 	"github.com/ims-erp/system/internal/einvoice"
 	"github.com/ims-erp/system/internal/httpapi"
 	"github.com/ims-erp/system/internal/infrastructure/storage"
+	"github.com/ims-erp/system/internal/mail"
 	"github.com/ims-erp/system/internal/messaging"
 	"github.com/ims-erp/system/internal/payments"
 	"github.com/ims-erp/system/internal/repository"
@@ -71,6 +72,16 @@ func CheckSecret(cfg *config.Config) error {
 	return nil
 }
 
+// newStripe returns nil if Stripe is not set up. A key for real money is refused outside
+// production, so that a test cannot charge anyone.
+func newStripe(cfg *config.Config) (*payments.Stripe, error) {
+	stripe := payments.NewStripe(cfg.Payments.StripeSecretKey, cfg.Payments.StripeWebhookSecret)
+	if stripe != nil && stripe.Live() && cfg.App.Environment != "production" {
+		return nil, errors.New("payments.stripe_secret_key is a live key, which is only allowed in production")
+	}
+	return stripe, nil
+}
+
 // Main runs a service until it is told to stop. Setup registers its endpoints.
 func Main(name string, setup func(*Env) error) {
 	if err := run(name, setup); err != nil {
@@ -111,13 +122,19 @@ func run(name string, setup func(*Env) error) error {
 	if err != nil {
 		return err
 	}
+	stripe, err := newStripe(cfg)
+	if err != nil {
+		return err
+	}
 	linkKey := sha256.Sum256([]byte("document-links:" + cfg.Auth.JWT_SECRET))
 	tokens := auth.NewJWTService(&cfg.Auth, log)
+	options := api.Options{Stripe: stripe, StripeTenant: cfg.Payments.StripeTenantID,
+		Provider: provider, Files: files, LinkKey: linkKey[:], PublicURL: cfg.App.PublicURL}
+	if sender := mail.NewSender(cfg.SMTP); sender != nil {
+		options.Mailer = sender
+	}
 	env := &Env{Config: cfg, Log: log, DB: db, Tokens: tokens, Router: httpapi.NewRouter(tokens, log), ctx: ctx,
-		API: api.New(db, publisher, log, api.Options{
-			Stripe:   payments.NewStripe(cfg.Payments.StripeSecretKey, cfg.Payments.StripeWebhookSecret),
-			Provider: provider, Files: files, LinkKey: linkKey[:], PublicURL: cfg.App.PublicURL,
-		})}
+		API: api.New(db, publisher, log, options)}
 	if err := env.API.EnsureIndexes(ctx); err != nil {
 		return fmt.Errorf("failed to create indexes: %w", err)
 	}

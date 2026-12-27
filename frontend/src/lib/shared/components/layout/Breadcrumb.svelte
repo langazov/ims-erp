@@ -52,6 +52,8 @@
     'locations': t('Locations'),
     'operations': t('Operations'),
     'reconcile': t('Reconcile'),
+    'payouts': t('Payouts'),
+    'disputes': t('Disputes'),
     'upload': t('Upload'),
     'search': t('Search'),
     'new': t('New'),

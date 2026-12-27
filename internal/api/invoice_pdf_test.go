@@ -33,12 +33,12 @@ func printedInvoice() *domain.Invoice {
 
 func TestRenderInvoice_Languages(t *testing.T) {
 	tests := map[lang.Language][]string{
-		lang.English:   {"Invoice 0000000007", "This invoice is draft.", "Issued 5 December 2026", "2.5 h", "240.00", "Reverse charge", "Фирма ООД", "page 1"},
-		lang.Bulgarian: {"Фактура 0000000007", "Тази фактура е чернова.", "Дата на издаване: 05.12.2026 г.", "2,5 ч", "240,00", "Обратно начисляване", "Müller GmbH", "страница 1"},
+		lang.English:   {"Invoice 0000000007", "This invoice is draft.", "Issued 5 December 2026", "2.5 h", "240.00", "Reverse charge", "Фирма ООД", "page 1", "Pay online:", "https://erp.example.com/pay/abc"},
+		lang.Bulgarian: {"Фактура 0000000007", "Тази фактура е чернова.", "Дата на издаване: 05.12.2026 г.", "2,5 ч", "240,00", "Обратно начисляване", "Müller GmbH", "страница 1", "Платете онлайн:", "https://erp.example.com/pay/abc"},
 	}
 	for language, wanted := range tests {
 		t.Run(string(language), func(t *testing.T) {
-			data, err := renderInvoice(printedInvoice(), language)
+			data, err := renderInvoice(printedInvoice(), "https://erp.example.com/pay/abc", language)
 			require.NoError(t, err)
 			assert.True(t, strings.HasPrefix(string(data), "%PDF-"))
 			tool, err := exec.LookPath("pdftotext")

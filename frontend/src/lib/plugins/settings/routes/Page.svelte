@@ -2,6 +2,7 @@
   import { t } from '$lib/i18n';
   import LanguageSwitch from '$lib/shared/components/forms/LanguageSwitch.svelte';
   import CompanyForm from '../components/CompanyForm.svelte';
+  import StripeCard from '../components/StripeCard.svelte';
   import { grants } from '$lib/plugins/users/permissions';
   import Alert from '$lib/shared/components/display/Alert.svelte';
   import Button from '$lib/shared/components/forms/Button.svelte';
@@ -75,6 +76,12 @@
   {#if $currentUser && grants($currentUser.permissions ?? [], 'invoice:read')}
     <Card>
       <CompanyForm readonly={!grants($currentUser.permissions ?? [], 'company:write')} />
+    </Card>
+  {/if}
+
+  {#if $currentUser && grants($currentUser.permissions ?? [], 'payment:read')}
+    <Card>
+      <StripeCard canManage={grants($currentUser.permissions ?? [], 'payment:delete')} />
     </Card>
   {/if}
 

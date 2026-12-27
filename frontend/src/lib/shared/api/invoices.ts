@@ -43,6 +43,10 @@ export interface Invoice {
   creditReason: string;
   /** Sending through the e-invoice provider, null if it is not used */
   delivery: { status: 'queued' | 'sent' | 'failed'; providerId: string; error: string; sentAt: string | null } | null;
+  /** The public payment page, empty if there is none */
+  payUrl: string;
+  /** A payment page can be made */
+  canPayOnline: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -77,6 +81,10 @@ export interface Company extends InvoiceParty {
   currency: string;
   /** Whether an e-invoice provider is set up */
   provider: boolean;
+  /** Whether Stripe is connected */
+  onlinePayments: boolean;
+  /** New invoices get no payment page */
+  paymentLinksOff: boolean;
 }
 
 export type InvoiceStatus = 'draft' | 'sent' | 'paid' | 'overdue' | 'cancelled' | 'refunded' | 'credited' | 'issued';
@@ -192,6 +200,19 @@ export async function getInvoiceXml(id: string): Promise<Blob> {
 
 export async function createCreditNote(id: string, data: { reason: string; items?: { lineId: string; quantity: number }[] }): Promise<Invoice> {
   return api.post(`${BASE_PATH}/${id}/credit-note`, data);
+}
+
+export async function createPayLink(id: string): Promise<Invoice> {
+  return api.post(`${BASE_PATH}/${id}/pay-link`);
+}
+
+/** The old address stops working for good. */
+export async function deletePayLink(id: string): Promise<Invoice> {
+  return api.delete(`${BASE_PATH}/${id}/pay-link`);
+}
+
+export async function emailInvoice(id: string, data: { to: string; message: string }): Promise<void> {
+  return api.post(`${BASE_PATH}/${id}/email`, data);
 }
 
 /** Sends the e-invoice through the provider, again if it failed. */
