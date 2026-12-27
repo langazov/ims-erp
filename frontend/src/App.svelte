@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import { onDestroy, setContext } from 'svelte';
   import { writable, type Writable } from 'svelte/store';
   import { createCore } from '$lib/core';
@@ -84,7 +85,7 @@
   {#key $page.url.pathname}
     {#if $page.route}
       {#await $page.route.value()}
-        <div class="page-loading" role="status">Loading…</div>
+        <div class="page-loading" role="status">{t('Loading…')}</div>
       {:then module}
         <module.default />
       {:catch error}
@@ -101,9 +102,9 @@
 {:else if loadingError}
   <div class="error-container">
     <div class="error-content">
-      <h1>Failed to Load Application</h1>
+      <h1>{t('Failed to Load Application')}</h1>
       <p>{loadingError.message}</p>
-      <button onclick={() => window.location.reload()}>Retry</button>
+      <button onclick={() => window.location.reload()}>{t('Retry')}</button>
     </div>
   </div>
 {:else if $auth.isAuthenticated && $pluginsLoaded}
@@ -125,7 +126,7 @@
     <HelpButton />
   </div>
 {:else}
-  {@render loading('Loading…')}
+  {@render loading(t('Loading…'))}
 {/if}
 
 <style>

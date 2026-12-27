@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import type { Option } from '$lib/shared/utils/options';
   import { roleOptions as loadRoleOptions } from '$lib/plugins/users/permissions';
   import { toast } from '$lib/shared/stores/toast';
@@ -36,7 +37,7 @@
     try {
       roleOptions = await loadRoleOptions();
     } catch (err) {
-      submitError = errorMessage(err, 'Failed to load roles');
+      submitError = errorMessage(err, t('Failed to load roles'));
     }
   });
 
@@ -45,27 +46,27 @@
     submitError = null;
 
     if (!name.trim()) {
-      errors.name = 'Name is required';
+      errors.name = t('Name is required');
     } else if (name.trim().length < 2) {
-      errors.name = 'Name must be at least 2 characters';
+      errors.name = t('Name must be at least 2 characters');
     }
 
     if (!email.trim()) {
-      errors.email = 'Email is required';
+      errors.email = t('Email is required');
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      errors.email = 'Invalid email format';
+      errors.email = t('Invalid email format');
     }
 
     if (invite) return Object.keys(errors).length === 0;
 
     if (!password) {
-      errors.password = 'Password is required';
+      errors.password = t('Password is required');
     } else if (password.length < 8) {
-      errors.password = 'Password must be at least 8 characters';
+      errors.password = t('Password must be at least 8 characters');
     }
 
     if (password !== confirmPassword) {
-      errors.confirmPassword = 'Passwords do not match';
+      errors.confirmPassword = t('Passwords do not match');
     }
 
     return Object.keys(errors).length === 0;
@@ -91,7 +92,7 @@
         goto(`/users/${user.id}`);
       }
     } catch (error) {
-      submitError = errorMessage(error, 'Failed to create user. Please try again.');
+      submitError = errorMessage(error, t('Failed to create user. Please try again.'));
     } finally {
       submitting = false;
     }
@@ -100,9 +101,9 @@
   async function copyInvite() {
     try {
       await copyToClipboard(inviteUrl);
-      toast.success('Link copied');
+      toast.success(t('Link copied'));
     } catch {
-      toast.error('Copying failed. Select the link and copy it yourself.');
+      toast.error(t('Copying failed. Select the link and copy it yourself.'));
     }
   }
 
@@ -112,14 +113,14 @@
 </script>
 
 <svelte:head>
-  <title>New User | ERP System</title>
+  <title>{t('New User')} | ERP System</title>
 </svelte:head>
 
 <div class="page-container">
   <div class="page-header">
     <div class="header-content">
-      <h1 class="page-title">New User</h1>
-      <p class="page-description">Add a new user to your system</p>
+      <h1 class="page-title">{t('New User')}</h1>
+      <p class="page-description">{t('Add a new user to your system')}</p>
     </div>
   </div>
 
@@ -131,26 +132,26 @@
 
   {#if inviteUrl}
     <Card>
-      <h2 class="section-title">User created</h2>
-      <p class="page-description">Send this link to {email}. It lets them choose a password and works once.</p>
-      <div class="my-4"><Input id="inviteUrl" label="Invitation link" value={inviteUrl} readonly /></div>
+      <h2 class="section-title">{t('User created')}</h2>
+      <p class="page-description">{t('Send this link to {0}. It lets them choose a password and works once.', email)}</p>
+      <div class="my-4"><Input id="inviteUrl" label={t('Invitation link')} value={inviteUrl} readonly /></div>
       <div class="form-actions">
-        <Button variant="secondary" on:click={copyInvite}>Copy Link</Button>
-        <Button variant="primary" on:click={() => goto(`/users/${newUserId}`)}>Done</Button>
+        <Button variant="secondary" on:click={copyInvite}>{t('Copy Link')}</Button>
+        <Button variant="primary" on:click={() => goto(`/users/${newUserId}`)}>{t('Done')}</Button>
       </div>
     </Card>
   {:else}
   <Card>
     <form on:submit|preventDefault={handleSubmit}>
       <div class="form-section">
-        <h2 class="section-title">Basic Information</h2>
+        <h2 class="section-title">{t('Basic Information')}</h2>
         <div class="form-grid">
           <div class="form-item full-width">
             <Input
               id="name"
-              label="Full Name"
+              label={t('Full Name')}
               type="text"
-              placeholder="Enter user's full name"
+              placeholder={t('Enter user\'s full name')}
               bind:value={name}
               required
               error={errors.name}
@@ -160,9 +161,9 @@
           <div class="form-item full-width">
             <Input
               id="email"
-              label="Email Address"
+              label={t('Email Address')}
               type="email"
-              placeholder="Enter email address"
+              placeholder={t('Enter email address')}
               bind:value={email}
               required
               error={errors.email}
@@ -172,7 +173,7 @@
           <div class="form-item full-width">
             <Select
               id="role"
-              label="Role"
+              label={t('Role')}
               options={roleOptions}
               bind:value={role}
               required
@@ -183,31 +184,31 @@
       </div>
 
       <div class="form-section">
-        <h2 class="section-title">Security</h2>
+        <h2 class="section-title">{t('Security')}</h2>
         <div class="form-grid">
           <div class="form-item full-width">
-            <Checkbox id="invite" label="Let the user choose a password through a link" bind:checked={invite} disabled={submitting} />
+            <Checkbox id="invite" label={t('Let the user choose a password through a link')} bind:checked={invite} disabled={submitting} />
           </div>
           {#if !invite}
           <div class="form-item full-width">
             <Input
               id="password"
-              label="Password"
+              label={t('Password')}
               type="password"
-              placeholder="Enter password"
+              placeholder={t('Enter password')}
               bind:value={password}
               required
               error={errors.password}
               disabled={submitting}
-              helpText="Must be at least 8 characters"
+              helpText={t('Must be at least 8 characters')}
             />
           </div>
           <div class="form-item full-width">
             <Input
               id="confirmPassword"
-              label="Confirm Password"
+              label={t('Confirm Password')}
               type="password"
-              placeholder="Confirm password"
+              placeholder={t('Confirm password')}
               bind:value={confirmPassword}
               required
               error={errors.confirmPassword}
@@ -220,10 +221,10 @@
 
       <div class="form-actions">
         <Button variant="secondary" on:click={handleCancel} disabled={submitting}>
-          Cancel
+          {t('Cancel')}
         </Button>
         <Button variant="primary" type="submit" loading={submitting}>
-          {submitting ? 'Creating...' : 'Create User'}
+          {submitting ? t('Creating...') : t('Create User')}
         </Button>
       </div>
     </form>

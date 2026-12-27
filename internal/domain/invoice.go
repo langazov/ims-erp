@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -105,6 +106,7 @@ type InvoiceLine struct {
 	Total       decimal.Decimal `json:"total" bson:"total"`
 	ProductID   *uuid.UUID      `json:"productId" bson:"productId"`
 	ServiceDate *time.Time      `json:"serviceDate" bson:"serviceDate"`
+	ProjectID   *uuid.UUID      `json:"projectId" bson:"projectId"` // what the line is for, not printed
 	SortOrder   int             `json:"sortOrder" bson:"sortOrder"`
 	UnitCode    string          `json:"unitCode" bson:"unitCode"` // UN/ECE Rec 20, e.g. C62 for pieces
 	VATCategory VATCategory     `json:"vatCategory" bson:"vatCategory"`
@@ -162,6 +164,31 @@ func (i *Invoice) AddLine(line InvoiceLine) {
 	line.ID = uuid.New()
 	i.Lines = append(i.Lines, line)
 	i.recalculate()
+}
+
+// ProjectIDs returns the projects that the lines are for, each once.
+func (i *Invoice) ProjectIDs() []uuid.UUID {
+	ids := []uuid.UUID{}
+	for _, line := range i.Lines {
+		if line.ProjectID != nil && !slices.Contains(ids, *line.ProjectID) {
+			ids = append(ids, *line.ProjectID)
+		}
+	}
+	return ids
+}
+
+// ProjectAmount adds up the lines for a project without VAT. It is negative on a credit note.
+func (i *Invoice) ProjectAmount(projectID uuid.UUID) decimal.Decimal {
+	sum := decimal.Zero
+	for _, line := range i.Lines {
+		if line.ProjectID != nil && *line.ProjectID == projectID {
+			sum = sum.Add(line.Total)
+		}
+	}
+	if i.Type == InvoiceTypeCreditNote {
+		return sum.Neg()
+	}
+	return sum
 }
 
 func (i *Invoice) RemoveLine(lineID uuid.UUID) {

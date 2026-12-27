@@ -1,12 +1,13 @@
+import { t } from '$lib/i18n';
 import type { PaymentMethod } from '$lib/shared/api/payments';
 
 export const methodLabels: Record<PaymentMethod, string> = {
-  bank_transfer: 'Bank Transfer',
-  card: 'Card (terminal)',
-  cash: 'Cash',
-  check: 'Check',
-  wire: 'Wire',
-  stripe: 'Stripe (online)',
+  bank_transfer: t('Bank Transfer'),
+  card: t('Card (terminal)'),
+  cash: t('Cash'),
+  check: t('Check##payment'),
+  wire: t('Wire'),
+  stripe: t('Stripe (online)'),
   paypal: 'PayPal'
 };
 

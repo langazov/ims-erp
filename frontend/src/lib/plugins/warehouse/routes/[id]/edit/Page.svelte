@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import { onMount } from 'svelte';
   import { goto, page } from '$lib/router';
   import Alert from '$lib/shared/components/display/Alert.svelte';
@@ -17,7 +18,7 @@
     try {
       warehouse = await getWarehouseById(warehouseId);
     } catch (err) {
-      error = errorMessage(err, 'Failed to load warehouse');
+      error = errorMessage(err, t('Failed to load warehouse'));
     }
   });
 
@@ -25,12 +26,12 @@
 </script>
 
 <svelte:head>
-  <title>Edit Warehouse | ERP System</title>
+  <title>{t('Edit Warehouse')} | ERP System</title>
 </svelte:head>
 
 <div class="page-container">
   <div class="page-header">
-    <h1 class="page-title">Edit Warehouse</h1>
+    <h1 class="page-title">{t('Edit Warehouse')}</h1>
     {#if warehouse}
       <p class="page-description">{warehouse.name}</p>
     {/if}

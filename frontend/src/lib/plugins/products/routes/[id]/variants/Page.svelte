@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { locale, t, value } from '$lib/i18n';
   import { toast } from '$lib/shared/stores/toast';
   import { errorMessage } from '$lib/shared/api';
   import { onMount } from 'svelte';
@@ -38,12 +39,12 @@
 
   const columns = [
     { key: 'sku', label: 'SKU', sortable: true },
-    { key: 'name', label: 'Name', sortable: true },
-    { key: 'attributes', label: 'Attributes', sortable: false },
-    { key: 'price', label: 'Price', sortable: true },
-    { key: 'stock', label: 'Stock', sortable: true },
-    { key: 'status', label: 'Status', sortable: true },
-    { key: 'actions', label: 'Actions', sortable: false }
+    { key: 'name', label: t('Name'), sortable: true },
+    { key: 'attributes', label: t('Attributes'), sortable: false },
+    { key: 'price', label: t('Price'), sortable: true },
+    { key: 'stock', label: t('Stock'), sortable: true },
+    { key: 'status', label: t('Status'), sortable: true },
+    { key: 'actions', label: t('Actions'), sortable: false }
   ];
 
   async function loadData() {
@@ -51,7 +52,7 @@
     try {
       [product, variants] = await Promise.all([getProductById(productId), getVariants(productId)]);
     } catch (err) {
-      error = errorMessage(err, 'Failed to load product variants');
+      error = errorMessage(err, t('Failed to load product variants'));
     } finally {
       loading = false;
     }
@@ -85,7 +86,7 @@
   }
 
   function formatCurrency(value: number): string {
-    return new Intl.NumberFormat('en-US', {
+    return new Intl.NumberFormat(locale, {
       style: 'currency',
       currency: 'USD'
     }).format(value);
@@ -144,7 +145,7 @@
 
   async function handleCreateVariant() {
     const create = () => createVariant(productId, { ...formValues(), status: variantStatus });
-    if (await change(create, 'Variant created', 'Failed to create variant')) showCreateModal = false;
+    if (await change(create, t('Variant created'), t('Failed to create variant'))) showCreateModal = false;
   }
 
   async function handleUpdateVariant() {
@@ -152,11 +153,11 @@
     const { stockQuantity, ...values } = formValues();
     // The stock is only sent when it was changed here, so that a sale in the meantime is not undone
     const update = () => updateProduct(id, { ...values, status: variantStatus, ...(stockQuantity !== oldStock ? { stockQuantity } : {}) });
-    if (await change(update, 'Variant saved', 'Failed to update variant')) showEditModal = false;
+    if (await change(update, t('Variant saved'), t('Failed to update variant'))) showEditModal = false;
   }
 
   async function handleDeleteVariant() {
-    if (await change(() => deleteProduct(selectedVariant!.id), 'Variant deleted', 'Failed to delete variant')) showDeleteModal = false;
+    if (await change(() => deleteProduct(selectedVariant!.id), t('Variant deleted'), t('Failed to delete variant'))) showDeleteModal = false;
   }
 
   onMount(() => {
@@ -165,20 +166,20 @@
 </script>
 
 <svelte:head>
-  <title>{product ? `${product.name} - Variants` : 'Product Variants'} | ERP System</title>
+  <title>{product ? `${product.name} - ${t('Variants')}` : t('Product Variants')} | ERP System</title>
 </svelte:head>
 
 <div class="page-container">
   {#if loading}
     <div class="loading-container">
       <Spinner size="lg" />
-      <p>Loading variants...</p>
+      <p>{t('Loading variants...')}</p>
     </div>
   {:else if error}
     <div class="error-container">
       <Alert variant="error">{error}</Alert>
       <Button variant="secondary" on:click={() => goto('/products')}>
-        Back to Products
+        {t('Back to Products')}
       </Button>
     </div>
   {:else if product}
@@ -186,15 +187,15 @@
       <div class="header-content">
         <div class="header-nav">
           <Button variant="ghost" size="sm" on:click={handleBack}>
-            ← Back to Product
+            {t('← Back to Product')}
           </Button>
         </div>
         <h1 class="page-title">{product.name}</h1>
-        <p class="page-description">Manage product variants and options</p>
+        <p class="page-description">{t('Manage product variants and options')}</p>
       </div>
       <div class="header-actions">
         <Button variant="primary" on:click={openCreateModal}>
-          Add Variant
+          {t('Add Variant')}
         </Button>
       </div>
     </div>
@@ -205,9 +206,9 @@
           <svg class="w-16 h-16 text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 6h16M4 10h16M4 14h16M4 18h16" />
           </svg>
-          <p class="text-gray-500 mb-4">No variants found for this product</p>
+          <p class="text-gray-500 mb-4">{t('No variants found for this product')}</p>
           <Button variant="primary" on:click={openCreateModal}>
-            Create First Variant
+            {t('Create First Variant')}
           </Button>
         </div>
       </Card>
@@ -232,16 +233,16 @@
                 </td>
                 <td>
                   <Badge variant={getStatusVariant(variant.status)}>
-                    {variant.status}
+                    {value(variant.status)}
                   </Badge>
                 </td>
                 <td>
                   <div class="actions-cell">
                     <Button variant="ghost" size="sm" on:click={() => openEditModal(variant)}>
-                      Edit
+                      {t('Edit')}
                     </Button>
                     <Button variant="ghost" size="sm" on:click={() => openDeleteModal(variant)}>
-                      Delete
+                      {t('Delete')}
                     </Button>
                   </div>
                 </td>
@@ -252,23 +253,23 @@
       </Card>
     {/if}
   {:else}
-    <Alert variant="error">Product not found</Alert>
+    <Alert variant="error">{t('Product not found')}</Alert>
   {/if}
 </div>
 
 <!-- Create Variant Modal -->
 <Modal
   bind:open={showCreateModal}
-  title="Create Variant"
+  title={t('Create Variant')}
   size="lg"
 >
   <div class="modal-form">
     <div class="form-row">
       <Input
         id="variantSku"
-        label="SKU"
+        label={t('SKU')}
         type="text"
-        placeholder="Enter variant SKU"
+        placeholder={t('Enter variant SKU')}
         bind:value={variantSku}
         required
       />
@@ -276,9 +277,9 @@
     <div class="form-row">
       <Input
         id="variantName"
-        label="Variant Name"
+        label={t('Variant Name')}
         type="text"
-        placeholder="e.g., Red, Large"
+        placeholder={t('e.g., Red, Large')}
         bind:value={variantName}
         required
       />
@@ -286,7 +287,7 @@
     <div class="form-row two-col">
       <Input
         id="variantPrice"
-        label="Price"
+        label={t('Price')}
         type="number"
         placeholder="0.00"
         bind:value={variantPrice}
@@ -295,7 +296,7 @@
       />
       <Input
         id="variantCost"
-        label="Cost"
+        label={t('Cost')}
         type="number"
         placeholder="0.00"
         bind:value={variantCost}
@@ -306,7 +307,7 @@
     <div class="form-row two-col">
       <Input
         id="variantStock"
-        label="Stock Quantity"
+        label={t('Stock Quantity')}
         type="number"
         placeholder="0"
         bind:value={variantStock}
@@ -315,28 +316,28 @@
       />
       <Select
         id="variantStatus"
-        label="Status"
+        label={t('Status')}
         options={[
-          { value: 'active', label: 'Active' },
-          { value: 'inactive', label: 'Inactive' }
+          { value: 'active', label: t('Active') },
+          { value: 'inactive', label: t('Inactive') }
         ]}
         bind:value={variantStatus}
       />
     </div>
     <div class="form-row">
-      <label class="attributes-label">Attributes</label>
+      <label class="attributes-label">{t('Attributes')}</label>
       {#each variantAttributes as attr, index}
         <div class="attribute-row">
           <Input
             id="attr-key-{index}"
             type="text"
-            placeholder="e.g., Color"
+            placeholder={t('e.g., Color')}
             bind:value={attr.key}
           />
           <Input
             id="attr-value-{index}"
             type="text"
-            placeholder="e.g., Red"
+            placeholder={t('e.g., Red')}
             bind:value={attr.value}
           />
           <Button 
@@ -345,22 +346,22 @@
             on:click={() => removeAttribute(index)}
             disabled={variantAttributes.length === 1}
           >
-            Remove
+            {t('Remove')}
           </Button>
         </div>
       {/each}
       <Button variant="secondary" size="sm" on:click={addAttribute} class="mt-2">
-        + Add Attribute
+        {t('+ Add Attribute')}
       </Button>
     </div>
   </div>
   
   <svelte:fragment slot="footer" let:close>
     <Button variant="secondary" on:click={close} disabled={saving}>
-      Cancel
+      {t('Cancel')}
     </Button>
     <Button variant="primary" on:click={handleCreateVariant} loading={saving}>
-      {saving ? 'Creating...' : 'Create Variant'}
+      {saving ? t('Creating...') : t('Create Variant')}
     </Button>
   </svelte:fragment>
 </Modal>
@@ -368,14 +369,14 @@
 <!-- Edit Variant Modal -->
 <Modal
   bind:open={showEditModal}
-  title="Edit Variant"
+  title={t('Edit Variant')}
   size="lg"
 >
   <div class="modal-form">
     <div class="form-row">
       <Input
         id="editVariantSku"
-        label="SKU"
+        label={t('SKU')}
         type="text"
         bind:value={variantSku}
         required
@@ -384,7 +385,7 @@
     <div class="form-row">
       <Input
         id="editVariantName"
-        label="Variant Name"
+        label={t('Variant Name')}
         type="text"
         bind:value={variantName}
         required
@@ -393,7 +394,7 @@
     <div class="form-row two-col">
       <Input
         id="editVariantPrice"
-        label="Price"
+        label={t('Price')}
         type="number"
         bind:value={variantPrice}
         min="0"
@@ -401,7 +402,7 @@
       />
       <Input
         id="editVariantCost"
-        label="Cost"
+        label={t('Cost')}
         type="number"
         bind:value={variantCost}
         min="0"
@@ -411,7 +412,7 @@
     <div class="form-row two-col">
       <Input
         id="editVariantStock"
-        label="Stock Quantity"
+        label={t('Stock Quantity')}
         type="number"
         bind:value={variantStock}
         min="0"
@@ -419,28 +420,28 @@
       />
       <Select
         id="editVariantStatus"
-        label="Status"
+        label={t('Status')}
         options={[
-          { value: 'active', label: 'Active' },
-          { value: 'inactive', label: 'Inactive' }
+          { value: 'active', label: t('Active') },
+          { value: 'inactive', label: t('Inactive') }
         ]}
         bind:value={variantStatus}
       />
     </div>
     <div class="form-row">
-      <label class="attributes-label">Attributes</label>
+      <label class="attributes-label">{t('Attributes')}</label>
       {#each variantAttributes as attr, index}
         <div class="attribute-row">
           <Input
             id="edit-attr-key-{index}"
             type="text"
-            placeholder="e.g., Color"
+            placeholder={t('e.g., Color')}
             bind:value={attr.key}
           />
           <Input
             id="edit-attr-value-{index}"
             type="text"
-            placeholder="e.g., Red"
+            placeholder={t('e.g., Red')}
             bind:value={attr.value}
           />
           <Button 
@@ -449,22 +450,22 @@
             on:click={() => removeAttribute(index)}
             disabled={variantAttributes.length === 1}
           >
-            Remove
+            {t('Remove')}
           </Button>
         </div>
       {/each}
       <Button variant="secondary" size="sm" on:click={addAttribute} class="mt-2">
-        + Add Attribute
+        {t('+ Add Attribute')}
       </Button>
     </div>
   </div>
   
   <svelte:fragment slot="footer" let:close>
     <Button variant="secondary" on:click={close} disabled={saving}>
-      Cancel
+      {t('Cancel')}
     </Button>
     <Button variant="primary" on:click={handleUpdateVariant} loading={saving}>
-      {saving ? 'Saving...' : 'Save Changes'}
+      {saving ? t('Saving...') : t('Save Changes')}
     </Button>
   </svelte:fragment>
 </Modal>
@@ -472,17 +473,17 @@
 <!-- Delete Variant Modal -->
 <Modal
   bind:open={showDeleteModal}
-  title="Delete Variant"
+  title={t('Delete Variant')}
   size="sm"
 >
-  <p>Are you sure you want to delete the variant <strong>{selectedVariant?.name}</strong>? This action cannot be undone.</p>
+  <p>{t('Are you sure you want to delete the variant')} <strong>{selectedVariant?.name}</strong>{t('? This action cannot be undone.')}</p>
   
   <svelte:fragment slot="footer" let:close>
     <Button variant="secondary" on:click={() => { close(); showDeleteModal = false; }} disabled={saving}>
-      Cancel
+      {t('Cancel')}
     </Button>
     <Button variant="danger" on:click={handleDeleteVariant} loading={saving}>
-      {saving ? 'Deleting...' : 'Delete'}
+      {saving ? t('Deleting...') : t('Delete')}
     </Button>
   </svelte:fragment>
 </Modal>

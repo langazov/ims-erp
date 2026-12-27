@@ -12,6 +12,7 @@
 </script>
 
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import { createEventDispatcher } from 'svelte';
   import { cn } from '$lib/shared/utils/helpers';
   import TreeNodeItem from './TreeNodeItem.svelte';
@@ -22,7 +23,7 @@
   export let expandOnClick = true;
   export let autoExpand = false;
   export let loading = false;
-  export let emptyMessage = 'No items';
+  export let emptyMessage = t('No items');
 
   const dispatch = createEventDispatcher<{
     nodeClick: { node: TreeNode; path: TreeNode[] };

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import { createEventDispatcher } from 'svelte';
   import { cn } from '$lib/shared/utils/helpers';
 
@@ -17,7 +18,7 @@
 
   export let items: ListItem[] = [];
   export let loading = false;
-  export let emptyMessage = 'No items found';
+  export let emptyMessage = t('No items found');
   export let selectable = false;
   export let selectedKeys: (string | number)[] = [];
   export let bordered = true;
@@ -109,7 +110,7 @@
         class="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
       />
       <span class="text-sm text-gray-500 dark:text-gray-400">
-        {selectedKeys.length} selected
+        {t('{0} selected', selectedKeys.length)}
       </span>
     </div>
   {/if}

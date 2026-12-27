@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { locale, t, value } from '$lib/i18n';
   import { onMount } from 'svelte';
   import { page } from '$lib/router';
   import { goto } from '$lib/router';
@@ -11,9 +12,13 @@
   import Badge from '$lib/shared/components/display/Badge.svelte';
   import Spinner from '$lib/shared/components/display/Spinner.svelte';
   import { clientsStore } from '../../stores';
+  import { canManage, canSeeProjects } from '$lib/plugins/time/display';
+  import { getProjects, type Project } from '$lib/shared/api/time';
+  import { loadAll } from '$lib/shared/utils/files';
   import type { Client, ClientStatus, UpdateClientRequest } from '$lib/shared/api/clients';
 
   let client: Client | null = null;
+  let projects: Project[] = [];
   let loading = true;
   let editing = false;
   let saving = false;
@@ -25,9 +30,9 @@
   let editStatus: ClientStatus = 'active';
 
   const statusOptions = [
-    { value: 'active', label: 'Active' },
-    { value: 'inactive', label: 'Inactive' },
-    { value: 'suspended', label: 'Suspended' }
+    { value: 'active', label: t('Active') },
+    { value: 'inactive', label: t('Inactive') },
+    { value: 'suspended', label: t('Suspended') }
   ];
 
   function getStatusBadgeVariant(status: ClientStatus): 'gray' | 'green' | 'yellow' | 'red' {
@@ -41,14 +46,14 @@
   }
 
   function formatCurrency(value: number): string {
-    return new Intl.NumberFormat('en-US', {
+    return new Intl.NumberFormat(locale, {
       style: 'currency',
       currency: 'USD'
     }).format(value);
   }
 
   function formatDate(dateString: string): string {
-    return new Date(dateString).toLocaleDateString('en-US', {
+    return new Date(dateString).toLocaleDateString(locale, {
       year: 'numeric',
       month: 'long',
       day: 'numeric'
@@ -88,7 +93,7 @@
       client = await clientsStore.loadClient(client.id);
       editing = false;
     } catch (error) {
-      toast.error(errorMessage(error, 'The changes could not be saved'));
+      toast.error(errorMessage(error, t('The changes could not be saved')));
     } finally {
       saving = false;
     }
@@ -96,12 +101,12 @@
 
   async function handleDelete() {
     if (!client) return;
-    if (confirm(`Are you sure you want to delete ${client.name}?`)) {
+    if (confirm(t('Are you sure you want to delete {0}?', client.name))) {
       try {
         await clientsStore.deleteClient(client.id);
         goto('/clients');
       } catch (error) {
-        toast.error(errorMessage(error, 'The client could not be deleted'));
+        toast.error(errorMessage(error, t('The client could not be deleted')));
       }
     }
   }
@@ -111,28 +116,31 @@
     try {
       client = await clientsStore.loadClient(clientId);
     } catch (error) {
-      toast.error(errorMessage(error, 'The client could not be loaded'));
+      toast.error(errorMessage(error, t('The client could not be loaded')));
     } finally {
       loading = false;
+    }
+    if (client && $canSeeProjects) {
+      projects = await loadAll((page, pageSize) => getProjects({ clientId, page, pageSize, sortBy: 'name', sortOrder: 'asc' })).catch(() => []);
     }
   });
 </script>
 
 <svelte:head>
-  <title>{client ? client.name : 'Client'} | ERP System</title>
+  <title>{client ? client.name : t('Client')} | ERP System</title>
 </svelte:head>
 
 <div class="page-container">
   {#if loading}
     <div class="loading-container">
       <Spinner size="lg" />
-      <p>Loading client...</p>
+      <p>{t('Loading client...')}</p>
     </div>
   {:else if !client}
     <div class="error-container">
-      <p>Client not found</p>
+      <p>{t('Client not found')}</p>
       <Button variant="secondary" on:click={() => goto('/clients')}>
-        Back to Clients
+        {t('Back to Clients')}
       </Button>
     </div>
   {:else}
@@ -140,32 +148,32 @@
       <div class="header-content">
         <div class="header-nav">
           <Button variant="ghost" size="sm" on:click={() => goto('/clients')}>
-            ← Back to Clients
+            {t('← Back to Clients')}
           </Button>
         </div>
         <h1 class="page-title">{client.name}</h1>
         <div class="header-meta">
           <Badge variant={getStatusBadgeVariant(client.status)}>
-            {client.status}
+            {value(client.status)}
           </Badge>
-          <span class="meta-item">Code: {client.code}</span>
-          <span class="meta-item">Created: {formatDate(client.createdAt)}</span>
+          <span class="meta-item">{t('Code: {0}', client.code)}</span>
+          <span class="meta-item">{t('Created: {0}', formatDate(client.createdAt))}</span>
         </div>
       </div>
       <div class="header-actions">
         {#if editing}
           <Button variant="secondary" on:click={cancelEditing} disabled={saving}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button variant="primary" on:click={saveChanges} loading={saving}>
-            {saving ? 'Saving...' : 'Save Changes'}
+            {saving ? t('Saving...') : t('Save Changes')}
           </Button>
         {:else}
           <Button variant="secondary" on:click={startEditing}>
-            Edit
+            {t('Edit')}
           </Button>
           <Button variant="danger" on:click={handleDelete}>
-            Delete
+            {t('Delete')}
           </Button>
         {/if}
       </div>
@@ -173,32 +181,32 @@
 
     <div class="content-grid">
       <Card>
-        <h2 class="card-title">Contact Information</h2>
+        <h2 class="card-title">{t('Contact Information')}</h2>
         {#if editing}
           <div class="edit-form">
             <Input
               id="name"
-              label="Name"
+              label={t('Name')}
               type="text"
               bind:value={editName}
               required
             />
             <Input
               id="email"
-              label="Email"
+              label={t('Email')}
               type="email"
               bind:value={editEmail}
               required
             />
             <Input
               id="phone"
-              label="Phone"
+              label={t('Phone')}
               type="tel"
               bind:value={editPhone}
             />
             <Select
               id="status"
-              label="Status"
+              label={t('Status')}
               options={statusOptions}
               bind:value={editStatus}
             />
@@ -206,26 +214,26 @@
         {:else}
           <dl class="info-list">
             <div class="info-item">
-              <dt>Email</dt>
+              <dt>{t('Email')}</dt>
               <dd><a href="mailto:{client.email}">{client.email}</a></dd>
             </div>
             <div class="info-item">
-              <dt>Phone</dt>
+              <dt>{t('Phone')}</dt>
               <dd>{client.phone || '-'}</dd>
             </div>
             <div class="info-item">
-              <dt>VAT Number</dt>
+              <dt>{t('VAT Number')}</dt>
               <dd>{client.vatNumber || '-'}</dd>
             </div>
             <div class="info-item">
-              <dt>Registration Number</dt>
+              <dt>{t('Registration Number')}</dt>
               <dd>{client.registrationNumber || '-'}</dd>
             </div>
             <div class="info-item">
-              <dt>Status</dt>
+              <dt>{t('Status')}</dt>
               <dd>
                 <Badge variant={getStatusBadgeVariant(client.status)}>
-                  {client.status}
+                  {value(client.status)}
                 </Badge>
               </dd>
             </div>
@@ -234,11 +242,11 @@
       </Card>
 
       <Card>
-        <h2 class="card-title">Credit Information</h2>
+        <h2 class="card-title">{t('Credit Information')}</h2>
         {#if editing}
           <Input
             id="creditLimit"
-            label="Credit Limit"
+            label={t('Credit Limit')}
             type="number"
             bind:value={editCreditLimit}
             min="0"
@@ -247,15 +255,15 @@
         {:else}
           <dl class="info-list">
             <div class="info-item">
-              <dt>Credit Limit</dt>
+              <dt>{t('Credit Limit')}</dt>
               <dd>{formatCurrency(client.creditLimit)}</dd>
             </div>
             <div class="info-item">
-              <dt>Current Balance</dt>
+              <dt>{t('Current Balance')}</dt>
               <dd>{formatCurrency(client.currentBalance)}</dd>
             </div>
             <div class="info-item">
-              <dt>Available Credit</dt>
+              <dt>{t('Available Credit')}</dt>
               <dd class="available-credit">
                 {formatCurrency(Math.max(client.creditLimit - client.currentBalance, 0))}
               </dd>
@@ -265,7 +273,7 @@
       </Card>
 
       <Card>
-        <h2 class="card-title">Billing Address</h2>
+        <h2 class="card-title">{t('Billing Address')}</h2>
         {#if client.billingAddress && (client.billingAddress.street || client.billingAddress.city)}
           <address class="address">
             {#if client.billingAddress.street}
@@ -284,12 +292,12 @@
             {/if}
           </address>
         {:else}
-          <p class="no-address">No billing address on file</p>
+          <p class="no-address">{t('No billing address on file')}</p>
         {/if}
       </Card>
 
       <Card>
-        <h2 class="card-title">Tags</h2>
+        <h2 class="card-title">{t('Tags')}</h2>
         {#if client.tags && client.tags.length > 0}
           <div class="tags">
             {#each client.tags as tag}
@@ -297,9 +305,25 @@
             {/each}
           </div>
         {:else}
-          <p class="no-tags">No tags assigned</p>
+          <p class="no-tags">{t('No tags assigned')}</p>
         {/if}
       </Card>
+
+      {#if $canSeeProjects}
+        <Card>
+          <h2 class="card-title">{t('Projects')}</h2>
+          <ul class="space-y-2 text-sm">
+            {#each projects as project (project.id)}
+              <li><a class="text-primary-600 hover:underline" href="/time/projects/{project.id}">{project.name}</a>{#if project.status !== 'active'} <Badge variant="gray">{value(project.status)}</Badge>{/if}</li>
+            {:else}
+              <li class="no-tags">{t('No projects for this client')}</li>
+            {/each}
+          </ul>
+          {#if $canManage && client.status === 'active'}
+            <div class="mt-3"><Button variant="secondary" size="sm" on:click={() => goto(`/time/projects/new?clientId=${client?.id}`)}>{t('New Project')}</Button></div>
+          {/if}
+        </Card>
+      {/if}
     </div>
   {/if}
 </div>

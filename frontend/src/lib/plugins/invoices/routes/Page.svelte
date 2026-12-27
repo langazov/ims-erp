@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { locale, plural, t, value } from '$lib/i18n';
   import { page } from '$lib/router';
   import { onMount } from 'svelte';
   import { goto } from '$lib/router';
@@ -50,24 +51,24 @@
   let deleting = false;
 
   const statusOptions = [
-    { value: '', label: 'All Statuses' },
-    { value: 'draft', label: 'Draft' },
-    { value: 'sent', label: 'Sent' },
-    { value: 'paid', label: 'Paid' },
-    { value: 'overdue', label: 'Overdue' },
-    { value: 'cancelled', label: 'Cancelled' },
-    { value: 'credited', label: 'Credited' },
-    { value: 'issued', label: 'Credit Notes' }
+    { value: '', label: t('All Statuses') },
+    { value: 'draft', label: t('Draft') },
+    { value: 'sent', label: t('Sent') },
+    { value: 'paid', label: t('Paid') },
+    { value: 'overdue', label: t('Overdue') },
+    { value: 'cancelled', label: t('Cancelled') },
+    { value: 'credited', label: t('Credited') },
+    { value: 'issued', label: t('Credit Notes') }
   ];
 
   const columns = [
-    { key: 'number', label: 'Invoice #', sortable: true },
-    { key: 'client', label: 'Client', sortable: true },
-    { key: 'issueDate', label: 'Issue Date', sortable: true },
-    { key: 'dueDate', label: 'Due Date', sortable: true },
-    { key: 'total', label: 'Total', sortable: true },
-    { key: 'status', label: 'Status', sortable: true },
-    { key: 'actions', label: 'Actions', sortable: false }
+    { key: 'number', label: t('Invoice #'), sortable: true },
+    { key: 'client', label: t('Client'), sortable: true },
+    { key: 'issueDate', label: t('Issue Date'), sortable: true },
+    { key: 'dueDate', label: t('Due Date'), sortable: true },
+    { key: 'total', label: t('Total'), sortable: true },
+    { key: 'status', label: t('Status'), sortable: true },
+    { key: 'actions', label: t('Actions'), sortable: false }
   ];
 
   function getStatusVariant(status: string): 'green' | 'gray' | 'yellow' | 'red' | 'blue' {
@@ -83,12 +84,12 @@
 
   function formatCurrency(value: string | number, currency = 'EUR'): string {
     const num = typeof value === 'string' ? parseFloat(value) : value;
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(isNaN(num) ? 0 : num);
+    return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(isNaN(num) ? 0 : num);
   }
 
   function formatDate(date: string): string {
     if (!date) return '—';
-    return new Date(date).toLocaleDateString('en-US', {
+    return new Date(date).toLocaleDateString(locale, {
       month: 'short',
       day: 'numeric',
       year: 'numeric'
@@ -110,7 +111,7 @@
       totalItems = res.total;
       totalPages = res.totalPages;
     } catch (err) {
-      error = err instanceof Error ? err.message : 'Failed to load invoices';
+      error = err instanceof Error ? err.message : t('Failed to load invoices');
     } finally {
       loading = false;
     }
@@ -149,12 +150,12 @@
     deleting = true;
     try {
       await deleteInvoice(deleteTarget.id);
-      toast.success(`Invoice ${deleteTarget.invoiceNumber} deleted`);
+      toast.success(t('Invoice {0} deleted', deleteTarget.invoiceNumber));
       deleteTarget = null;
       deleteModalOpen = false;
       await Promise.all([loadInvoices(), loadStats()]);
     } catch (err) {
-      toast.error('Failed to delete invoice');
+      toast.error(t('Failed to delete invoice'));
     } finally {
       deleting = false;
     }
@@ -177,18 +178,18 @@
 </script>
 
 <svelte:head>
-  <title>Invoices | ERP System</title>
+  <title>{t('Invoices')} | ERP System</title>
 </svelte:head>
 
 <div class="page-container">
   <div class="page-header">
     <div class="header-content">
-      <h1 class="page-title">Invoices</h1>
-      <p class="page-description">Manage invoices and track payments</p>
+      <h1 class="page-title">{t('Invoices')}</h1>
+      <p class="page-description">{t('Manage invoices and track payments')}</p>
     </div>
     <div class="header-actions">
       <Button variant="primary" on:click={() => goto('/invoices/new')}>
-        + Create Invoice
+        {t('+ Create Invoice')}
       </Button>
     </div>
   </div>
@@ -203,24 +204,24 @@
   {#if stats}
     <div class="summary-bar">
       <div class="summary-card summary-outstanding">
-        <div class="summary-label">Outstanding</div>
+        <div class="summary-label">{t('Outstanding')}</div>
         <div class="summary-value">{formatCurrency(outstandingAmount)}</div>
-        <div class="summary-count">{outstandingCount} invoice{outstandingCount !== 1 ? 's' : ''}</div>
+        <div class="summary-count">{plural(outstandingCount, '{0} invoice', '{0} invoices')}</div>
       </div>
       <div class="summary-card summary-paid">
-        <div class="summary-label">Paid</div>
+        <div class="summary-label">{t('Paid')}</div>
         <div class="summary-value">{formatCurrency(stats.paidAmount)}</div>
-        <div class="summary-count">{stats.paid} invoice{stats.paid !== 1 ? 's' : ''}</div>
+        <div class="summary-count">{plural(stats.paid, '{0} invoice', '{0} invoices')}</div>
       </div>
       <div class="summary-card summary-overdue">
-        <div class="summary-label">Overdue</div>
+        <div class="summary-label">{t('Overdue')}</div>
         <div class="summary-value">{stats.overdue}</div>
-        <div class="summary-count">invoice{stats.overdue !== 1 ? 's' : ''} past due</div>
+        <div class="summary-count">{plural(stats.overdue, 'invoice past due', 'invoices past due')}</div>
       </div>
       <div class="summary-card summary-total">
-        <div class="summary-label">Total Invoiced</div>
+        <div class="summary-label">{t('Total Invoiced')}</div>
         <div class="summary-value">{formatCurrency(stats.totalAmount)}</div>
-        <div class="summary-count">{stats.total} invoice{stats.total !== 1 ? 's' : ''}</div>
+        <div class="summary-count">{plural(stats.total, '{0} invoice', '{0} invoices')}</div>
       </div>
     </div>
   {/if}
@@ -231,9 +232,9 @@
         <div class="filter-item search-filter">
           <Input
             id="search"
-            label="Search"
+            label={t('Search')}
             type="search"
-            placeholder="Search by number, client..."
+            placeholder={t('Search by number, client...')}
             bind:value={searchQuery}
             on:keydown={(e) => e.key === 'Enter' && handleSearch()}
           />
@@ -241,14 +242,14 @@
         <div class="filter-item">
           <Select
             id="status"
-            label="Status"
+            label={t('Status')}
             options={statusOptions}
             bind:value={statusFilter}
             on:change={() => handleSearch()}
           />
         </div>
         <div class="filter-actions">
-          <Button variant="secondary" on:click={handleSearch}>Search</Button>
+          <Button variant="secondary" on:click={handleSearch}>{t('Search')}</Button>
         </div>
       </div>
     </div>
@@ -256,16 +257,16 @@
     {#if loading}
       <div class="loading-container">
         <Spinner size="lg" />
-        <p>Loading invoices...</p>
+        <p>{t('Loading invoices...')}</p>
       </div>
     {:else if invoices.length === 0}
       <EmptyState
         icon="🧾"
-        title="No invoices found"
+        title={t('No invoices found')}
         description={searchQuery || statusFilter
-          ? 'No invoices match your current filters. Try adjusting your search.'
-          : 'Get started by creating your first invoice.'}
-        actionLabel={!searchQuery && !statusFilter ? 'Create Invoice' : ''}
+          ? t('No invoices match your current filters. Try adjusting your search.')
+          : t('Get started by creating your first invoice.')}
+        actionLabel={!searchQuery && !statusFilter ? t('Create Invoice') : ''}
         on:action={() => goto('/invoices/new')}
       />
     {:else}
@@ -286,20 +287,20 @@
               <td class="font-medium">{formatCurrency(invoice.type === 'credit_note' ? -invoice.total : invoice.total, invoice.currency)}</td>
               <td>
                 <Badge variant={getStatusVariant(invoice.status)}>
-                  {invoice.type === 'credit_note' ? 'credit note' : invoice.status}
+                  {value(invoice.type === 'credit_note' ? 'credit_note' : invoice.status, 'f')}
                 </Badge>
               </td>
               <td>
                 <div class="actions-cell" role="presentation" on:click|stopPropagation>
                   <Button variant="ghost" size="sm" on:click={() => goto(`/invoices/${invoice.id}`)}>
-                    View
+                    {t('View')}
                   </Button>
                   {#if invoice.status === 'draft'}
                     <Button variant="ghost" size="sm" on:click={(e) => handleEdit(invoice, e)}>
-                      Edit
+                      {t('Edit')}
                     </Button>
                   <Button variant="ghost" size="sm" on:click={(e) => handleDeleteClick(invoice, e)}>
-                    Delete
+                    {t('Delete')}
                   </Button>
                   {/if}
                 </div>
@@ -324,11 +325,11 @@
 
 <ConfirmModal
   bind:open={deleteModalOpen}
-  title="Delete Invoice"
+  title={t('Delete Invoice')}
   message={deleteTarget
-    ? `Are you sure you want to delete invoice ${deleteTarget.invoiceNumber}? This action cannot be undone.`
+    ? t('Are you sure you want to delete invoice {0}? This action cannot be undone.', deleteTarget.invoiceNumber)
     : ''}
-  confirmLabel="Delete"
+  confirmLabel={t('Delete')}
   variant="danger"
   loading={deleting}
   on:confirm={confirmDelete}

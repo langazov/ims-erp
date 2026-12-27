@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { locale, t, value } from '$lib/i18n';
   import { createLocation, deleteLocation, getLocations, updateLocation, type LocationType, type WarehouseLocation } from '$lib/shared/api/warehouse';
   import Checkbox from '$lib/shared/components/forms/Checkbox.svelte';
   import { errorMessage } from '$lib/shared/api';
@@ -43,30 +44,30 @@
   let formErrors: Record<string, string> = {};
 
   const typeOptions = [
-    { value: '', label: 'All Types' },
-    { value: 'zone', label: 'Zone' },
-    { value: 'aisle', label: 'Aisle' },
-    { value: 'rack', label: 'Rack' },
-    { value: 'shelf', label: 'Shelf' },
-    { value: 'bin', label: 'Bin' }
+    { value: '', label: t('All Types') },
+    { value: 'zone', label: t('Zone') },
+    { value: 'aisle', label: t('Aisle') },
+    { value: 'rack', label: t('Rack') },
+    { value: 'shelf', label: t('Shelf') },
+    { value: 'bin', label: t('Bin') }
   ];
 
   const locationTypeOptions = [
-    { value: 'zone', label: 'Zone' },
-    { value: 'aisle', label: 'Aisle' },
-    { value: 'rack', label: 'Rack' },
-    { value: 'shelf', label: 'Shelf' },
-    { value: 'bin', label: 'Bin' }
+    { value: 'zone', label: t('Zone') },
+    { value: 'aisle', label: t('Aisle') },
+    { value: 'rack', label: t('Rack') },
+    { value: 'shelf', label: t('Shelf') },
+    { value: 'bin', label: t('Bin') }
   ];
 
   const columns = [
-    { key: 'code', label: 'Code', sortable: true },
-    { key: 'name', label: 'Name', sortable: true },
-    { key: 'type', label: 'Type', sortable: true },
-    { key: 'capacity', label: 'Capacity', sortable: true },
-    { key: 'utilization', label: 'Utilization', sortable: false },
-    { key: 'status', label: 'Status', sortable: true },
-    { key: 'actions', label: 'Actions', sortable: false }
+    { key: 'code', label: t('Code'), sortable: true },
+    { key: 'name', label: t('Name'), sortable: true },
+    { key: 'type', label: t('Type'), sortable: true },
+    { key: 'capacity', label: t('Capacity'), sortable: true },
+    { key: 'utilization', label: t('Utilization'), sortable: false },
+    { key: 'status', label: t('Status'), sortable: true },
+    { key: 'actions', label: t('Actions'), sortable: false }
   ];
 
   async function loadLocations() {
@@ -75,7 +76,7 @@
     try {
       locations = (await getLocations(warehouseId)).sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }));
     } catch (err) {
-      error = errorMessage(err, 'Failed to load locations');
+      error = errorMessage(err, t('Failed to load locations'));
     } finally {
       loading = false;
     }
@@ -111,9 +112,9 @@
 
   function validateForm(): boolean {
     formErrors = {};
-    if (!locationCode.trim()) formErrors.code = 'Code is required';
+    if (!locationCode.trim()) formErrors.code = t('Code is required');
     const capacity = Number(locationCapacity || 0);
-    if (!Number.isInteger(capacity) || capacity < 0) formErrors.capacity = 'Capacity must be a whole number';
+    if (!Number.isInteger(capacity) || capacity < 0) formErrors.capacity = t('Capacity must be a whole number');
     return Object.keys(formErrors).length === 0;
   }
 
@@ -151,7 +152,7 @@
       showAddModal = false;
       await loadLocations();
     } catch (err) {
-      formErrors = { form: errorMessage(err, 'Failed to save location') };
+      formErrors = { form: errorMessage(err, t('Failed to save location')) };
     } finally {
       saving = false;
     }
@@ -163,7 +164,7 @@
       await deleteLocation(warehouseId, deleteLocationId);
       await loadLocations();
     } catch (err) {
-      error = errorMessage(err, 'Failed to delete location');
+      error = errorMessage(err, t('Failed to delete location'));
     } finally {
       deleteLocationId = null;
     }
@@ -176,18 +177,18 @@
 </script>
 
 <svelte:head>
-  <title>Warehouse Locations | ERP System</title>
+  <title>{t('Warehouse Locations')} | ERP System</title>
 </svelte:head>
 
 <div class="page-container">
   <div class="page-header">
     <div class="header-content">
-      <h1 class="page-title">Warehouse Locations</h1>
-      <p class="page-description">Manage storage locations within the warehouse</p>
+      <h1 class="page-title">{t('Warehouse Locations')}</h1>
+      <p class="page-description">{t('Manage storage locations within the warehouse')}</p>
     </div>
     <div class="header-actions">
       <Button variant="primary" on:click={openAddModal}>
-        Add Location
+        {t('Add Location')}
       </Button>
     </div>
   </div>
@@ -204,7 +205,7 @@
         <div class="filter-item">
           <Select
             id="typeFilter"
-            label="Filter by Type"
+            label={t('Filter by Type')}
             options={typeOptions}
             bind:value={typeFilter}
             on:change={() => (currentPage = 1)}
@@ -216,16 +217,16 @@
     {#if loading}
       <div class="loading-container">
         <Spinner size="lg" />
-        <p>Loading locations...</p>
+        <p>{t('Loading locations...')}</p>
       </div>
     {:else if found.length === 0}
       <div class="empty-container">
         <svg class="w-16 h-16 text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
         </svg>
-        <p class="text-gray-500 mb-4">No locations found</p>
+        <p class="text-gray-500 mb-4">{t('No locations found')}</p>
         <Button variant="primary" on:click={openAddModal}>
-          Add First Location
+          {t('Add First Location')}
         </Button>
       </div>
     {:else}
@@ -237,10 +238,10 @@
               <td>{location.name}</td>
               <td>
                 <Badge variant={getTypeVariant(location.type)}>
-                  {location.type}
+                  {value(location.type, 'n')}
                 </Badge>
               </td>
-              <td>{location.capacity ? location.capacity.toLocaleString() : 'No limit'}</td>
+              <td>{location.capacity ? location.capacity.toLocaleString(locale) : t('No limit')}</td>
               <td>
                 <div class="utilization-cell">
                   <div class="w-20 bg-gray-200 rounded-full h-2">
@@ -252,7 +253,7 @@
                       style="width: {getCapacityPercentage(location)}%"
                     />
                   </div>
-                  <span class="text-xs text-gray-500">{location.capacity ? `${getCapacityPercentage(location)}%` : `${location.occupancy} units`}</span>
+                  <span class="text-xs text-gray-500">{location.capacity ? `${getCapacityPercentage(location)}%` : t('{0} units', location.occupancy)}</span>
                 </div>
               </td>
               <td>
@@ -263,10 +264,10 @@
               <td>
                 <div class="actions-cell">
                   <Button variant="ghost" size="sm" on:click={() => openEditModal(location)}>
-                    Edit
+                    {t('Edit')}
                   </Button>
                   <Button variant="ghost" size="sm" on:click={() => deleteLocationId = location.id}>
-                    Delete
+                    {t('Delete')}
                   </Button>
                 </div>
               </td>
@@ -288,7 +289,7 @@
 
 <Modal
   bind:open={showAddModal}
-  title={editingLocation ? 'Edit Location' : 'Add Location'}
+  title={editingLocation ? t('Edit Location') : t('Add Location')}
   size="lg"
 >
   <div class="modal-form">
@@ -298,7 +299,7 @@
     <div class="form-row">
       <Input
         id="locationCode"
-        label="Code"
+        label={t('Code')}
         type="text"
         placeholder="e.g., A-01"
         bind:value={locationCode}
@@ -309,16 +310,16 @@
     <div class="form-row">
       <Input
         id="locationName"
-        label="Name"
+        label={t('Name')}
         type="text"
-        placeholder="Same as the code if empty"
+        placeholder={t('Same as the code if empty')}
         bind:value={locationName}
       />
     </div>
     <div class="form-row">
       <Select
         id="locationType"
-        label="Type"
+        label={t('Type')}
         options={locationTypeOptions}
         bind:value={locationType}
         required
@@ -326,36 +327,36 @@
     </div>
     <div class="form-row">
       <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Input id="zone" label="Zone" bind:value={place.zone} />
-        <Input id="aisle" label="Aisle" bind:value={place.aisle} />
-        <Input id="rack" label="Rack" bind:value={place.rack} />
-        <Input id="bin" label="Bin" bind:value={place.bin} />
+        <Input id="zone" label={t('Zone')} bind:value={place.zone} />
+        <Input id="aisle" label={t('Aisle')} bind:value={place.aisle} />
+        <Input id="rack" label={t('Rack')} bind:value={place.rack} />
+        <Input id="bin" label={t('Bin')} bind:value={place.bin} />
       </div>
     </div>
     <div class="form-row">
       <Input
         id="locationCapacity"
-        label="Capacity"
+        label={t('Capacity')}
         type="number"
-        placeholder="Enter capacity"
+        placeholder={t('Enter capacity')}
         bind:value={locationCapacity}
         min="0"
         step="1"
-        helpText="Units that fit here. Empty means no limit."
+        helpText={t('Units that fit here. Empty means no limit.')}
         error={formErrors.capacity}
       />
     </div>
     {#if editingLocation}
       <div class="form-row">
-        <Checkbox id="isActive" label="Active" bind:checked={isActive} />
+        <Checkbox id="isActive" label={t('Active')} bind:checked={isActive} />
       </div>
     {/if}
   </div>
   
   <svelte:fragment slot="footer" let:close>
-    <Button variant="secondary" on:click={close}>Cancel</Button>
+    <Button variant="secondary" on:click={close}>{t('Cancel')}</Button>
     <Button variant="primary" on:click={handleSave} loading={saving}>
-      {editingLocation ? 'Save Changes' : 'Add Location'}
+      {editingLocation ? t('Save Changes') : t('Add Location')}
     </Button>
   </svelte:fragment>
 </Modal>
@@ -363,14 +364,14 @@
 {#if deleteLocationId}
   <Modal
     open={true}
-    title="Delete Location"
+    title={t('Delete Location')}
     size="sm"
   >
-    <p>Are you sure you want to delete this location? This action cannot be undone.</p>
+    <p>{t('Are you sure you want to delete this location? This action cannot be undone.')}</p>
     
     <svelte:fragment slot="footer" let:close>
-      <Button variant="secondary" on:click={() => { close(); deleteLocationId = null; }}>Cancel</Button>
-      <Button variant="danger" on:click={confirmDelete}>Delete</Button>
+      <Button variant="secondary" on:click={() => { close(); deleteLocationId = null; }}>{t('Cancel')}</Button>
+      <Button variant="danger" on:click={confirmDelete}>{t('Delete')}</Button>
     </svelte:fragment>
   </Modal>
 {/if}

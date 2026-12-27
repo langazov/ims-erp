@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { locale, plural, t, value } from '$lib/i18n';
   import { loadAll, saveFile, toCsv } from '$lib/shared/utils/files';
   import { errorMessage } from '$lib/shared/api';
   import { getClients, setClientStatuses, type ClientStatus } from '$lib/shared/api/clients';
@@ -39,17 +40,17 @@
   let statusFilter = '';
 
   const statusOptions = [
-    { value: '', label: 'All Statuses' },
-    { value: 'active', label: 'Active' },
-    { value: 'inactive', label: 'Inactive' },
-    { value: 'suspended', label: 'Suspended' }
+    { value: '', label: t('All Statuses') },
+    { value: 'active', label: t('Active') },
+    { value: 'inactive', label: t('Inactive') },
+    { value: 'suspended', label: t('Suspended') }
   ];
 
   const newStatusOptions = [
-    { value: '', label: 'Select Status' },
-    { value: 'active', label: 'Active' },
-    { value: 'inactive', label: 'Inactive' },
-    { value: 'suspended', label: 'Suspended' }
+    { value: '', label: t('Select Status') },
+    { value: 'active', label: t('Active') },
+    { value: 'inactive', label: t('Inactive') },
+    { value: 'suspended', label: t('Suspended') }
   ];
 
   const statusColors: Record<string, 'green' | 'gray' | 'yellow' | 'red'> = {
@@ -61,12 +62,12 @@
 
   const columns = [
     { key: 'select', label: '', sortable: false },
-    { key: 'name', label: 'Client Name', sortable: true },
-    { key: 'email', label: 'Email', sortable: true },
-    { key: 'phone', label: 'Phone', sortable: false },
-    { key: 'status', label: 'Status', sortable: true },
-    { key: 'balance', label: 'Balance', sortable: true },
-    { key: 'created', label: 'Created', sortable: true }
+    { key: 'name', label: t('Client Name'), sortable: true },
+    { key: 'email', label: t('Email'), sortable: true },
+    { key: 'phone', label: t('Phone'), sortable: false },
+    { key: 'status', label: t('Status'), sortable: true },
+    { key: 'balance', label: t('Balance'), sortable: true },
+    { key: 'created', label: t('Created'), sortable: true }
   ];
 
   async function loadClients() {
@@ -76,7 +77,7 @@
       const all = await loadAll((page, pageSize) => getClients({ page, pageSize, sortBy: 'name', sortOrder: 'asc' }));
       clients = all.map((client) => ({ ...client, balance: Number(client.currentBalance), creditLimit: Number(client.creditLimit) }));
     } catch (err) {
-      error = errorMessage(err, 'Failed to load clients');
+      error = errorMessage(err, t('Failed to load clients'));
     } finally {
       loading = false;
     }
@@ -111,7 +112,7 @@
 
   function openStatusModal() {
     if (selectedClients.length === 0) {
-      error = 'Please select at least one client';
+      error = t('Please select at least one client');
       return;
     }
     newStatus = '';
@@ -120,20 +121,20 @@
 
   async function handleBulkStatusUpdate() {
     if (!newStatus) {
-      error = 'Please select a status';
+      error = t('Please select a status');
       return;
     }
     processing = true;
     error = null;
     try {
       const { updated } = await setClientStatuses(selectedClients, newStatus as ClientStatus);
-      successMessage = `Updated ${updated} client${updated === 1 ? '' : 's'} to ${newStatus}`;
+      successMessage = plural(updated, 'Updated {0} client to {1}', 'Updated {0} clients to {1}', value(newStatus));
       showStatusModal = false;
       selectedClients = [];
       await loadClients();
     } catch (err) {
       showStatusModal = false;
-      error = errorMessage(err, 'Failed to update status');
+      error = errorMessage(err, t('Failed to update status'));
     } finally {
       processing = false;
     }
@@ -147,20 +148,20 @@
   function handleExport() {
     const clientsToExport = selectedClients.length > 0 ? clients.filter((c) => selectedClients.includes(c.id)) : filteredClients;
     const rows = [
-      ['ID', 'Name', 'Email', 'Phone', 'Status', 'Balance', 'Credit Limit', 'Created'],
+      ['ID', t('Name'), t('Email'), t('Phone'), t('Status'), t('Balance'), t('Credit Limit'), t('Created')],
       ...clientsToExport.map((c) => [c.id, c.name, c.email, c.phone, c.status, c.balance, c.creditLimit, c.createdAt])
     ];
     saveFile(`clients-export-${new Date().toISOString().split('T')[0]}.${exportFormat}`, toCsv(rows, exportFormat === 'csv' ? ',' : '\t'));
-    successMessage = `Exported ${clientsToExport.length} client${clientsToExport.length === 1 ? '' : 's'}`;
+    successMessage = plural(clientsToExport.length, 'Exported {0} client', 'Exported {0} clients');
     showExportModal = false;
   }
 
   function formatCurrency(amount: number): string {
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
+    return new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).format(amount);
   }
 
   function formatDate(dateString: string): string {
-    return new Date(dateString).toLocaleDateString('en-US', {
+    return new Date(dateString).toLocaleDateString(locale, {
       year: 'numeric',
       month: 'short',
       day: 'numeric'
@@ -173,18 +174,18 @@
 </script>
 
 <svelte:head>
-  <title>Bulk Operations | ERP System</title>
+  <title>{t('Bulk Operations')} | ERP System</title>
 </svelte:head>
 
 <div class="page-container">
   <div class="page-header">
     <div class="header-content">
-      <h1 class="page-title">Bulk Operations</h1>
-      <p class="page-description">Perform batch operations on multiple clients</p>
+      <h1 class="page-title">{t('Bulk Operations')}</h1>
+      <p class="page-description">{t('Perform batch operations on multiple clients')}</p>
     </div>
     <div class="header-actions">
       <Button variant="secondary" on:click={() => goto('/clients')}>
-        Back to Clients
+        {t('Back to Clients')}
       </Button>
     </div>
   </div>
@@ -207,7 +208,7 @@
         <input
           type="text"
           class="search-input"
-          placeholder="Search clients..."
+          placeholder={t('Search clients...')}
           bind:value={searchQuery}
         />
         <Select
@@ -222,7 +223,7 @@
           <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
           </svg>
-          Export
+          {t('Export')}
         </Button>
         <Button 
           variant="secondary" 
@@ -232,16 +233,16 @@
           <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
           </svg>
-          Update Status
+          {t('Update Status')}
         </Button>
       </div>
     </div>
 
     {#if selectedClients.length > 0}
       <div class="selection-bar">
-        <span>{selectedClients.length} client{selectedClients.length > 1 ? 's' : ''} selected</span>
+        <span>{plural(selectedClients.length, '{0} client selected', '{0} clients selected')}</span>
         <Button variant="ghost" size="sm" on:click={() => selectedClients = []}>
-          Clear Selection
+          {t('Clear Selection')}
         </Button>
       </div>
     {/if}
@@ -249,7 +250,7 @@
     {#if loading}
       <div class="loading-container">
         <Spinner size="lg" />
-        <p>Loading clients...</p>
+        <p>{t('Loading clients...')}</p>
       </div>
     {:else}
       <Table {columns}>
@@ -262,12 +263,12 @@
                 on:change={toggleAllSelection}
               />
             </th>
-            <th>Client Name</th>
-            <th>Email</th>
-            <th>Phone</th>
-            <th>Status</th>
-            <th>Balance</th>
-            <th>Created</th>
+            <th>{t('Client Name')}</th>
+            <th>{t('Email')}</th>
+            <th>{t('Phone')}</th>
+            <th>{t('Status')}</th>
+            <th>{t('Balance')}</th>
+            <th>{t('Created')}</th>
           </tr>
         </thead>
         <tbody>
@@ -285,7 +286,7 @@
               <td>{client.phone}</td>
               <td>
                 <Badge variant={statusColors[client.status] || 'gray'}>
-                  {client.status}
+                  {value(client.status)}
                 </Badge>
               </td>
               <td class="font-medium">{formatCurrency(client.balance)}</td>
@@ -297,7 +298,7 @@
       
       <div class="table-footer">
         <span class="footer-text">
-          Showing {filteredClients.length} of {clients.length} clients
+          {t('Showing {0} of {1} clients', filteredClients.length, clients.length)}
         </span>
       </div>
     {/if}
@@ -305,14 +306,14 @@
 </div>
 
 {#if showStatusModal}
-  <Modal open title="Update Client Status" size="sm" on:close={() => showStatusModal = false}>
+  <Modal open title={t('Update Client Status')} size="sm" on:close={() => showStatusModal = false}>
     <div class="modal-content">
       <p class="modal-description">
-        You are about to update the status of <strong>{selectedClients.length}</strong> client{selectedClients.length > 1 ? 's' : ''}.
+        {plural(selectedClients.length, 'You are about to update the status of {0} client.', 'You are about to update the status of {0} clients.')}
       </p>
       
       <div class="form-group">
-        <label class="form-label">New Status</label>
+        <label class="form-label">{t('New Status')}</label>
         <Select
           id="newStatus"
           label=""
@@ -322,13 +323,13 @@
       </div>
       
       <div class="selected-clients">
-        <p class="clients-label">Selected clients:</p>
+        <p class="clients-label">{t('Selected clients:')}</p>
         <ul class="clients-list">
           {#each clients.filter(c => selectedClients.includes(c.id)).slice(0, 5) as client}
             <li>{client.name}</li>
           {/each}
           {#if selectedClients.length > 5}
-            <li class="more-text">...and {selectedClients.length - 5} more</li>
+            <li class="more-text">{t('...and {0} more', selectedClients.length - 5)}</li>
           {/if}
         </ul>
       </div>
@@ -336,30 +337,30 @@
     
     <div class="modal-actions">
       <Button variant="secondary" on:click={() => showStatusModal = false}>
-        Cancel
+        {t('Cancel')}
       </Button>
       <Button variant="primary" disabled={processing || !newStatus} on:click={handleBulkStatusUpdate}>
-        {processing ? 'Updating...' : 'Update Status'}
+        {processing ? t('Updating...') : t('Update Status')}
       </Button>
     </div>
   </Modal>
 {/if}
 
 {#if showExportModal}
-  <Modal open title="Export Clients" size="sm" on:close={() => showExportModal = false}>
+  <Modal open title={t('Export Clients')} size="sm" on:close={() => showExportModal = false}>
     <div class="modal-content">
       <div class="form-group">
-        <label class="form-label">Export Format</label>
+        <label class="form-label">{t('Export Format')}</label>
         <div class="format-options">
           <label class="format-option">
             <input type="radio" name="format" value="csv" bind:group={exportFormat} />
-            <span class="format-label">CSV</span>
-            <span class="format-desc">Comma-separated values</span>
+            <span class="format-label">{t('CSV')}</span>
+            <span class="format-desc">{t('Comma-separated values')}</span>
           </label>
           <label class="format-option">
             <input type="radio" name="format" value="tsv" bind:group={exportFormat} />
-            <span class="format-label">TSV</span>
-            <span class="format-desc">Tab-separated values</span>
+            <span class="format-label">{t('TSV')}</span>
+            <span class="format-desc">{t('Tab-separated values')}</span>
           </label>
         </div>
       </div>
@@ -367,9 +368,9 @@
       <div class="export-info">
         <p>
           {#if selectedClients.length > 0}
-            Exporting {selectedClients.length} selected client{selectedClients.length > 1 ? 's' : ''}
+            {plural(selectedClients.length, 'Exporting {0} selected client', 'Exporting {0} selected clients')}
           {:else}
-            Exporting {filteredClients.length} client{filteredClients.length > 1 ? 's' : ''} (filtered view)
+            {plural(filteredClients.length, 'Exporting {0} client (filtered view)', 'Exporting {0} clients (filtered view)')}
           {/if}
         </p>
       </div>
@@ -378,10 +379,10 @@
     
     <div class="modal-actions">
       <Button variant="secondary" on:click={() => showExportModal = false} disabled={processing}>
-        Cancel
+        {t('Cancel')}
       </Button>
       <Button variant="primary" disabled={processing} on:click={handleExport}>
-        Export
+        {t('Export')}
       </Button>
     </div>
   </Modal>

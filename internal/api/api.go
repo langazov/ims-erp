@@ -52,6 +52,10 @@ type API struct {
 	companies    *repository.TenantStore[domain.Company]
 	suppliers    *repository.TenantStore[domain.Supplier]
 	bills        *repository.TenantStore[domain.Bill]
+	positions    *repository.TenantStore[domain.Position]
+	projects     *repository.TenantStore[domain.Project]
+	timeEntries  *repository.TenantStore[domain.TimeEntry]
+	timers       *repository.TenantStore[domain.Timer]
 	payments     *repository.TenantStore[domain.Payment]
 	documents    *repository.TenantStore[Document]
 	roles        *repository.TenantStore[StoredRole]
@@ -102,6 +106,10 @@ func New(db *repository.MongoDB, publisher events.Publisher, log *logger.Logger,
 		companies:    repository.NewTenantStore[domain.Company](db, "companies", "company"),
 		suppliers:    repository.NewTenantStore[domain.Supplier](db, "suppliers", "supplier"),
 		bills:        repository.NewTenantStore[domain.Bill](db, "bills", "bill"),
+		positions:    repository.NewTenantStore[domain.Position](db, "positions", "position"),
+		projects:     repository.NewTenantStore[domain.Project](db, "projects", "project"),
+		timeEntries:  repository.NewTenantStore[domain.TimeEntry](db, "time_entries", "time entry"),
+		timers:       repository.NewTenantStore[domain.Timer](db, "timers", "timer"),
 		payments:     repository.NewTenantStore[domain.Payment](db, "payments", "payment"),
 		documents:    repository.NewTenantStore[Document](db, "documents", "document"),
 		roles:        repository.NewTenantStore[StoredRole](db, "roles", "role"),
@@ -136,9 +144,20 @@ func (a *API) EnsureIndexes(ctx context.Context) error {
 		a.invoices.EnsureIndex(ctx, false, "clientId"),
 		a.invoices.EnsureIndex(ctx, false, "numberSeries", "sequence"),
 		a.invoices.EnsureIndex(ctx, false, "correctsId"),
+		a.invoices.EnsureIndex(ctx, false, "lines.projectId"),
+		a.orders.EnsureIndex(ctx, false, "projectId"),
+		a.bills.EnsureIndex(ctx, false, "projectId"),
+		a.documents.EnsureIndex(ctx, false, "entityId"),
 		a.suppliers.EnsureIndex(ctx, true, "key"),
 		a.bills.EnsureIndex(ctx, true, "supplierId", "numberKey"),
 		a.bills.EnsureIndex(ctx, false, "vatPeriod"),
+		a.positions.EnsureIndex(ctx, true, "key"),
+		a.projects.EnsureIndex(ctx, false, "clientId"),
+		a.timeEntries.EnsureIndex(ctx, false, "userId", "date"),
+		a.timeEntries.EnsureIndex(ctx, false, "projectId", "date"),
+		a.timeEntries.EnsureIndex(ctx, false, "date"),
+		a.timeEntries.EnsureIndex(ctx, false, "invoiceId"),
+		a.timers.EnsureIndex(ctx, true, "userId"),
 		a.payments.EnsureIndex(ctx, false, "invoiceId"),
 		a.documents.EnsureIndex(ctx, false, "createdAt"),
 		a.roles.EnsureIndex(ctx, true, "name"),

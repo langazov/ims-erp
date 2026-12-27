@@ -108,6 +108,7 @@ type Order struct {
 
 	QuoteID   *uuid.UUID `json:"quoteId" bson:"quoteId"`
 	InvoiceID *uuid.UUID `json:"invoiceId" bson:"invoiceId"`
+	ProjectID *uuid.UUID `json:"projectId" bson:"projectId"`
 
 	Channel string `json:"channel" bson:"channel"`
 	Locale  string `json:"locale" bson:"locale"`

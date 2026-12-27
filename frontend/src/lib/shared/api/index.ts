@@ -1,3 +1,4 @@
+import { language, server, t } from '$lib/i18n';
 // API Client Base
 const API_BASE = import.meta.env.VITE_API_URL || '/api';
 
@@ -7,13 +8,13 @@ export class ApiError extends Error {
     message: string,
     readonly status: number
   ) {
-    super(message);
+    super(server(message));
     this.name = 'ApiError';
   }
 }
 
 /** The text to show for anything that was thrown. */
-export function errorMessage(error: unknown, fallback = 'Something went wrong, try again'): string {
+export function errorMessage(error: unknown, fallback = t('Something went wrong, try again')): string {
   return error instanceof Error && error.message ? error.message : fallback;
 }
 
@@ -46,6 +47,8 @@ class ApiClient {
     this.baseUrl = baseUrl;
     this.defaultHeaders = {
       'Content-Type': 'application/json',
+      // For PDFs and emails; error messages are translated here
+      'Accept-Language': language,
     };
   }
 
@@ -94,7 +97,7 @@ class ApiClient {
         credentials: 'include',
       });
     } catch {
-      throw new ApiError('The server cannot be reached, check your connection', 0);
+      throw new ApiError(t('The server cannot be reached, check your connection'), 0);
     }
     if (response.ok) return response;
 
@@ -105,7 +108,7 @@ class ApiClient {
       if (await this.renewing) return this.send(endpoint, options, false);
     }
     const error = await response.json().catch(() => ({}));
-    throw new ApiError(error.message || `The request failed (${response.status})`, response.status);
+    throw new ApiError(error.message || t('The request failed ({0})', response.status), response.status);
   }
 
   /** Downloads a file that needs the access token. */

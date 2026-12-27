@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, value } from '$lib/i18n';
   import { warehouseOptions as loadWarehouses, type Option } from '$lib/shared/utils/options';
   import { getInventory, type InventoryItem } from '$lib/shared/api/inventory';
   import { errorMessage } from '$lib/shared/api';
@@ -27,23 +28,23 @@
   let pageSize = 10;
 
   const statusOptions = [
-    { value: '', label: 'All Statuses' },
-    { value: 'available', label: 'Available' },
-    { value: 'low_stock', label: 'Low Stock' },
-    { value: 'out_of_stock', label: 'Out of Stock' }
+    { value: '', label: t('All Statuses') },
+    { value: 'available', label: t('Available') },
+    { value: 'low_stock', label: t('Low Stock') },
+    { value: 'out_of_stock', label: t('Out of Stock') }
   ];
 
-  let warehouseOptions: Option[] = [{ value: '', label: 'All Warehouses' }];
+  let warehouseOptions: Option[] = [{ value: '', label: t('All Warehouses') }];
 
   const columns = [
     { key: 'sku', label: 'SKU', sortable: true },
-    { key: 'product', label: 'Product', sortable: true },
-    { key: 'warehouse', label: 'Warehouse', sortable: true },
-    { key: 'quantity', label: 'Qty', sortable: true },
-    { key: 'reserved', label: 'Reserved', sortable: true },
-    { key: 'available', label: 'Available', sortable: true },
-    { key: 'status', label: 'Status', sortable: true },
-    { key: 'actions', label: 'Actions', sortable: false }
+    { key: 'product', label: t('Product'), sortable: true },
+    { key: 'warehouse', label: t('Warehouse'), sortable: true },
+    { key: 'quantity', label: t('Qty'), sortable: true },
+    { key: 'reserved', label: t('Reserved'), sortable: true },
+    { key: 'available', label: t('Available'), sortable: true },
+    { key: 'status', label: t('Status'), sortable: true },
+    { key: 'actions', label: t('Actions'), sortable: false }
   ];
 
   function getStatusVariant(status: string | undefined): 'green' | 'yellow' | 'red' {
@@ -60,7 +61,7 @@
       totalItems = response.total;
       totalPages = response.totalPages;
     } catch (err) {
-      error = errorMessage(err, 'Failed to load inventory');
+      error = errorMessage(err, t('Failed to load inventory'));
     } finally {
       loading = false;
     }
@@ -82,23 +83,23 @@
 
   onMount(async () => {
     loadInventory();
-    warehouseOptions = await loadWarehouses('All Warehouses');
+    warehouseOptions = await loadWarehouses(t('All Warehouses'));
   });
 </script>
 
 <svelte:head>
-  <title>Inventory | ERP System</title>
+  <title>{t('Inventory')} | ERP System</title>
 </svelte:head>
 
 <div class="page-container">
   <div class="page-header">
     <div class="header-content">
-      <h1 class="page-title">Inventory</h1>
-      <p class="page-description">Track stock levels and manage inventory across warehouses</p>
+      <h1 class="page-title">{t('Inventory')}</h1>
+      <p class="page-description">{t('Track stock levels and manage inventory across warehouses')}</p>
     </div>
     <div class="header-actions">
       <Button variant="primary" on:click={() => goto('/inventory/adjustments/new')}>
-        New Adjustment
+        {t('New Adjustment')}
       </Button>
     </div>
   </div>
@@ -115,9 +116,9 @@
         <div class="filter-item search-filter">
           <Input
             id="search"
-            label="Search"
+            label={t('Search')}
             type="search"
-            placeholder="Search by SKU or product name..."
+            placeholder={t('Search by SKU or product name...')}
             bind:value={searchQuery}
             on:keydown={(e) => e.key === 'Enter' && handleSearch()}
           />
@@ -125,7 +126,7 @@
         <div class="filter-item">
           <Select
             id="status"
-            label="Status"
+            label={t('Status')}
             options={statusOptions}
             bind:value={statusFilter}
             on:change={() => handleSearch()}
@@ -134,7 +135,7 @@
         <div class="filter-item">
           <Select
             id="warehouse"
-            label="Warehouse"
+            label={t('Warehouse')}
             options={warehouseOptions}
             bind:value={warehouseFilter}
             on:change={() => handleSearch()}
@@ -142,7 +143,7 @@
         </div>
         <div class="filter-item">
           <Button variant="secondary" on:click={handleSearch}>
-            Search
+            {t('Search')}
           </Button>
         </div>
       </div>
@@ -151,14 +152,14 @@
     {#if loading}
       <div class="loading-container">
         <Spinner size="lg" />
-        <p>Loading inventory...</p>
+        <p>{t('Loading inventory...')}</p>
       </div>
     {:else if items.length === 0}
       <div class="empty-container">
         <svg class="w-16 h-16 text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
         </svg>
-        <p class="text-gray-500">No inventory items found</p>
+        <p class="text-gray-500">{t('No inventory items found')}</p>
       </div>
     {:else}
       <Table {columns}>
@@ -175,13 +176,13 @@
               </td>
               <td>
                 <Badge variant={getStatusVariant(item.status)}>
-                  {(item.status ?? '').replaceAll('_', ' ')}
+                  {value(item.status)}
                 </Badge>
               </td>
               <td>
                 <div class="actions-cell">
                   <Button variant="ghost" size="sm">
-                    View
+                    {t('View')}
                   </Button>
                 </div>
               </td>

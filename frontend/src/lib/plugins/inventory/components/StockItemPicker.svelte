@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import { onDestroy, onMount } from 'svelte';
   import Input from '$lib/shared/components/forms/Input.svelte';
   import Select from '$lib/shared/components/forms/Select.svelte';
@@ -28,7 +29,7 @@
         item = null;
       }
     } catch (err) {
-      loadError = errorMessage(err, 'Failed to load stock');
+      loadError = errorMessage(err, t('Failed to load stock'));
     }
   }
 
@@ -39,21 +40,21 @@
 
   $: options = items.map((i) => ({
     value: i.id,
-    label: `${i.sku} · ${i.productName} · ${i.warehouseName}${i.location ? ` ${i.location}` : ''} (${i.availableQuantity} of ${i.quantity} available)`
+    label: t('{0} · {1} · {2}{3} ({4} of {5} available)', i.sku, i.productName, i.warehouseName, i.location ? ` ${i.location}` : '', i.availableQuantity, i.quantity)
   }));
 
   onMount(load);
   onDestroy(() => clearTimeout(timer));
 </script>
 
-<Input id="itemSearch" label="Find product" type="search" placeholder="SKU or name" bind:value={search} on:input={searchSoon} />
+<Input id="itemSearch" label={t('Find product')} type="search" placeholder={t('SKU or name')} bind:value={search} on:input={searchSoon} />
 <Select
   id="stockItem"
-  label="Stock item"
+  label={t('Stock item')}
   required
   {options}
   bind:value={itemId}
-  placeholder={items.length ? 'Select a stock item' : 'No stock found'}
+  placeholder={items.length ? t('Select a stock item') : t('No stock found')}
   error={error || loadError}
   on:change={() => (item = items.find((i) => i.id === itemId) ?? null)}
 />

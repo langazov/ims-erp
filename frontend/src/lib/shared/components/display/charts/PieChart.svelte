@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { decimal, locale, t } from '$lib/i18n';
   import { cn } from '$lib/shared/utils/helpers';
 
   interface PieSlice {
@@ -109,7 +110,7 @@
   }
 
   $: slices = generateSlices(data, total);
-  $: centerText = donut ? `${Math.round(total).toLocaleString()}` : '';
+  $: centerText = donut ? `${Math.round(total).toLocaleString(locale)}` : '';
 </script>
 
 <div class={cn('bg-white dark:bg-gray-800 rounded-lg shadow p-6', className)}>
@@ -121,7 +122,7 @@
     <div class="relative" style="width: {size}px; height: {size}px;">
       {#if data.length === 0 || total === 0}
         <div class="flex items-center justify-center h-full text-gray-500 dark:text-gray-400">
-          No data available
+          {t('No data available')}
         </div>
       {:else}
         <svg
@@ -168,7 +169,7 @@
               {slice.label}
               {#if showValues}
                 <span class="text-gray-400 dark:text-gray-500">
-                  ({slice.percentage.toFixed(1)}%)
+                  ({decimal(slice.percentage, 1)}%)
                 </span>
               {/if}
             </span>

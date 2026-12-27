@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { locale, t, value } from '$lib/i18n';
   import { onMount } from 'svelte';
   import { page } from '$lib/router';
   import { goto } from '$lib/router';
@@ -27,7 +28,7 @@
     try {
       user = await getUserById(userId);
     } catch (err) {
-      error = err instanceof Error ? err.message : 'Failed to load user';
+      error = err instanceof Error ? err.message : t('Failed to load user');
     } finally {
       loading = false;
     }
@@ -53,8 +54,8 @@
   }
 
   function formatDate(dateStr: string | null): string {
-    if (!dateStr) return 'Never';
-    return new Date(dateStr).toLocaleDateString('en-US', {
+    if (!dateStr) return t('Never');
+    return new Date(dateStr).toLocaleDateString(locale, {
       year: 'numeric',
       month: 'long',
       day: 'numeric',
@@ -77,7 +78,7 @@
       await deleteUser(userId);
       goto('/users');
     } catch (err) {
-      error = err instanceof Error ? err.message : 'Failed to delete user';
+      error = err instanceof Error ? err.message : t('Failed to delete user');
       deleting = false;
       showDeleteModal = false;
     }
@@ -93,20 +94,20 @@
 </script>
 
 <svelte:head>
-  <title>{user ? user.name : 'User Details'} | ERP System</title>
+  <title>{user ? user.name : t('User Details')} | ERP System</title>
 </svelte:head>
 
 <div class="page-container">
   {#if loading}
     <div class="loading-container">
       <Spinner size="lg" />
-      <p>Loading user details...</p>
+      <p>{t('Loading user details...')}</p>
     </div>
   {:else if error}
     <div class="error-container">
       <Alert variant="error">{error}</Alert>
       <Button variant="secondary" on:click={handleBack}>
-        Back to Users
+        {t('Back to Users')}
       </Button>
     </div>
   {:else if user}
@@ -118,10 +119,10 @@
             <h1 class="page-title">{user.name}</h1>
             <div class="header-badges">
               <Badge variant={getRoleVariant(user.role)} size="md">
-                {user.role}
+                {value(user.role)}
               </Badge>
               <Badge variant={getStatusVariant(user.status)} size="md">
-                {user.status}
+                {value(user.status)}
               </Badge>
             </div>
           </div>
@@ -130,39 +131,39 @@
       </div>
       <div class="header-actions">
         <Button variant="secondary" on:click={handleEdit}>
-          Edit
+          {t('Edit')}
         </Button>
         <Button variant="danger" on:click={handleDelete}>
-          Delete
+          {t('Delete')}
         </Button>
       </div>
     </div>
 
     <div class="details-grid">
       <Card>
-        <h2 class="section-title">User Information</h2>
+        <h2 class="section-title">{t('User Information')}</h2>
         <dl class="info-list">
           <div class="info-item">
-            <dt>Full Name</dt>
+            <dt>{t('Full Name')}</dt>
             <dd>{user.name}</dd>
           </div>
           <div class="info-item">
-            <dt>Email</dt>
+            <dt>{t('Email')}</dt>
             <dd>{user.email}</dd>
           </div>
           <div class="info-item">
-            <dt>Role</dt>
+            <dt>{t('Role')}</dt>
             <dd>
               <Badge variant={getRoleVariant(user.role)}>
-                {user.role}
+                {value(user.role)}
               </Badge>
             </dd>
           </div>
           <div class="info-item">
-            <dt>Status</dt>
+            <dt>{t('Status')}</dt>
             <dd>
               <Badge variant={getStatusVariant(user.status)}>
-                {user.status}
+                {value(user.status)}
               </Badge>
             </dd>
           </div>
@@ -170,41 +171,41 @@
       </Card>
 
       <Card>
-        <h2 class="section-title">Activity</h2>
+        <h2 class="section-title">{t('Activity')}</h2>
         <dl class="info-list">
           <div class="info-item">
-            <dt>Last Login</dt>
+            <dt>{t('Last Login')}</dt>
             <dd>{formatDate(user.lastLogin)}</dd>
           </div>
           <div class="info-item">
-            <dt>Created</dt>
+            <dt>{t('Created')}</dt>
             <dd>{formatDate(user.createdAt)}</dd>
           </div>
           <div class="info-item">
-            <dt>Last Updated</dt>
+            <dt>{t('Last Updated')}</dt>
             <dd>{formatDate(user.updatedAt)}</dd>
           </div>
         </dl>
       </Card>
 
       <Card class="full-width">
-        <h2 class="section-title">System Information</h2>
+        <h2 class="section-title">{t('System Information')}</h2>
         <dl class="info-list">
           <div class="info-item">
-            <dt>User ID</dt>
+            <dt>{t('User ID')}</dt>
             <dd class="mono">{user.id}</dd>
           </div>
           <div class="info-item">
-            <dt>Tenant ID</dt>
+            <dt>{t('Tenant ID')}</dt>
             <dd class="mono">{user.tenantId}</dd>
           </div>
           <div class="info-item">
-            <dt>Avatar</dt>
+            <dt>{t('Avatar')}</dt>
             <dd>
               {#if user.avatar}
-                <span class="text-green-600">Uploaded</span>
+                <span class="text-green-600">{t('Uploaded')}</span>
               {:else}
-                <span class="text-gray-500">Not set</span>
+                <span class="text-gray-500">{t('Not set')}</span>
               {/if}
             </dd>
           </div>
@@ -212,23 +213,23 @@
       </Card>
     </div>
   {:else}
-    <Alert variant="error">User not found</Alert>
+    <Alert variant="error">{t('User not found')}</Alert>
   {/if}
 </div>
 
 <Modal
   bind:open={showDeleteModal}
-  title="Delete User"
+  title={t('Delete User')}
   size="sm"
 >
-  <p>Are you sure you want to delete <strong>{user?.name}</strong>? This action cannot be undone.</p>
+  <p>{t('Are you sure you want to delete')} <strong>{user?.name}</strong>{t('? This action cannot be undone.')}</p>
   
   <svelte:fragment slot="footer" let:close>
     <Button variant="secondary" on:click={() => { close(); showDeleteModal = false; }} disabled={deleting}>
-      Cancel
+      {t('Cancel')}
     </Button>
     <Button variant="danger" on:click={confirmDelete} loading={deleting}>
-      {deleting ? 'Deleting...' : 'Delete'}
+      {deleting ? t('Deleting...') : t('Delete')}
     </Button>
   </svelte:fragment>
 </Modal>

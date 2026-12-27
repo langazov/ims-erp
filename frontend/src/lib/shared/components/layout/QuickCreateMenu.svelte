@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import { createEventDispatcher } from 'svelte';
   import { fly, scale } from 'svelte/transition';
   import { clickOutside } from '$lib/shared/utils/helpers';
@@ -13,12 +14,12 @@
   }
 
   const quickActions: QuickAction[] = [
-    { id: 'client', label: 'New Client', icon: '👤', href: '/clients/new', category: 'crm' },
-    { id: 'order', label: 'New Order', icon: '📦', href: '/orders/new', category: 'sales' },
-    { id: 'invoice', label: 'New Invoice', icon: '📄', href: '/invoices/new', category: 'finance' },
-    { id: 'product', label: 'New Product', icon: '🏷️', href: '/products/new', category: 'inventory' },
-    { id: 'payment', label: 'Record Payment', icon: '💳', href: '/payments/new', category: 'finance' },
-    { id: 'warehouse', label: 'Warehouse Operation', icon: '🏭', href: '/warehouse', category: 'inventory' },
+    { id: 'client', label: t('New Client'), icon: '👤', href: '/clients/new', category: 'crm' },
+    { id: 'order', label: t('New Order'), icon: '📦', href: '/orders/new', category: 'sales' },
+    { id: 'invoice', label: t('New Invoice'), icon: '📄', href: '/invoices/new', category: 'finance' },
+    { id: 'product', label: t('New Product'), icon: '🏷️', href: '/products/new', category: 'inventory' },
+    { id: 'payment', label: t('Record Payment'), icon: '💳', href: '/payments/new', category: 'finance' },
+    { id: 'warehouse', label: t('Warehouse Operation'), icon: '🏭', href: '/warehouse', category: 'inventory' },
   ];
 
   const dispatch = createEventDispatcher();
@@ -50,10 +51,10 @@
 
   function getCategoryLabel(category: QuickAction['category']): string {
     const labels = {
-      sales: 'Sales',
-      inventory: 'Inventory',
+      sales: t('Sales'),
+      inventory: t('Inventory'),
       crm: 'CRM',
-      finance: 'Finance',
+      finance: t('Finance'),
     };
     return labels[category];
   }
@@ -76,7 +77,7 @@
     class="fab-button"
     class:open={isOpen}
     on:click={toggleMenu}
-    aria-label="Quick create"
+    aria-label={t('Quick create')}
     aria-expanded={isOpen}
   >
     <svg class="fab-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -91,8 +92,8 @@
       transition:fly={{ y: 20, duration: 200 }}
     >
       <div class="dropdown-header">
-        <h3 class="header-title">Quick Create</h3>
-        <p class="header-subtitle">Create new items quickly</p>
+        <h3 class="header-title">{t('Quick Create')}</h3>
+        <p class="header-subtitle">{t('Create new items quickly')}</p>
       </div>
 
       <div class="actions-container">
@@ -115,7 +116,7 @@
       </div>
 
       <div class="dropdown-footer">
-        <span class="keyboard-hint">Press <kbd>Q</kbd> to open</span>
+        <span class="keyboard-hint">{t('Press')} <kbd>Q</kbd> {t('to open')}</span>
       </div>
     </div>
   {/if}

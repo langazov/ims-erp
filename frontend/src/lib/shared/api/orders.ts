@@ -18,6 +18,8 @@ export interface Order {
   trackingNumber: string;
   carrier: string;
   invoiceId: string | null;
+  projectId: string | null;
+  projectName: string;
   notes: string;
   createdAt: string;
   updatedAt: string;
@@ -44,6 +46,7 @@ export interface Address {
 export interface OrderFilter {
   status?: OrderStatus;
   clientId?: string;
+  projectId?: string;
   search?: string;
   page?: number;
   pageSize?: number;
@@ -77,6 +80,7 @@ export async function createOrder(data: {
   shippingAddress?: Address;
   /** Percent */
   taxRate?: number;
+  projectId?: string;
   notes?: string;
 }): Promise<Order> {
   return api.post(`${BASE_PATH}`, data);
@@ -84,6 +88,11 @@ export async function createOrder(data: {
 
 export async function updateOrderStatus(id: string, status: OrderStatus, trackingNumber?: string): Promise<Order> {
   return api.patch(`${BASE_PATH}/${id}`, { status, trackingNumber: trackingNumber || undefined });
+}
+
+/** Also moves the invoice of the order. */
+export async function setOrderProject(id: string, projectId: string | null): Promise<Order> {
+  return api.put(`${BASE_PATH}/${id}/project`, { projectId });
 }
 
 /** Creates a draft invoice with the lines of an order. */

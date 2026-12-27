@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { locale, t } from '$lib/i18n';
   import { onMount } from 'svelte';
   import BarChart from '$lib/shared/components/display/charts/BarChart.svelte';
   import LineChart from '$lib/shared/components/display/charts/LineChart.svelte';
@@ -17,18 +18,18 @@
   let error = '';
 
   /** Dates come without a time, so they are read as UTC. */
-  const label = (date: string, options: Intl.DateTimeFormatOptions) => new Date(date).toLocaleDateString('en-US', { ...options, timeZone: 'UTC' });
+  const dayLabel = (date: string, options: Intl.DateTimeFormatOptions) => new Date(date).toLocaleDateString(locale, { ...options, timeZone: 'UTC' });
 
-  $: revenueData = (revenue?.current ?? []).slice(-Number(months)).map((point) => ({ label: label(point.date, { month: 'short' }), value: point.value }));
+  $: revenueData = (revenue?.current ?? []).slice(-Number(months)).map((point) => ({ label: dayLabel(point.date, { month: 'short' }), value: point.value }));
   $: orderSeries = [
-    { name: 'Created', data: (sales?.orders ?? []).map((day) => ({ x: label(day.date, { month: 'short', day: 'numeric' }), y: day.created })), color: '#3b82f6' },
-    { name: 'Delivered', data: (sales?.orders ?? []).map((day) => ({ x: label(day.date, { month: 'short', day: 'numeric' }), y: day.delivered })), color: '#10b981' }
+    { name: t('Orders created'), data: (sales?.orders ?? []).map((day) => ({ x: dayLabel(day.date, { month: 'short', day: 'numeric' }), y: day.created })), color: '#3b82f6' },
+    { name: t('Orders delivered'), data: (sales?.orders ?? []).map((day) => ({ x: dayLabel(day.date, { month: 'short', day: 'numeric' }), y: day.delivered })), color: '#10b981' }
   ];
   $: categories = topCategories(sales?.categories ?? []);
   $: stock = sales && [
-    { label: 'In Stock', value: sales.stock.available, color: '#10b981' },
-    { label: 'Low Stock', value: sales.stock.low, color: '#f59e0b' },
-    { label: 'Out of Stock', value: sales.stock.out, color: '#ef4444' }
+    { label: t('In Stock'), value: sales.stock.available, color: '#10b981' },
+    { label: t('Low Stock'), value: sales.stock.low, color: '#f59e0b' },
+    { label: t('Out of Stock'), value: sales.stock.out, color: '#ef4444' }
   ].filter((slice) => slice.value > 0);
   $: products = sales?.products ?? [];
 
@@ -36,7 +37,7 @@
   function topCategories(all: SalesReport['categories']) {
     const slices = all.filter((c) => c.amount > 0).map((c) => ({ label: c.category, value: c.amount }));
     const rest = slices.slice(COLORS.length - 1).reduce((sum, slice) => sum + slice.value, 0);
-    const shown = slices.length > COLORS.length ? [...slices.slice(0, COLORS.length - 1), { label: 'All others', value: Math.round(rest * 100) / 100 }] : slices;
+    const shown = slices.length > COLORS.length ? [...slices.slice(0, COLORS.length - 1), { label: t('All others'), value: Math.round(rest * 100) / 100 }] : slices;
     return shown.map((slice, i) => ({ ...slice, color: COLORS[i] }));
   }
 
@@ -44,7 +45,7 @@
     try {
       [sales, revenue] = await Promise.all([getSales('month'), getRevenueTimeSeries('monthly')]);
     } catch (err) {
-      error = errorMessage(err, 'Failed to load the charts');
+      error = errorMessage(err, t('Failed to load the charts'));
     } finally {
       loading = false;
     }
@@ -59,12 +60,12 @@
       <Card>
         <div class="widget-header">
           <div>
-            <h3 class="widget-title">Revenue</h3>
-            <p class="widget-subtitle">Payments received per month, less refunds</p>
+            <h3 class="widget-title">{t('Revenue')}</h3>
+            <p class="widget-subtitle">{t('Payments received per month, less refunds')}</p>
           </div>
-          <select class="period-select" bind:value={months} aria-label="Period">
-            <option value="6">Last 6 months</option>
-            <option value="12">Last 12 months</option>
+          <select class="period-select" bind:value={months} aria-label={t('Period')}>
+            <option value="6">{t('Last 6 months')}</option>
+            <option value="12">{t('Last 12 months')}</option>
           </select>
         </div>
         {#if loading}
@@ -79,8 +80,8 @@
       <Card>
         <div class="widget-header">
           <div>
-            <h3 class="widget-title">Orders</h3>
-            <p class="widget-subtitle">Created and delivered per day, last two weeks</p>
+            <h3 class="widget-title">{t('Orders')}</h3>
+            <p class="widget-subtitle">{t('Created and delivered per day, last two weeks')}</p>
           </div>
         </div>
         {#if loading}
@@ -95,8 +96,8 @@
       <Card>
         <div class="widget-header">
           <div>
-            <h3 class="widget-title">Sales by Category</h3>
-            <p class="widget-subtitle">Ordered this month</p>
+            <h3 class="widget-title">{t('Sales by Category')}</h3>
+            <p class="widget-subtitle">{t('Ordered this month')}</p>
           </div>
         </div>
         {#if loading}
@@ -104,7 +105,7 @@
         {:else if categories.length}
           <DonutChart data={categories} size={240} donutWidth={50} />
         {:else}
-          <p class="empty">No sales this month</p>
+          <p class="empty">{t('No sales this month')}</p>
         {/if}
       </Card>
     </div>
@@ -113,8 +114,8 @@
       <Card>
         <div class="widget-header">
           <div>
-            <h3 class="widget-title">Inventory Status</h3>
-            <p class="widget-subtitle">Products by current stock</p>
+            <h3 class="widget-title">{t('Inventory Status')}</h3>
+            <p class="widget-subtitle">{t('Products by current stock')}</p>
           </div>
         </div>
         {#if loading}
@@ -122,7 +123,7 @@
         {:else if stock?.length}
           <DonutChart data={stock} size={240} donutWidth={50} />
         {:else}
-          <p class="empty">No products with tracked stock</p>
+          <p class="empty">{t('No products with tracked stock')}</p>
         {/if}
       </Card>
     </div>
@@ -131,10 +132,10 @@
       <Card>
         <div class="widget-header">
           <div>
-            <h3 class="widget-title">Top Products</h3>
-            <p class="widget-subtitle">Most ordered this month</p>
+            <h3 class="widget-title">{t('Top Products')}</h3>
+            <p class="widget-subtitle">{t('Most ordered this month')}</p>
           </div>
-          <a href="/products" class="view-all-link">View all →</a>
+          <a href="/products" class="view-all-link">{t('View all →')}</a>
         </div>
         {#if loading}
           <div class="skeleton-list">
@@ -153,10 +154,10 @@
                     <div class="product-progress" style="width: {(product.quantity / products[0].quantity) * 100}%"></div>
                   </div>
                 </div>
-                <span class="product-value">{product.quantity} sold</span>
+                <span class="product-value">{t('{0} sold', product.quantity)}</span>
               </div>
             {:else}
-              <p class="empty">No sales this month</p>
+              <p class="empty">{t('No sales this month')}</p>
             {/each}
           </div>
         {/if}

@@ -64,6 +64,15 @@ const PAGES = [
   '/bills/vat-ledger',
   '/bills/1',
   '/bills/1/edit',
+  '/time',
+  '/time/approvals',
+  '/time/projects',
+  '/time/projects/new',
+  '/time/projects/1',
+  '/time/projects/1/edit',
+  '/time/positions',
+  '/time/billing',
+  '/time/reports',
   '/documents',
   '/documents/upload',
   '/documents/search',
@@ -85,15 +94,22 @@ const record = {
   clientName: 'C', invoiceNumber: 'INV-1', invoiceId: '1', paymentNumber: 'PAY-1', subtotal: 10, tax: 0,
   total: 10, amount: 10, amountPaid: 0, amountDue: 10, currency: 'USD', method: 'card', notes: '',
   mimeType: 'application/pdf', size: 1, url: '', thumbnailUrl: null, ocrText: null, entityType: null, entityId: null,
-  number: 'B-1', supplierId: '1', source: 'manual', payable: 10, warnings: ['Check it'], seller: { name: 'S', vatNumber: '', address }, iban: '', vatPeriod: '', vatCredit: '',
+  projects: [{ id: '1', name: 'P' }], projectId: '1', projectName: 'P', number: 'B-1', supplierId: '1', source: 'manual', payable: 10, warnings: ['Check it'], seller: { name: 'S', vatNumber: '', address }, iban: '', vatPeriod: '', vatCredit: '',
   uploadedBy: 'U', movementType: 'receipt', reference: 'REC-1', toWarehouseId: null, createdByName: 'U', operationCount: 0, sortOrder: 0, salePrice: null, trackStock: true, permissions: ['*'], userCount: 1, isSystem: true, unitCost: 5, totalValue: 25, module: 'order', action: 'created', entityName: 'ORD-1', detail: '', userEmail: 'u@example.com', zone: '', aisle: '', rack: '', bin: '', isActive: true, variants: [], slug: 'code-1', parentId: null, terms: '', taxRate: 0, refundedAmount: 0, paidAt: now, ocrConfidence: 0, processingNote: '', issueDate: now, dueDate: now, createdAt: now, updatedAt: now
 };
+
+const today = new Date().toLocaleDateString('sv-SE');
+const project = { id: '1', name: 'P', clientId: '1', clientName: 'C', description: '', status: 'active', currency: 'EUR', purchaseOrder: '', billing: 'hourly', members: [{ userId: '1', userName: 'U', positionId: '1', positionName: 'P', rate: 5 }] };
+const timeEntry = { projectId: '1', projectName: 'P', userId: '1', userName: 'U', positionId: '1', positionName: 'P', date: today, minutes: 90, description: '', billable: false, rejectReason: 'C', invoiced: false };
+const totals = { minutes: 90, billableMinutes: 60, approvedMinutes: 60, invoicedMinutes: 0, value: { EUR: 50 }, invoiced: { EUR: 0 } };
+
+const projectRecord = { id: '1', number: 'N-1', status: 'pending', date: '2026-01-01T00:00:00Z', currency: 'EUR', amount: 5 };
 
 async function signIn(page: Page): Promise<void> {
   await page.addInitScript(() => {
     const user = {
       id: '1', tenantId: 't1', email: 'admin@example.com', firstName: 'Ada', lastName: 'Min',
-      role: 'admin', tenantRole: 'admin', permissions: [], status: 'active'
+      role: 'admin', tenantRole: 'admin', permissions: ['*'], status: 'active'
     };
     const tokens = { accessToken: 'test', refreshToken: 'test', tokenType: 'Bearer' };
     localStorage.setItem('auth_state', JSON.stringify({ user, tokens, sessionId: 's1', isAuthenticated: true }));
@@ -119,6 +135,14 @@ async function stubApi(page: Page): Promise<void> {
     else if (/^(warehouses\/1\/(locations|operations)|analytics\/(top-clients|payment-methods)|search|notifications|products\/categories|products\/1\/variants|inventory\/low-stock)$/.test(path)) json = [];
     else if (path === 'invoices/company') json = { ...record, vatNumber: '', registrationNumber: '', iban: '', bic: '', electronicAddress: '', numbering: 'yearly', currency: 'EUR' };
     else if (path === 'bills/vat-ledger') json = { period: '2026-01', currency: 'EUR', entries: [], total: { fullBase: 0, fullVat: 0, partialBase: 0, partialVat: 0, noCreditBase: 0, noCreditVat: 0, selfAssessedBase: 0 } };
+    else if (path === 'time/timer') return route.fulfill({ status: 204, headers });
+    else if (path === 'time/people' || path === 'time/positions') json = [{ id: '1', name: 'P', rate: 5 }];
+    else if (path === 'time/projects') json = { data: [project], total: 1, page: 1, pageSize: 20, totalPages: 1 };
+    else if (path === 'time/projects/1') json = project;
+    else if (path === 'time/projects/1/summary') json = { time: totals, orders: [projectRecord], invoices: [{ ...projectRecord, status: 'draft' }, { ...projectRecord, id: '2', type: 'credit_note', status: 'issued', amount: -5 }], bills: [{ ...projectRecord, status: 'approved' }], ordered: { USD: 5 }, invoiced: { EUR: 5 }, drafts: { EUR: 5 }, unbilled: { EUR: 5 }, costs: { EUR: 5 }, balance: { EUR: 0 } };
+    else if (path === 'time/entries') json = { data: ['draft', 'submitted', 'approved', 'rejected'].map((status) => ({ ...timeEntry, id: status, status })), total: 4, page: 1, pageSize: 20, totalPages: 1 };
+    else if (path === 'time/unbilled') json = { projects: [{ ...project, minutes: 90, pendingMinutes: 30, value: 10 }], releasable: [{ id: '1', number: 'INV-1', minutes: 60 }, { id: '2', number: '', minutes: 60 }] };
+    else if (path === 'time/report') json = { total: totals, developers: [{ ...totals, id: '1', name: 'U', days: 1, projects: [], positions: [] }], projects: [{ ...totals, id: '1', name: 'P' }], positions: [], days: [{ date: today, minutes: 90, billableMinutes: 60 }] };
     else if (path === 'roles') json = [record];
     else if (path === 'analytics/revenue') json = { current: [{ date: '2026-01-01', value: 5 }], previous: [], period: 'monthly' };
     else if (path === 'analytics/sales') json = { orders: [{ date: '2026-01-01', created: 1, delivered: 0 }], products: [], categories: [], stock: { available: 1, low: 0, out: 0 } };
@@ -206,4 +230,40 @@ test('unknown URLs show the 404 page', async ({ page }) => {
   await signIn(page);
   await page.goto('/nope');
   await expect(page.locator('.error-code')).toHaveText('404');
+});
+
+// Values of the stubs, names and abbreviations that are the same in Bulgarian
+const LATIN = new Set(
+  `${JSON.stringify(record)} ERP System Ada Min Smoke Record IMS Team Stripe Peppol English SKU PDF CSV TSV XML IBAN BIC EUR USD INV PROD Word Excel PowerPoint Enter
+  active inactive suspended name email phone status creditLimit clients vie example com contact acme Acme Corp NaN`.match(/[A-Za-z]+/g)
+);
+
+for (const path of ['/login', '/forgot-password', '/reset-password?token=1', ...PAGES]) {
+  test(`is in Bulgarian: ${path}`, async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('language', 'bg'));
+    if (PAGES.includes(path)) await signIn(page);
+    await page.goto(path);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'bg');
+    await page.waitForLoadState('networkidle');
+    await expect(page.locator('.page-loading')).toHaveCount(0);
+    const text = await page.evaluate(() => {
+      const attributes = ['placeholder', 'title', 'aria-label', 'alt'];
+      const hints = [...document.querySelectorAll('body *')].flatMap((e) => attributes.map((name) => e.getAttribute(name) ?? ''));
+      return [document.title, document.body.innerText, ...hints].join('\n');
+    });
+    expect(text).toMatch(/[а-я]{4}/);
+    const lines = text.split('\n').filter((line) => (line.match(/[A-Za-z]{3,}/g) ?? []).some((word) => !LATIN.has(word)));
+    expect([...new Set(lines)]).toEqual([]);
+  });
+}
+
+test('the language can be changed and is remembered', async ({ page }) => {
+  await page.goto('/login');
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
+  await page.getByRole('button', { name: 'Български' }).click();
+  await expect(page.getByRole('button', { name: 'Вход', exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Вход', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'English' }).click();
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
 });

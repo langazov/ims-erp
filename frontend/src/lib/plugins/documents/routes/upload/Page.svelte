@@ -1,9 +1,10 @@
 <script lang="ts">
+  import { plural, t } from '$lib/i18n';
   import { FILE_EXTENSIONS, fileProblem, formatFileSize, MAX_FILE_SIZE, typeOptions } from '$lib/plugins/documents/format';
   import { toast } from '$lib/shared/stores/toast';
   import { uploadDocument, type DocumentType } from '$lib/shared/api/documents';
   import { errorMessage } from '$lib/shared/api';
-  import { goto } from '$lib/router';
+  import { goto, page } from '$lib/router';
   import Button from '$lib/shared/components/forms/Button.svelte';
   import Input from '$lib/shared/components/forms/Input.svelte';
   import Select from '$lib/shared/components/forms/Select.svelte';
@@ -25,6 +26,8 @@
     preview?: string;
   }
 
+  const projectId = $page.url.searchParams.get('projectId');
+  const back = projectId ? `/time/projects/${projectId}` : '/documents';
   let files: UploadFile[] = [];
   let documentType: string = '';
   let description = '';
@@ -34,7 +37,7 @@
   let uploading = false;
   let error: string | null = null;
 
-  const types = [{ value: '', label: 'Select document type' }, ...typeOptions];
+  const types = [{ value: '', label: t('Select document type') }, ...typeOptions];
 
 
 
@@ -141,13 +144,13 @@
 
   async function handleSubmit() {
     if (!documentType) {
-      error = 'Please select a document type';
+      error = t('Please select a document type');
       return;
     }
     // Files that failed on the server can be sent again; files of a wrong type or size cannot.
     const waiting = files.filter((f) => f.status !== 'completed' && !fileProblem(f.file));
     if (waiting.length === 0) {
-      error = files.length ? 'No valid files to upload' : 'Please select at least one file to upload';
+      error = files.length ? t('No valid files to upload') : t('Please select at least one file to upload');
       return;
     }
     addTag();
@@ -156,23 +159,23 @@
     for (const { id, file } of waiting) {
       update(id, { status: 'uploading', error: undefined });
       try {
-        await uploadDocument(file, { type: documentType as DocumentType, description: description.trim(), tags });
+        await uploadDocument(file, { type: documentType as DocumentType, description: description.trim(), tags, ...(projectId ? { entityType: 'project', entityId: projectId } : {}) });
         update(id, { status: 'completed' });
       } catch (err) {
-        update(id, { status: 'error', error: errorMessage(err, 'Upload failed') });
+        update(id, { status: 'error', error: errorMessage(err, t('Upload failed')) });
       }
     }
     uploading = false;
     if (files.every((f) => f.status === 'completed')) {
-      toast.success(files.length === 1 ? 'Document uploaded' : `${files.length} documents uploaded`);
-      goto('/documents');
+      toast.success(plural(files.length, 'Document uploaded', '{0} documents uploaded'));
+      goto(back);
     } else {
-      error = 'Some files were not uploaded. See the reasons below.';
+      error = t('Some files were not uploaded. See the reasons below.');
     }
   }
 
   function handleCancel() {
-    goto('/documents');
+    goto(back);
   }
 
   function getStatusIcon(status: string): string {
@@ -187,14 +190,14 @@
 </script>
 
 <svelte:head>
-  <title>Upload Documents | ERP System</title>
+  <title>{t('Upload Documents')} | ERP System</title>
 </svelte:head>
 
 <div class="page-container">
   <div class="page-header">
     <div class="header-content">
-      <h1 class="page-title">Upload Documents</h1>
-      <p class="page-description">Upload and organize your documents</p>
+      <h1 class="page-title">{t('Upload Documents')}</h1>
+      <p class="page-description">{t('Upload and organize your documents')}</p>
     </div>
   </div>
 
@@ -206,7 +209,7 @@
 
   <div class="upload-grid">
     <Card class="upload-card">
-      <h2 class="section-title">Select Files</h2>
+      <h2 class="section-title">{t('Select Files')}</h2>
       
       <!-- Drag and Drop Zone -->
       <div
@@ -237,17 +240,17 @@
         </svg>
         
         <p class="upload-text">
-          <span class="font-medium">Click to upload</span> or drag and drop
+          <span class="font-medium">{t('Click to upload')}</span> {t('or drag and drop')}
         </p>
         <p class="upload-hint">
-          PDF, Word, Excel, PowerPoint, text and images up to {formatFileSize(MAX_FILE_SIZE)}
+          {t('PDF, Word, Excel, PowerPoint, text and images up to {0}', formatFileSize(MAX_FILE_SIZE))}
         </p>
       </div>
 
       <!-- File List -->
       {#if files.length > 0}
         <div class="file-list">
-          <h3 class="file-list-title">Selected Files ({files.length})</h3>
+          <h3 class="file-list-title">{t('Selected Files ({0})', files.length)}</h3>
           
           {#each files as file (file.id)}
             <div class="file-item" class:has-error={file.status === 'error'}>
@@ -284,7 +287,7 @@
                     type="button"
                     class="remove-btn"
                     on:click={() => removeFile(file.id)}
-                    title="Remove file"
+                    title={t('Remove file')}
                   >
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
@@ -299,13 +302,13 @@
     </Card>
 
     <Card class="metadata-card">
-      <h2 class="section-title">Document Details</h2>
+      <h2 class="section-title">{t('Document Details')}</h2>
       
       <form on:submit|preventDefault={handleSubmit} class="metadata-form">
         <div class="form-group">
           <Select
             id="document-type"
-            label="Document Type"
+            label={t('Document Type')}
             options={types}
             bind:value={documentType}
             required
@@ -316,9 +319,9 @@
         <div class="form-group">
           <Textarea
             id="description"
-            label="Description"
+            label={t('Description')}
             bind:value={description}
-            placeholder="Add a description for these documents..."
+            placeholder={t('Add a description for these documents...')}
             rows={4}
             maxLength={500}
             disabled={uploading}
@@ -327,8 +330,8 @@
 
         <div class="form-group">
           <label class="tags-label" for="tags-input">
-            Tags
-            <span class="help-text">Press Enter to add tags</span>
+            {t('Tags')}
+            <span class="help-text">{t('Press Enter to add tags')}</span>
           </label>
           
           <div class="tags-input-container">
@@ -342,7 +345,7 @@
               id="tags-input"
               type="text"
               class="tags-input"
-              placeholder={tags.length === 0 ? 'Add tags...' : ''}
+              placeholder={tags.length === 0 ? t('Add tags...') : ''}
               bind:value={currentTag}
               on:keydown={handleTagKeydown}
               on:blur={addTag}
@@ -353,7 +356,7 @@
 
         <div class="form-actions">
           <Button variant="secondary" on:click={handleCancel} disabled={uploading}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button 
             variant="primary" 
@@ -361,7 +364,7 @@
             loading={uploading}
             disabled={files.length === 0 || !documentType}
           >
-            {uploading ? 'Uploading...' : `Upload ${files.length > 0 ? `(${files.filter(f => f.status === 'pending').length})` : ''}`}
+            {uploading ? t('Uploading...') : t('Upload {0}', files.length > 0 ? `(${files.filter(f => f.status === 'pending').length})` : '')}
           </Button>
         </div>
       </form>

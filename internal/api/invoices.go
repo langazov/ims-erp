@@ -5,12 +5,14 @@ import (
 	"context"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/ims-erp/system/internal/domain"
 	"github.com/ims-erp/system/internal/httpapi"
+	"github.com/ims-erp/system/internal/lang"
 	apperr "github.com/ims-erp/system/pkg/errors"
 	"github.com/shopspring/decimal"
 	"go.mongodb.org/mongo-driver/bson"
@@ -29,6 +31,7 @@ type invoiceItemView struct {
 	VATCategory      domain.VATCategory `json:"vatCategory"`
 	VATReason        string             `json:"vatReason"`
 	CreditedQuantity float64            `json:"creditedQuantity"`
+	ProjectID        *uuid.UUID         `json:"projectId"`
 }
 
 type invoiceView struct {
@@ -37,6 +40,7 @@ type invoiceView struct {
 	InvoiceNumber  string               `json:"invoiceNumber"`
 	ClientID       uuid.UUID            `json:"clientId"`
 	ClientName     string               `json:"clientName"`
+	Projects       []projectLink        `json:"projects"` // of the items
 	Status         domain.InvoiceStatus `json:"status"`
 	Items          []invoiceItemView    `json:"items"`
 	Subtotal       decimal.Decimal      `json:"subtotal"`
@@ -82,6 +86,7 @@ type invoiceInput struct {
 		UnitCode    string             `json:"unitCode"`
 		VATCategory domain.VATCategory `json:"vatCategory"` // needed when tax is 0
 		VATReason   string             `json:"vatReason"`
+		ProjectID   *uuid.UUID         `json:"projectId"`
 	} `json:"items"`
 	Currency *string `json:"currency"`
 	// IssueDate is today when it is left out.
@@ -111,6 +116,7 @@ func (a *API) RegisterInvoices(rt *httpapi.Router) {
 	rt.Handle("GET "+invoices+"/{id}/xml", "invoice:read", a.invoiceXML)
 	rt.Handle("GET "+invoices+"/{id}", "invoice:read", a.getInvoice)
 	rt.Handle("PATCH "+invoices+"/{id}", "invoice:write", a.updateInvoice)
+	rt.Handle("PUT "+invoices+"/{id}/project", "invoice:write", a.setInvoiceProject)
 	rt.Handle("DELETE "+invoices+"/{id}", "invoice:delete", a.deleteInvoice)
 	rt.Handle("POST "+invoices+"/{id}/pay", "payment:write", a.payInvoice)
 	rt.Handle("GET "+invoices+"/{id}/pdf", "invoice:read", a.invoiceFile)
@@ -131,8 +137,16 @@ func (a *API) invoiceViews(ctx context.Context, tenantID string, invoices []doma
 	if err != nil {
 		return nil, err
 	}
+	var projectIDs []uuid.UUID
+	for _, invoice := range invoices {
+		projectIDs = append(projectIDs, invoice.ProjectIDs()...)
+	}
+	projects, err := a.projectNames(ctx, tenantID, projectIDs)
+	if err != nil {
+		return nil, err
+	}
 	return mapSlice(invoices, func(i domain.Invoice) invoiceView {
-		return invoiceView{
+		return invoiceView{Projects: mapSlice(i.ProjectIDs(), func(id uuid.UUID) projectLink { return projectLink{id, projects[id]} }),
 			ID: i.ID, TenantID: i.TenantID, InvoiceNumber: i.InvoiceNumber, ClientID: i.ClientID, ClientName: clients[i.ClientID],
 			Status: invoiceStatus(&i), Subtotal: i.Subtotal, Discount: i.DiscountTotal, Tax: i.TaxTotal, Total: i.Total,
 			AmountPaid: i.AmountPaid, AmountDue: i.AmountDue, Currency: i.Currency, IssueDate: i.IssueDate, DueDate: i.DueDate,
@@ -141,7 +155,7 @@ func (a *API) invoiceViews(ctx context.Context, tenantID string, invoices []doma
 			TaxCurrency: i.TaxCurrency, TaxTotalLocal: i.TaxTotalLocal, VATBreakdown: i.VATBreakdown, Seller: i.Seller, Buyer: i.Buyer,
 			CreditedTotal: i.CreditedTotal, CorrectsID: i.CorrectsID, CorrectsNumber: i.CorrectsNumber, CreditReason: i.CreditReason, Delivery: i.Delivery,
 			Items: mapSlice(i.Lines, func(l domain.InvoiceLine) invoiceItemView {
-				return invoiceItemView{l.ID, l.Description, l.Quantity.InexactFloat64(), l.UnitPrice, l.Discount, l.TaxRate, l.Total, l.ProductID, l.UnitCode, l.VATCategory, l.VATReason, l.CreditedQuantity.InexactFloat64()}
+				return invoiceItemView{l.ID, l.Description, l.Quantity.InexactFloat64(), l.UnitPrice, l.Discount, l.TaxRate, l.Total, l.ProductID, l.UnitCode, l.VATCategory, l.VATReason, l.CreditedQuantity.InexactFloat64(), l.ProjectID}
 			}),
 		}
 	}), nil
@@ -167,6 +181,9 @@ func (a *API) listInvoices(r *httpapi.Request) (interface{}, error) {
 		if value := r.Query(field); value != "" {
 			filter[field] = value
 		}
+	}
+	if project := r.Query("projectId"); project != "" {
+		filter["lines.projectId"] = project
 	}
 	switch status := domain.InvoiceStatus(r.Query("status")); status {
 	case "":
@@ -330,7 +347,7 @@ func (in *invoiceInput) apply(i *domain.Invoice) error {
 			return apperr.InvalidArgument("item %d: the unit is not valid", n+1)
 		}
 		i.AddLine(domain.InvoiceLine{UnitCode: item.UnitCode, VATCategory: item.VATCategory, VATReason: strings.TrimSpace(item.VATReason), Description: strings.TrimSpace(item.Description), Quantity: item.Quantity, UnitPrice: item.UnitPrice,
-			Discount: item.Discount.Round(2), TaxRate: item.TaxRate, ProductID: item.ProductID, SortOrder: n + 1})
+			Discount: item.Discount.Round(2), TaxRate: item.TaxRate, ProductID: item.ProductID, ProjectID: item.ProjectID, SortOrder: n + 1})
 	}
 	return nil
 }
@@ -377,7 +394,7 @@ func (a *API) createInvoice(r *httpapi.Request) (interface{}, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := in.apply(invoice); err != nil {
+	if err := cmp.Or(in.apply(invoice), a.checkLineProjects(r, invoice)); err != nil {
 		return nil, err
 	}
 	if in.DueDate == nil {
@@ -422,7 +439,7 @@ func (a *API) invoiceOrder(r *httpapi.Request) (interface{}, error) {
 		taxRate = taxRate.Add(tax.Rate)
 	}
 	for n, line := range order.Lines {
-		invoiceLine := domain.InvoiceLine{Description: line.Name, Quantity: decimal.NewFromInt(int64(line.Quantity)), UnitPrice: line.UnitPrice, Discount: line.Discount, TaxRate: taxRate, SortOrder: n + 1}
+		invoiceLine := domain.InvoiceLine{Description: line.Name, Quantity: decimal.NewFromInt(int64(line.Quantity)), UnitPrice: line.UnitPrice, Discount: line.Discount, TaxRate: taxRate, ProjectID: order.ProjectID, SortOrder: n + 1}
 		if line.ProductID != uuid.Nil {
 			invoiceLine.ProductID = &line.ProductID
 		}
@@ -466,8 +483,14 @@ func (a *API) updateInvoice(r *httpapi.Request) (interface{}, error) {
 	}
 	action := "updated"
 	change := func(i *domain.Invoice) error {
+		before := i.ProjectIDs()
 		if err := in.apply(i); err != nil {
 			return err
+		}
+		if in.ClientID != nil || !slices.Equal(before, i.ProjectIDs()) {
+			if err := a.checkLineProjects(r, i); err != nil {
+				return err
+			}
 		}
 		if in.Status == nil || *in.Status == invoiceStatus(i) {
 			return nil
@@ -500,6 +523,9 @@ func (a *API) updateInvoice(r *httpapi.Request) (interface{}, error) {
 	if err != nil {
 		return nil, err
 	}
+	if invoice.Status == domain.InvoiceStatusCancelled {
+		a.freeTime(r, invoice.ID)
+	}
 	a.record(r, "invoice", action, invoice.ID, invoice.InvoiceNumber)
 	return a.invoiceView(r.Context(), invoice)
 }
@@ -516,6 +542,7 @@ func (a *API) deleteInvoice(r *httpapi.Request) (interface{}, error) {
 	if err := a.invoices.Delete(r.Context(), r.TenantID(), invoice.ID.String(), bson.M{"status": domain.InvoiceStatusDraft}); err != nil {
 		return nil, err
 	}
+	a.freeTime(r, invoice.ID)
 	a.record(r, "invoice", "deleted", invoice.ID, invoice.InvoiceNumber)
 	return nil, nil
 }
@@ -600,7 +627,7 @@ func (a *API) invoiceFile(r *httpapi.Request) (interface{}, error) {
 	if err := a.fillParties(r, invoice, company); err != nil {
 		return nil, err
 	}
-	data, err := renderInvoice(invoice)
+	data, err := renderInvoice(invoice, lang.From(r.Context()))
 	if err != nil {
 		return nil, err
 	}

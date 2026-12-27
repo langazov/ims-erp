@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
+  import { dateLocale } from '$lib/i18n/dates';
   import { onMount } from 'svelte';
   import StatCard from '$lib/shared/components/display/StatCard.svelte';
   import Skeleton from '$lib/shared/components/display/Skeleton.svelte';
@@ -20,17 +22,17 @@
   let activityLoading = $state(true);
 
   const quickActions = [
-    { label: 'New Client',  href: '/clients/new',  icon: '👤' },
-    { label: 'New Order',   href: '/orders/new',   icon: '🛒' },
-    { label: 'New Invoice', href: '/invoices/new', icon: '📄' },
-    { label: 'New Product', href: '/products/new', icon: '🏷️' },
+    { label: t('New Client'),  href: '/clients/new',  icon: '👤' },
+    { label: t('New Order'),   href: '/orders/new',   icon: '🛒' },
+    { label: t('New Invoice'), href: '/invoices/new', icon: '📄' },
+    { label: t('New Product'), href: '/products/new', icon: '🏷️' },
   ];
 
   async function loadKpis() {
     try {
       kpis = await getDashboardKPIs();
     } catch (error) {
-      toast.error(errorMessage(error, 'Failed to load dashboard data'));
+      toast.error(errorMessage(error, t('Failed to load dashboard data')));
     } finally {
       kpisLoading = false;
     }
@@ -40,7 +42,7 @@
     try {
       activity = (await getActivity({ pageSize: 6 })).data;
     } catch (error) {
-      toast.error(errorMessage(error, 'Failed to load recent activity'));
+      toast.error(errorMessage(error, t('Failed to load recent activity')));
     } finally {
       activityLoading = false;
     }
@@ -53,14 +55,14 @@
 </script>
 
 <svelte:head>
-  <title>Dashboard | ERP System</title>
+  <title>{t('Dashboard')} | ERP System</title>
 </svelte:head>
 
 <div class="p-6 max-w-screen-xl mx-auto space-y-6">
   <!-- Header -->
   <div>
-    <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Dashboard</h1>
-    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Welcome back — here's what's happening today.</p>
+    <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{t('Dashboard')}</h1>
+    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{t('Welcome back — here\'s what\'s happening today.')}</p>
   </div>
 
   <!-- KPI Stat Cards -->
@@ -75,21 +77,21 @@
       {/each}
     {:else}
       <StatCard
-        title="Revenue This Month"
+        title={t('Revenue This Month')}
         value={kpis ? formatCurrency(kpis.revenueThisMonth) : '–'}
         change={kpis?.revenueGrowthPct || null}
-        changeLabel="vs the same days last month"
+        changeLabel={t('vs the same days last month')}
         icon="💰"
         iconBg="bg-emerald-100"
         iconColor="text-emerald-600"
         href="/payments"
       >
         {#if kpis}
-          <p class="text-xs text-gray-500 mt-1">{formatCurrency(kpis.revenueToday)} today</p>
+          <p class="text-xs text-gray-500 mt-1">{t('{0} today', formatCurrency(kpis.revenueToday))}</p>
         {/if}
       </StatCard>
       <StatCard
-        title="Active Orders"
+        title={t('Active Orders')}
         value={kpis?.activeOrders ?? '–'}
         icon="🛒"
         iconBg="bg-blue-100"
@@ -97,7 +99,7 @@
         href="/orders"
       />
       <StatCard
-        title="Overdue Invoices"
+        title={t('Overdue Invoices')}
         value={kpis?.overdueInvoices ?? '–'}
         icon="⚠️"
         iconBg="bg-amber-100"
@@ -105,7 +107,7 @@
         href="/invoices?status=overdue"
       />
       <StatCard
-        title="Low Stock Items"
+        title={t('Low Stock Items')}
         value={kpis?.lowStockItems ?? '–'}
         icon="📦"
         iconBg="bg-red-100"
@@ -119,7 +121,7 @@
   <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
     <!-- Quick Actions -->
     <Card>
-      <h2 class="text-sm font-semibold text-gray-900 dark:text-white mb-4">Quick Actions</h2>
+      <h2 class="text-sm font-semibold text-gray-900 dark:text-white mb-4">{t('Quick Actions')}</h2>
       <div class="grid grid-cols-2 gap-3">
         {#each quickActions as action}
           <a
@@ -135,7 +137,7 @@
 
     <!-- Recent Activity -->
     <Card>
-      <h2 class="text-sm font-semibold text-gray-900 dark:text-white mb-4">Recent Activity</h2>
+      <h2 class="text-sm font-semibold text-gray-900 dark:text-white mb-4">{t('Recent Activity')}</h2>
       {#if activityLoading}
         <div class="space-y-3">
           {#each Array(4) as _}
@@ -153,12 +155,12 @@
                   {#if url}<a class="hover:underline" href={url}>{describe(entry)}</a>{:else}{describe(entry)}{/if}
                 </p>
                 <p class="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
-                  {formatDistanceToNow(new Date(entry.createdAt), { addSuffix: true })}{entry.userEmail ? ` by ${entry.userEmail}` : ''}
+                  {formatDistanceToNow(new Date(entry.createdAt), { addSuffix: true, locale: dateLocale })}{entry.userEmail ? t(' by {0}', entry.userEmail) : ''}
                 </p>
               </div>
             </li>
           {:else}
-            <li class="text-sm text-gray-500">Nothing has happened yet</li>
+            <li class="text-sm text-gray-500">{t('Nothing has happened yet')}</li>
           {/each}
         </ul>
       {/if}

@@ -93,6 +93,33 @@ marked as paid. The system does not make bank transfers.
 - The purchase ledger lists the approved bills of a month. It is not the file that the tax authority expects, and it does
   not work out VAT that you must charge yourself (reverse charge and purchases from other EU countries).
 
+### Time tracking
+
+People enter time on projects, by hand or with a timer, and submit it for approval. Approved time is invoiced to the
+client of the project. The endpoints are under `/api/v1/time`, in the invoice service.
+
+- A position, such as "Senior Developer", has a suggested hourly rate. A project lists its team as person, position and
+  rate, so one person can work in several positions at different rates.
+- `time:write` lets people enter their own time. `time:delete`, which managers have by default, is for projects,
+  approval, invoices, rates and the time of others. Without it the API sends no rates and no one else's time.
+- The rate and currency of an entry are fixed when it is approved. Later changes to the project do not affect it.
+- An invoice claims its entries before it is saved, so time cannot be invoiced twice. Deleting or cancelling the draft
+  frees them. After a full credit note they are freed under **Invoicing**, as credited time is not always billed again.
+- The hours of each invoice line are rounded to two decimals, so an invoice can differ from the statistics by cents.
+
+**Projects and the rest of the ERP**
+
+- `projectId` on an order, a supplier bill and each invoice line, because one invoice can charge several projects.
+  Documents use their `entityType` "project" and `entityId`. The lists of orders, invoices and bills filter by `projectId`.
+- `PUT /orders/{id}/project`, `/invoices/{id}/project` and `/bills/{id}/project` change the link at any time, as it is not
+  printed. Orders and invoices only go on projects of their client. An order takes its invoice along and an invoice its
+  credit notes. An invoice made from time stays with the projects of that time.
+- The `billing` of a project is `hourly` or `fixed`. The time of a fixed-price project is never invoiced, because its order
+  or agreed price is. This prevents charging the same work twice.
+- `GET /time/projects/{id}/summary` adds up orders, invoices less credit notes, approved bills and time, without VAT and per
+  currency. It needs `time:delete`, and shows orders, invoices and bills only to those who may read them.
+- A project with orders, invoices, bills or documents cannot be deleted, only archived.
+
 ### E-invoice provider
 
 Each provider, such as a Peppol access point, has its own API. The invoice service speaks this plain form, so a provider
@@ -107,6 +134,23 @@ with the reason in `{"message": "..."}`. Anything else is tried up to 10 times.
 **Receiving.** The provider sends `POST /api/v1/bills/incoming` with the UBL document as body and the header
 `X-Signature: t=<unix time>,v1=<hex HMAC-SHA256 of "<time>.<body>" with the webhook secret>`. The Peppol address of the
 buyer in the document decides which company gets the bill. Repeating a message changes nothing.
+
+## Languages
+
+The system is in English and Bulgarian. A browser set to Bulgarian starts in Bulgarian; the choice made
+on the sign-in page or under Settings is kept in that browser.
+
+- **Pages:** write the English text in `t('Delete {0}?', name)` from `$lib/i18n` and add the Bulgarian one to
+  `frontend/src/lib/i18n/bg.ts`. Use `plural` for counts, `value` or `label` for statuses (with the gender of
+  the noun: `'m'`, `'f'` or `'n'`) and `locale` for dates and numbers. If one English word needs two Bulgarian
+  ones, add a hint that is not shown: `t('Receipt##document')`.
+- **Server messages** stay in English in the Go code. Their Bulgarian text is in `server` in the same file.
+  A message without one is shown in English.
+- **Invoice PDF and password emails** follow the `Accept-Language` header, see `internal/lang`. Their texts are in
+  `internal/api/invoice_pdf.go` and `internal/auth/mailer.go`.
+
+`npm test` fails if a text of a page or an error of the server has no Bulgarian version, and
+`npm run test:smoke` opens every page in Bulgarian and looks for English words.
 
 ## Available Commands
 
@@ -137,7 +181,7 @@ buyer in the document decides which company gets the bill. Repeating a message c
 | Order Service | 8086 | Orders from creation to delivery |
 | Warehouse Service | 8087 | Warehouses, locations, operations |
 | Payment Service | 8088 | Payments, refunds, Stripe webhook |
-| Invoice Service | 8089 | Invoices, suppliers, bills and the purchase ledger |
+| Invoice Service | 8089 | Invoices, suppliers, bills and the purchase ledger; time tracking |
 | Analytics Service | 8090 | Dashboard, reports, activity, search, notifications |
 | Document Service | 8091 | Files and their text |
 

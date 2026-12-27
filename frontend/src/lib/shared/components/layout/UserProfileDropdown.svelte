@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { label, t } from '$lib/i18n';
+  import LanguageSwitch from '$lib/shared/components/forms/LanguageSwitch.svelte';
   import { createEventDispatcher } from 'svelte';
   import { fly, fade } from 'svelte/transition';
   import { clickOutside } from '$lib/shared/utils/helpers';
@@ -13,9 +15,9 @@
   let isOpen = false;
   $: user = $currentUser;
   $: fullName = user ? `${user.firstName} ${user.lastName}`.trim() || user.email : '';
-  $: displayName = fullName || 'User';
+  $: displayName = fullName || t('User');
   $: initials = fullName || 'U';
-  $: role = user ? user.role || user.tenantRole || 'User' : '';
+  $: role = user ? user.role || user.tenantRole || t('User') : '';
 
   function toggleDropdown() {
     isOpen = !isOpen;
@@ -57,7 +59,7 @@
     {#if !collapsed}
       <div class="user-info">
         <span class="user-name">{displayName}</span>
-        <span class="user-role">{role}</span>
+        <span class="user-role">{label(role)}</span>
       </div>
       <svg
         class="dropdown-arrow"
@@ -87,14 +89,14 @@
         <div class="header-info">
           <span class="header-name">{displayName}</span>
           <span class="header-email">{user?.email || ''}</span>
-          <span class="header-role">{role}</span>
+          <span class="header-role">{label(role)}</span>
         </div>
       </div>
 
       <div class="dropdown-divider"></div>
 
       <div class="dropdown-section">
-        <span class="section-label">Account</span>
+        <span class="section-label">{t('Account')}</span>
         <button class="dropdown-item" on:click={handleProfile}>
           <svg class="item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
@@ -104,7 +106,7 @@
               d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
             />
           </svg>
-          <span class="item-label">Profile</span>
+          <span class="item-label">{t('Profile')}</span>
         </button>
         <button class="dropdown-item" on:click={handleSettings}>
           <svg class="item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -121,8 +123,9 @@
               d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
             />
           </svg>
-          <span class="item-label">Settings</span>
+          <span class="item-label">{t('Settings')}</span>
         </button>
+        <div class="px-4 py-2"><LanguageSwitch /></div>
       </div>
 
       <div class="dropdown-divider"></div>
@@ -137,7 +140,7 @@
               d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
             />
           </svg>
-          <span class="item-label">Sign Out</span>
+          <span class="item-label">{t('Sign Out')}</span>
         </button>
       </div>
     </div>

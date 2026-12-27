@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { locale, t, value } from '$lib/i18n';
   import { currencyOptions, dueDateFor, fromItems, isFilled, lineAmounts, newLine, noReferences, referencesOf, paymentTermOptions, termFor, toReferenceInput, toItems, totals, type FormLine } from '../../../form';
   import LineVat from '../../../components/LineVat.svelte';
   import InvoiceReferences from '../../../components/InvoiceReferences.svelte';
@@ -49,7 +50,7 @@
 
   function addLineItem() {
     if (isLocked) return;
-    lineItems = [...lineItems, newLine()];
+    lineItems = [...lineItems, newLine(lineItems.at(-1)?.projectId)];
   }
 
   function removeLineItem(id: string) {
@@ -65,7 +66,7 @@
   }
 
   function formatCurrency(value: number): string {
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(value);
+    return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(value);
   }
 
   function getStatusVariant(status: string): 'green' | 'gray' | 'yellow' | 'red' | 'blue' {
@@ -96,12 +97,12 @@
 
   function validate(): boolean {
     errors = {};
-    if (!clientId) errors.clientId = 'Client is required';
+    if (!clientId) errors.clientId = t('Client is required');
     const validItems = lineItems.filter(isFilled);
     if (validItems.length === 0)
-      errors.lineItems = 'At least one line item with a description and quantity is required';
-    if (!issueDate) errors.issueDate = 'Issue date is required';
-    if (dueDate && dueDate < issueDate) errors.dueDate = 'The due date cannot be before the issue date';
+      errors.lineItems = t('At least one line item with a description and quantity is required');
+    if (!issueDate) errors.issueDate = t('Issue date is required');
+    if (dueDate && dueDate < issueDate) errors.dueDate = t('The due date cannot be before the issue date');
     return Object.keys(errors).length === 0;
   }
 
@@ -109,11 +110,13 @@
     if (isLocked || !validate()) return;
     submitting = true;
     try {
-      await updateInvoice(invoiceId, { clientId, currency, issueDate, dueDate, notes, terms, ...toReferenceInput(references), items: toItems(lineItems) });
-      toast.success('Invoice updated');
+      // Projects belong to the client, so another client leaves them behind
+      const lines = clientId === invoice?.clientId ? lineItems : lineItems.map((line) => ({ ...line, projectId: null }));
+      await updateInvoice(invoiceId, { clientId, currency, issueDate, dueDate, notes, terms, ...toReferenceInput(references), items: toItems(lines) });
+      toast.success(t('Invoice updated'));
       goto(`/invoices/${invoiceId}`);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to update invoice');
+      toast.error(err instanceof Error ? err.message : t('Failed to update invoice'));
     } finally {
       submitting = false;
     }
@@ -134,7 +137,7 @@
       invoice = invResult.value;
       populateForm(invoice);
     } else {
-      error = 'Failed to load invoice';
+      error = t('Failed to load invoice');
     }
 
     if (clientsResult.status === 'fulfilled') {
@@ -148,39 +151,39 @@
 
 <svelte:head>
   <title>
-    {invoice ? `Edit ${invoice.invoiceNumber}` : 'Edit Invoice'} | ERP System
+    {invoice ? t('Edit {0}', invoice.invoiceNumber) : t('Edit Invoice')} | ERP System
   </title>
 </svelte:head>
 
 <div class="page-container">
   <button class="back-link" on:click={() => goto(`/invoices/${invoiceId}`)}>
-    ← Back to Invoice
+    {t('← Back to Invoice')}
   </button>
 
   {#if loading}
     <div class="loading-container">
       <Spinner size="lg" />
-      <p>Loading invoice…</p>
+      <p>{t('Loading invoice…')}</p>
     </div>
   {:else if error}
     <Alert variant="error">{error}</Alert>
     <div class="mt-4">
-      <Button variant="secondary" on:click={() => goto('/invoices')}>Back to Invoices</Button>
+      <Button variant="secondary" on:click={() => goto('/invoices')}>{t('Back to Invoices')}</Button>
     </div>
   {:else if invoice}
     <div class="page-header">
       <div>
         <div class="title-row">
-          <h1 class="page-title">Edit Invoice</h1>
-          <Badge variant={getStatusVariant(invoice.status)}>{invoice.status}</Badge>
+          <h1 class="page-title">{t('Edit Invoice')}</h1>
+          <Badge variant={getStatusVariant(invoice.status)}>{value(invoice.status, 'f')}</Badge>
         </div>
         <p class="page-description">{invoice.invoiceNumber} · {invoice.clientName}</p>
       </div>
       <div class="header-actions">
-        <Button variant="secondary" on:click={() => goto(`/invoices/${invoiceId}`)}>Cancel</Button>
+        <Button variant="secondary" on:click={() => goto(`/invoices/${invoiceId}`)}>{t('Cancel')}</Button>
         {#if !isLocked}
           <Button variant="primary" loading={submitting} on:click={handleSubmit}>
-            Save Changes
+            {t('Save Changes')}
           </Button>
         {/if}
       </div>
@@ -188,10 +191,9 @@
 
     {#if isLocked}
       <Alert variant="warning">
-        <strong>Read-only:</strong> This invoice has status <strong>{invoice.status}</strong> and
-        cannot be edited. Only draft invoices can be modified.
+        <strong>{t('Read-only:')}</strong> {t('This invoice has status')} <strong>{value(invoice.status, 'f')}</strong> {t('and cannot be edited. Only draft invoices can be modified.')}
         {#if invoice.status === 'sent' || invoice.status === 'overdue'}
-          To change it, cancel it and create a new one.
+          {t('To change it, cancel it and create a new one.')}
         {/if}
       </Alert>
     {/if}
@@ -204,15 +206,15 @@
       <!-- Left column -->
       <div class="form-left">
         <Card>
-          <h2 class="section-title">Invoice Details</h2>
+          <h2 class="section-title">{t('Invoice Details')}</h2>
           <div class="fields-grid">
             <div class="field-full">
               <Select
                 id="clientId"
-                label="Client"
+                label={t('Client')}
                 options={clientOptions}
                 bind:value={clientId}
-                placeholder="Select a client"
+                placeholder={t('Select a client')}
                 required
                 disabled={isLocked}
                 error={errors.clientId}
@@ -221,7 +223,7 @@
 
             <Select
               id="currency"
-              label="Currency"
+              label={t('Currency')}
               options={currencyOptions}
               bind:value={currency}
               disabled={isLocked}
@@ -230,7 +232,7 @@
             <Input
               id="issueDate"
               error={errors.issueDate}
-              label="Issue Date"
+              label={t('Issue Date')}
               type="date"
               bind:value={issueDate}
               on:change={updateDueDate}
@@ -239,7 +241,7 @@
 
             <Select
               id="paymentTerm"
-              label="Payment Terms"
+              label={t('Payment Terms')}
               options={paymentTermOptions}
               bind:value={paymentTerm}
               on:change={updateDueDate}
@@ -249,12 +251,12 @@
             <Input
               id="dueDate"
               error={errors.dueDate}
-              label="Due Date"
+              label={t('Due Date')}
               type="date"
               bind:value={dueDate}
               on:change={() => (paymentTerm = termFor(issueDate, dueDate))}
               disabled={isLocked}
-              helpText="Follows the payment terms until you change it"
+              helpText={t('Follows the payment terms until you change it')}
             />
 
           <InvoiceReferences bind:value={references} {currency} {vatCurrency} disabled={isLocked} />
@@ -264,9 +266,9 @@
         <!-- Line items -->
         <Card>
           <div class="section-header">
-            <h2 class="section-title">Line Items</h2>
+            <h2 class="section-title">{t('Line Items')}</h2>
             {#if !isLocked}
-              <Button variant="secondary" size="sm" on:click={addLineItem}>+ Add Item</Button>
+              <Button variant="secondary" size="sm" on:click={addLineItem}>{t('+ Add Item')}</Button>
             {/if}
           </div>
 
@@ -274,12 +276,12 @@
             <table class="line-items-table">
               <thead>
                 <tr>
-                  <th class="col-desc">Description</th>
-                  <th class="col-qty">Qty</th>
-                  <th class="col-price">Unit Price</th>
-                  <th class="col-disc">Disc %</th>
-                  <th class="col-tax">VAT %</th>
-                  <th class="col-total">Total</th>
+                  <th class="col-desc">{t('Description')}</th>
+                  <th class="col-qty">{t('Qty')}</th>
+                  <th class="col-price">{t('Unit Price')}</th>
+                  <th class="col-disc">{t('Disc %')}</th>
+                  <th class="col-tax">{t('VAT %')}</th>
+                  <th class="col-total">{t('Total')}</th>
                   {#if !isLocked}<th class="col-action"></th>{/if}
                 </tr>
               </thead>
@@ -293,7 +295,7 @@
                         <input
                           class="cell-input"
                           type="text"
-                          placeholder="Item description"
+                          placeholder={t('Item description')}
                           bind:value={item.description}
                         />
                       {/if}
@@ -362,7 +364,7 @@
                           class="remove-btn"
                           disabled={lineItems.length === 1}
                           on:click={() => removeLineItem(item.id)}
-                          aria-label="Remove line item"
+                          aria-label={t('Remove line item')}
                         >×</button>
                       </td>
                     {/if}
@@ -375,15 +377,15 @@
 
           <div class="totals-section">
             <div class="totals-grid">
-              <span class="totals-label">Subtotal</span>
+              <span class="totals-label">{t('Subtotal')}</span>
               <span class="totals-value">{formatCurrency(subtotal)}</span>
               {#if discountTotal > 0}
-                <span class="totals-label text-green-600">Discount</span>
+                <span class="totals-label text-green-600">{t('Discount')}</span>
                 <span class="totals-value text-green-600">−{formatCurrency(discountTotal)}</span>
               {/if}
-              <span class="totals-label">VAT</span>
+              <span class="totals-label">{t('VAT')}</span>
               <span class="totals-value">{formatCurrency(taxTotal)}</span>
-              <span class="totals-label grand-label">Total</span>
+              <span class="totals-label grand-label">{t('Total')}</span>
               <span class="totals-value grand-value">{formatCurrency(grandTotal)}</span>
             </div>
           </div>
@@ -393,20 +395,20 @@
       <!-- Right column -->
       <div class="form-right">
         <Card>
-          <h2 class="section-title">Notes &amp; Terms</h2>
+          <h2 class="section-title">{t('Notes & Terms')}</h2>
           <div class="fields-stack">
             <Textarea
               id="notes"
-              label="Notes"
-              placeholder="Additional notes visible to the client…"
+              label={t('Notes')}
+              placeholder={t('Additional notes visible to the client…')}
               bind:value={notes}
               disabled={isLocked}
               rows={4}
             />
             <Textarea
               id="terms"
-              label="Terms &amp; Conditions"
-              placeholder="Payment terms, late fees, etc…"
+              label={t('Terms & Conditions')}
+              placeholder={t('Payment terms, late fees, etc…')}
               bind:value={terms}
               disabled={isLocked}
               rows={4}
@@ -415,21 +417,21 @@
         </Card>
 
         <Card>
-          <h2 class="section-title">Summary</h2>
+          <h2 class="section-title">{t('Summary')}</h2>
           <div class="summary-list">
             <div class="summary-row">
-              <span>Subtotal</span><span>{formatCurrency(subtotal)}</span>
+              <span>{t('Subtotal')}</span><span>{formatCurrency(subtotal)}</span>
             </div>
             {#if discountTotal > 0}
               <div class="summary-row text-green-700">
-                <span>Discount</span><span>−{formatCurrency(discountTotal)}</span>
+                <span>{t('Discount')}</span><span>−{formatCurrency(discountTotal)}</span>
               </div>
             {/if}
             <div class="summary-row">
-              <span>VAT</span><span>{formatCurrency(taxTotal)}</span>
+              <span>{t('VAT')}</span><span>{formatCurrency(taxTotal)}</span>
             </div>
             <div class="summary-row summary-total-row">
-              <span>Total ({currency})</span><span>{formatCurrency(grandTotal)}</span>
+              <span>{t('Total ({0})', currency)}</span><span>{formatCurrency(grandTotal)}</span>
             </div>
           </div>
         </Card>
@@ -438,8 +440,8 @@
 
     {#if !isLocked}
       <div class="bottom-actions">
-        <Button variant="secondary" on:click={() => goto(`/invoices/${invoiceId}`)}>Cancel</Button>
-        <Button variant="primary" loading={submitting} on:click={handleSubmit}>Save Changes</Button>
+        <Button variant="secondary" on:click={() => goto(`/invoices/${invoiceId}`)}>{t('Cancel')}</Button>
+        <Button variant="primary" loading={submitting} on:click={handleSubmit}>{t('Save Changes')}</Button>
       </div>
     {/if}
   {/if}

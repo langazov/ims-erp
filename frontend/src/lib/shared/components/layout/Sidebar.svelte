@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import { page } from '$lib/router';
   import { goto } from '$lib/router';
   import { getContext, onMount, onDestroy } from 'svelte';
@@ -50,6 +51,7 @@
     payments:   `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>`,
     bills:      `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-3l-2 3H9l-2-3H4m8-6v5m0 0l-2-2m2 2l2-2"/>`,
     suppliers:  `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M3 6h11v10H3zM14 9h4l3 4v3h-7M7 19a2 2 0 100-4 2 2 0 000 4zm10 0a2 2 0 100-4 2 2 0 000 4z"/>`,
+    time:       `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>`,
     documents:  `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/>`,
     settings:   `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>`,
     menu:       `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4 6h16M4 12h16M4 18h16"/>`,
@@ -72,11 +74,11 @@
 
   function getCategoryForModule(id: string): { name: string; priority: number } {
     if (id === 'dashboard') return { name: '', priority: 1 };
-    if (['clients', 'users', 'products'].includes(id)) return { name: 'Management', priority: 2 };
-    if (['inventory', 'warehouse', 'orders', 'invoices', 'payments', 'bills', 'suppliers'].includes(id)) return { name: 'Operations', priority: 3 };
-    if (['analytics'].includes(id)) return { name: 'Analytics', priority: 4 };
-    if (['settings', 'documents'].includes(id)) return { name: 'System', priority: 5 };
-    return { name: 'Other', priority: 6 };
+    if (['clients', 'users', 'products'].includes(id)) return { name: t('Management'), priority: 2 };
+    if (['inventory', 'warehouse', 'orders', 'invoices', 'payments', 'bills', 'suppliers', 'time'].includes(id)) return { name: t('Operations'), priority: 3 };
+    if (['analytics'].includes(id)) return { name: t('Analytics'), priority: 4 };
+    if (['settings', 'documents'].includes(id)) return { name: t('System'), priority: 5 };
+    return { name: t('Other'), priority: 6 };
   }
 
   function buildNavFromPlugins(plugins: PluginInstance[]) {
@@ -102,7 +104,7 @@
       .filter(m => m.enabled !== false)
       .map(m => {
         const category = getCategoryForModule(m.id);
-        const name = m.id.charAt(0).toUpperCase() + m.id.slice(1);
+        const name = t(m.id.charAt(0).toUpperCase() + m.id.slice(1));
         return {
           id: m.id,
           label: name,
@@ -158,7 +160,7 @@
 <aside class="sidebar" class:collapsed>
   <!-- Logo / Brand -->
   <div class="sidebar-header">
-    <button class="logo" on:click={() => goto('/dashboard')} title="Dashboard">
+    <button class="logo" on:click={() => goto('/dashboard')} title={t('Dashboard')}>
       <div class="logo-icon">
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="logo-svg">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
@@ -200,7 +202,7 @@
   <div class="sidebar-footer">
     <NotificationCenter {collapsed} />
     <UserProfileDropdown {collapsed} />
-    <button class="collapse-button" on:click={() => (collapsed = !collapsed)} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
+    <button class="collapse-button" on:click={() => (collapsed = !collapsed)} title={collapsed ? t('Expand sidebar') : t('Collapse sidebar')}>
       <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width:16px;height:16px">
         {#if collapsed}
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7"/>
@@ -208,7 +210,7 @@
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"/>
         {/if}
       </svg>
-      {#if !collapsed}<span class="collapse-text">Collapse</span>{/if}
+      {#if !collapsed}<span class="collapse-text">{t('Collapse')}</span>{/if}
     </button>
   </div>
 </aside>

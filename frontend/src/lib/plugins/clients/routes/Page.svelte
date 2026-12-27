@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { locale, t, value } from '$lib/i18n';
   import { goto } from '$lib/router';
   import { onMount } from 'svelte';
   import Button from '$lib/shared/components/forms/Button.svelte';
@@ -18,21 +19,21 @@
   let page = 1;
 
   const statusOptions = [
-    { value: '', label: 'All Statuses' },
-    { value: 'active', label: 'Active' },
-    { value: 'inactive', label: 'Inactive' },
-    { value: 'suspended', label: 'Suspended' },
-    { value: 'merged', label: 'Merged' }
+    { value: '', label: t('All Statuses') },
+    { value: 'active', label: t('Active') },
+    { value: 'inactive', label: t('Inactive') },
+    { value: 'suspended', label: t('Suspended') },
+    { value: 'merged', label: t('Merged') }
   ];
 
   const columns = [
-    { key: 'code', label: 'Code', sortable: true },
-    { key: 'name', label: 'Name', sortable: true },
-    { key: 'email', label: 'Email', sortable: true },
-    { key: 'phone', label: 'Phone', sortable: false },
-    { key: 'status', label: 'Status', sortable: true },
-    { key: 'creditLimit', label: 'Credit Limit', sortable: true },
-    { key: 'actions', label: 'Actions', sortable: false }
+    { key: 'code', label: t('Code'), sortable: true },
+    { key: 'name', label: t('Name'), sortable: true },
+    { key: 'email', label: t('Email'), sortable: true },
+    { key: 'phone', label: t('Phone'), sortable: false },
+    { key: 'status', label: t('Status'), sortable: true },
+    { key: 'creditLimit', label: t('Credit Limit'), sortable: true },
+    { key: 'actions', label: t('Actions'), sortable: false }
   ];
 
   function getStatusBadgeVariant(status: ClientStatus): 'gray' | 'green' | 'yellow' | 'red' {
@@ -46,7 +47,7 @@
   }
 
   function formatCurrency(value: number): string {
-    return new Intl.NumberFormat('en-US', {
+    return new Intl.NumberFormat(locale, {
       style: 'currency',
       currency: 'USD'
     }).format(value);
@@ -71,11 +72,11 @@
 
   async function handleDelete(client: Client, event: Event) {
     event.stopPropagation();
-    if (confirm(`Are you sure you want to delete ${client.name}?`)) {
+    if (confirm(t('Are you sure you want to delete {0}?', client.name))) {
       try {
         await clientsStore.deleteClient(client.id);
       } catch (error) {
-        toast.error(errorMessage(error, 'The client could not be deleted'));
+        toast.error(errorMessage(error, t('The client could not be deleted')));
         handleSearch(); // the failed change replaced the list with an error
       }
     }
@@ -92,18 +93,18 @@
 </script>
 
 <svelte:head>
-  <title>Clients | ERP System</title>
+  <title>{t('Clients')} | ERP System</title>
 </svelte:head>
 
 <div class="page-container">
   <div class="page-header">
     <div class="header-content">
-      <h1 class="page-title">Clients</h1>
-      <p class="page-description">Manage your customer relationships</p>
+      <h1 class="page-title">{t('Clients')}</h1>
+      <p class="page-description">{t('Manage your customer relationships')}</p>
     </div>
     <div class="header-actions">
       <Button variant="primary" on:click={() => goto('/clients/new')}>
-        Add Client
+        {t('Add Client')}
       </Button>
     </div>
   </div>
@@ -114,9 +115,9 @@
           <div class="filter-item search-filter">
           <Input
             id="search"
-            label="Search"
+            label={t('Search')}
             type="search"
-            placeholder="Search clients..."
+            placeholder={t('Search clients...')}
             bind:value={searchQuery}
             on:keydown={(e) => e.key === 'Enter' && handleSearch()}
           />
@@ -124,7 +125,7 @@
         <div class="filter-item">
           <Select
             id="status"
-            label="Status"
+            label={t('Status')}
             options={statusOptions}
             bind:value={statusFilter}
             on:change={() => handleSearch()}
@@ -132,7 +133,7 @@
         </div>
         <div class="filter-item">
           <Button variant="secondary" on:click={handleSearch}>
-            Search
+            {t('Search')}
           </Button>
         </div>
       </div>
@@ -141,20 +142,20 @@
     {#if $clientsStore.loading}
       <div class="loading-container">
         <Spinner size="lg" />
-        <p>Loading clients...</p>
+        <p>{t('Loading clients...')}</p>
       </div>
     {:else if $clientsStore.error}
       <div class="error-container">
         <p class="error-message">{$clientsStore.error}</p>
         <Button variant="secondary" on:click={handleSearch}>
-          Retry
+          {t('Retry')}
         </Button>
       </div>
     {:else if $clientsStore.clients.length === 0}
       <div class="empty-container">
-        <p>No clients found</p>
+        <p>{t('No clients found')}</p>
         <Button variant="primary" on:click={() => goto('/clients/new')}>
-          Add Your First Client
+          {t('Add Your First Client')}
         </Button>
       </div>
     {:else}
@@ -168,17 +169,17 @@
               <td>{client.phone || '-'}</td>
               <td>
                 <Badge variant={getStatusBadgeVariant(client.status)}>
-                  {client.status}
+                  {value(client.status)}
                 </Badge>
               </td>
               <td>{formatCurrency(client.creditLimit)}</td>
               <td>
                 <div class="actions-cell">
                   <Button variant="ghost" size="sm" on:click={(e) => handleEdit(client, e)}>
-                    Edit
+                    {t('Edit')}
                   </Button>
                   <Button variant="ghost" size="sm" on:click={(e) => handleDelete(client, e)}>
-                    Delete
+                    {t('Delete')}
                   </Button>
                 </div>
               </td>
@@ -195,10 +196,10 @@
             disabled={page <= 1}
             on:click={() => handlePageChange(page - 1)}
           >
-            Previous
+            {t('Previous')}
           </Button>
           <span class="pagination-info">
-            Page {page} of {$clientsStore.pagination.totalPages}
+            {t('Page {0} of {1}', page, $clientsStore.pagination.totalPages)}
           </span>
           <Button
             variant="secondary"
@@ -206,7 +207,7 @@
             disabled={page >= $clientsStore.pagination.totalPages}
             on:click={() => handlePageChange(page + 1)}
           >
-            Next
+            {t('Next')}
           </Button>
         </div>
       {/if}

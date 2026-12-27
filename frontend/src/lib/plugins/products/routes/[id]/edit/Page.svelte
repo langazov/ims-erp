@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import { categoryOptions } from '$lib/plugins/products/categories';
   import { onMount } from 'svelte';
   import { page } from '$lib/router';
@@ -33,25 +34,25 @@
   let status: ProductStatus = 'active';
 
   const statusOptions = [
-    { value: 'active', label: 'Active' },
-    { value: 'inactive', label: 'Inactive' },
-    { value: 'discontinued', label: 'Discontinued' }
+    { value: 'active', label: t('Active') },
+    { value: 'inactive', label: t('Inactive') },
+    { value: 'discontinued', label: t('Discontinued') }
   ];
 
   let categories: { value: string; label: string }[] = [];
 
   const unitOptions = [
-    { value: 'piece', label: 'Piece' },
-    { value: 'kg', label: 'Kilogram' },
-    { value: 'g', label: 'Gram' },
-    { value: 'lb', label: 'Pound' },
-    { value: 'oz', label: 'Ounce' },
-    { value: 'l', label: 'Liter' },
-    { value: 'ml', label: 'Milliliter' },
-    { value: 'm', label: 'Meter' },
-    { value: 'box', label: 'Box' },
-    { value: 'pack', label: 'Pack' },
-    { value: 'set', label: 'Set' }
+    { value: 'piece', label: t('Piece') },
+    { value: 'kg', label: t('Kilogram') },
+    { value: 'g', label: t('Gram') },
+    { value: 'lb', label: t('Pound') },
+    { value: 'oz', label: t('Ounce') },
+    { value: 'l', label: t('Liter') },
+    { value: 'ml', label: t('Milliliter') },
+    { value: 'm', label: t('Meter') },
+    { value: 'box', label: t('Box') },
+    { value: 'pack', label: t('Pack') },
+    { value: 'set', label: t('Set##unit') }
   ];
 
   onMount(async () => {
@@ -69,7 +70,7 @@
       unit = product.unit;
       status = product.status;
     } catch (err) {
-      error = err instanceof Error ? err.message : 'Failed to load product';
+      error = err instanceof Error ? err.message : t('Failed to load product');
     } finally {
       loading = false;
     }
@@ -77,16 +78,16 @@
 
   function validate(): boolean {
     errors = {};
-    if (!sku.trim()) errors.sku = 'SKU is required';
-    if (!name.trim()) errors.name = 'Product name is required';
+    if (!sku.trim()) errors.sku = t('SKU is required');
+    if (!name.trim()) errors.name = t('Product name is required');
     if (!price.trim() || isNaN(parseFloat(price)) || parseFloat(price) < 0)
-      errors.price = 'Valid price is required';
+      errors.price = t('Valid price is required');
     if (cost.trim() && (isNaN(parseFloat(cost)) || parseFloat(cost) < 0))
-      errors.cost = 'Cost must be a positive number';
+      errors.cost = t('Cost must be a positive number');
     if (stockQuantity.trim() && (isNaN(parseInt(stockQuantity)) || parseInt(stockQuantity) < 0))
-      errors.stockQuantity = 'Stock quantity must be non-negative';
+      errors.stockQuantity = t('Stock quantity must be non-negative');
     if (lowStockThreshold.trim() && (isNaN(parseInt(lowStockThreshold)) || parseInt(lowStockThreshold) < 0))
-      errors.lowStockThreshold = 'Threshold must be non-negative';
+      errors.lowStockThreshold = t('Threshold must be non-negative');
     return Object.keys(errors).length === 0;
   }
 
@@ -108,7 +109,7 @@
       });
       goto(`/products/${productId}`);
     } catch (err) {
-      error = err instanceof Error ? err.message : 'Failed to update product';
+      error = err instanceof Error ? err.message : t('Failed to update product');
     } finally {
       saving = false;
     }
@@ -116,13 +117,13 @@
 </script>
 
 <svelte:head>
-  <title>Edit Product | ERP System</title>
+  <title>{t('Edit Product')} | ERP System</title>
 </svelte:head>
 
 <div class="page-container">
   <div class="page-header">
-    <Button variant="secondary" on:click={() => goto(`/products/${productId}`)}>← Back</Button>
-    <h1 class="page-title">Edit Product</h1>
+    <Button variant="secondary" on:click={() => goto(`/products/${productId}`)}>{t('← Back')}</Button>
+    <h1 class="page-title">{t('Edit Product')}</h1>
   </div>
 
   {#if error}
@@ -132,49 +133,49 @@
   {#if loading}
     <div class="loading-container">
       <Spinner size="lg" />
-      <span>Loading product...</span>
+      <span>{t('Loading product...')}</span>
     </div>
   {:else if product}
     <Card>
       <form on:submit|preventDefault={handleSubmit}>
         <div class="form-section">
-          <h2 class="section-title">Basic Information</h2>
+          <h2 class="section-title">{t('Basic Information')}</h2>
           <div class="form-grid">
-            <Input id="sku" label="SKU" bind:value={sku} readonly error={errors.sku} helpText="SKU cannot be changed" />
-            <Input id="name" label="Product Name" bind:value={name} required error={errors.name} />
+            <Input id="sku" label={t('SKU')} bind:value={sku} readonly error={errors.sku} helpText={t('SKU cannot be changed')} />
+            <Input id="name" label={t('Product Name')} bind:value={name} required error={errors.name} />
             <div class="full-width">
-              <Textarea id="description" label="Description" bind:value={description} rows={3} />
+              <Textarea id="description" label={t('Description')} bind:value={description} rows={3} />
             </div>
-            <Select id="category" label="Category" options={categories} bind:value={category} />
-            <Select id="status" label="Status" options={statusOptions} bind:value={status} required />
+            <Select id="category" label={t('Category')} options={categories} bind:value={category} />
+            <Select id="status" label={t('Status')} options={statusOptions} bind:value={status} required />
           </div>
         </div>
 
         <div class="form-section">
-          <h2 class="section-title">Pricing</h2>
+          <h2 class="section-title">{t('Pricing')}</h2>
           <div class="form-grid">
-            <Input id="price" label="Price ($)" type="number" placeholder="0.00" bind:value={price} min="0" step="0.01" required error={errors.price} />
-            <Input id="cost" label="Cost ($)" type="number" placeholder="0.00" bind:value={cost} min="0" step="0.01" error={errors.cost} />
+            <Input id="price" label={t('Price ($)')} type="number" placeholder="0.00" bind:value={price} min="0" step="0.01" required error={errors.price} />
+            <Input id="cost" label={t('Cost ($)')} type="number" placeholder="0.00" bind:value={cost} min="0" step="0.01" error={errors.cost} />
           </div>
         </div>
 
         <div class="form-section">
-          <h2 class="section-title">Inventory</h2>
+          <h2 class="section-title">{t('Inventory')}</h2>
           <div class="form-grid">
-            <Input id="stockQuantity" label="Stock Quantity" type="number" placeholder="0" bind:value={stockQuantity} min="0" step="1" error={errors.stockQuantity} />
-            <Input id="lowStockThreshold" label="Low Stock Threshold" type="number" placeholder="10" bind:value={lowStockThreshold} min="0" step="1" error={errors.lowStockThreshold} />
-            <Select id="unit" label="Unit of Measure" options={unitOptions} bind:value={unit} />
+            <Input id="stockQuantity" label={t('Stock Quantity')} type="number" placeholder="0" bind:value={stockQuantity} min="0" step="1" error={errors.stockQuantity} />
+            <Input id="lowStockThreshold" label={t('Low Stock Threshold')} type="number" placeholder="10" bind:value={lowStockThreshold} min="0" step="1" error={errors.lowStockThreshold} />
+            <Select id="unit" label={t('Unit of Measure')} options={unitOptions} bind:value={unit} />
           </div>
         </div>
 
         <div class="form-actions">
-          <Button variant="secondary" on:click={() => goto(`/products/${productId}`)} disabled={saving}>Cancel</Button>
-          <Button variant="primary" type="submit" loading={saving}>{saving ? 'Saving...' : 'Save Changes'}</Button>
+          <Button variant="secondary" on:click={() => goto(`/products/${productId}`)} disabled={saving}>{t('Cancel')}</Button>
+          <Button variant="primary" type="submit" loading={saving}>{saving ? t('Saving...') : t('Save Changes')}</Button>
         </div>
       </form>
     </Card>
   {:else}
-    <Alert variant="error">Product not found</Alert>
+    <Alert variant="error">{t('Product not found')}</Alert>
   {/if}
 </div>
 

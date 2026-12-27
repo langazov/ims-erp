@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { decimal, t, value } from '$lib/i18n';
   import { onMount } from 'svelte';
   import { goto, page } from '$lib/router';
   import Select from '$lib/shared/components/forms/Select.svelte';
@@ -19,7 +20,7 @@
   $: invoice = invoices.find((i) => i.id === invoiceId);
   $: options = invoices.map((i) => ({
     value: i.id,
-    label: `${i.invoiceNumber} · ${i.clientName} · ${i.amountDue.toFixed(2)} ${i.currency} due${i.status === 'overdue' ? ' (overdue)' : ''}`
+    label: `${i.invoiceNumber} · ${i.clientName} · ${t('{0} due', `${decimal(i.amountDue)} ${i.currency}`)}${i.status === 'overdue' ? ` (${value('overdue', 'f')})` : ''}`
   }));
 
   onMount(async () => {
@@ -27,7 +28,7 @@
       const open = (status: 'overdue' | 'sent') => loadAll((page, pageSize) => getInvoices({ status, page, pageSize }));
       invoices = (await Promise.all([open('overdue'), open('sent')])).flat();
     } catch (err) {
-      error = errorMessage(err, 'Failed to load invoices');
+      error = errorMessage(err, t('Failed to load invoices'));
     } finally {
       loading = false;
     }
@@ -35,12 +36,12 @@
 </script>
 
 <svelte:head>
-  <title>New Payment | ERP System</title>
+  <title>{t('New Payment')} | ERP System</title>
 </svelte:head>
 
 <div class="page-container">
-  <h1 class="page-title">New Payment</h1>
-  <p class="page-description">Record money received for an invoice, or open an online payment</p>
+  <h1 class="page-title">{t('New Payment')}</h1>
+  <p class="page-description">{t('Record money received for an invoice, or open an online payment')}</p>
   {#if error}
     <Alert variant="error">{error}</Alert>
   {/if}
@@ -51,11 +52,11 @@
       <div class="form">
         <Select
           id="invoice"
-          label="Invoice"
+          label={t('Invoice')}
           required
           {options}
           bind:value={invoiceId}
-          placeholder={invoices.length ? 'Select an invoice' : 'No invoice is waiting for payment'}
+          placeholder={invoices.length ? t('Select an invoice') : t('No invoice is waiting for payment')}
         />
         {#if invoice}
           <PaymentForm

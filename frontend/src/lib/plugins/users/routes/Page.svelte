@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { locale, t, value } from '$lib/i18n';
   import type { Option } from '$lib/shared/utils/options';
   import { roleOptions as loadRoleOptions } from '$lib/plugins/users/permissions';
   import { goto } from '$lib/router';
@@ -34,23 +35,23 @@
   let deleteUserId: string | null = null;
 
   const statusOptions = [
-    { value: '', label: 'All Statuses' },
-    { value: 'active', label: 'Active' },
-    { value: 'inactive', label: 'Inactive' },
-    { value: 'locked', label: 'Locked' },
-    { value: 'suspended', label: 'Suspended' }
+    { value: '', label: t('All Statuses') },
+    { value: 'active', label: t('Active') },
+    { value: 'inactive', label: t('Inactive') },
+    { value: 'locked', label: t('Locked') },
+    { value: 'suspended', label: t('Suspended') }
   ];
 
-  let roleOptions: Option[] = [{ value: '', label: 'All Roles' }];
+  let roleOptions: Option[] = [{ value: '', label: t('All Roles') }];
 
   const columns = [
-    { key: 'user', label: 'User', sortable: true },
-    { key: 'email', label: 'Email', sortable: true },
-    { key: 'role', label: 'Role', sortable: true },
-    { key: 'status', label: 'Status', sortable: true },
-    { key: 'department', label: 'Department', sortable: true },
-    { key: 'lastLogin', label: 'Last Login', sortable: true },
-    { key: 'actions', label: 'Actions', sortable: false }
+    { key: 'user', label: t('User'), sortable: true },
+    { key: 'email', label: t('Email'), sortable: true },
+    { key: 'role', label: t('Role'), sortable: true },
+    { key: 'status', label: t('Status'), sortable: true },
+    { key: 'department', label: t('Department'), sortable: true },
+    { key: 'lastLogin', label: t('Last Login'), sortable: true },
+    { key: 'actions', label: t('Actions'), sortable: false }
   ];
 
   function getStatusVariant(status: string): 'green' | 'gray' | 'yellow' | 'red' {
@@ -74,8 +75,8 @@
   }
 
   function formatDate(date: string | null): string {
-    if (!date) return 'Never';
-    return new Date(date).toLocaleDateString('en-US', {
+    if (!date) return t('Never');
+    return new Date(date).toLocaleDateString(locale, {
       month: 'short',
       day: 'numeric',
       year: 'numeric',
@@ -97,7 +98,7 @@
       totalItems = response.total;
       totalPages = response.totalPages;
     } catch (err) {
-      error = err instanceof Error ? err.message : 'Failed to load users';
+      error = err instanceof Error ? err.message : t('Failed to load users');
     } finally {
       loading = false;
     }
@@ -129,7 +130,7 @@
       deleteUserId = null;
       await loadUsers();
     } catch (err) {
-      error = 'Failed to delete user';
+      error = t('Failed to delete user');
     }
   }
 
@@ -139,24 +140,24 @@
   }
 
   onMount(() => {
-    loadRoleOptions('All Roles').then((options) => (roleOptions = options)).catch(() => {}); // the list works without the filter
+    loadRoleOptions(t('All Roles')).then((options) => (roleOptions = options)).catch(() => {}); // the list works without the filter
     loadUsers();
   });
 </script>
 
 <svelte:head>
-  <title>Users | ERP System</title>
+  <title>{t('Users')} | ERP System</title>
 </svelte:head>
 
 <div class="page-container">
   <div class="page-header">
     <div class="header-content">
-      <h1 class="page-title">Users</h1>
-      <p class="page-description">Manage system users and permissions</p>
+      <h1 class="page-title">{t('Users')}</h1>
+      <p class="page-description">{t('Manage system users and permissions')}</p>
     </div>
     <div class="header-actions">
       <Button variant="primary" on:click={() => showCreateModal = true}>
-        Add User
+        {t('Add User')}
       </Button>
     </div>
   </div>
@@ -173,9 +174,9 @@
         <div class="filter-item search-filter">
           <Input
             id="search"
-            label="Search"
+            label={t('Search')}
             type="search"
-            placeholder="Search users..."
+            placeholder={t('Search users...')}
             bind:value={searchQuery}
             on:keydown={(e) => e.key === 'Enter' && handleSearch()}
           />
@@ -183,7 +184,7 @@
         <div class="filter-item">
           <Select
             id="status"
-            label="Status"
+            label={t('Status')}
             options={statusOptions}
             bind:value={statusFilter}
             on:change={() => handleSearch()}
@@ -192,7 +193,7 @@
         <div class="filter-item">
           <Select
             id="role"
-            label="Role"
+            label={t('Role')}
             options={roleOptions}
             bind:value={roleFilter}
             on:change={() => handleSearch()}
@@ -200,7 +201,7 @@
         </div>
         <div class="filter-item">
           <Button variant="secondary" on:click={handleSearch}>
-            Search
+            {t('Search')}
           </Button>
         </div>
       </div>
@@ -209,16 +210,16 @@
     {#if loading}
       <div class="loading-container">
         <Spinner size="lg" />
-        <p>Loading users...</p>
+        <p>{t('Loading users...')}</p>
       </div>
     {:else if users.length === 0}
       <div class="empty-container">
         <svg class="w-16 h-16 text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
         </svg>
-        <p class="text-gray-500 mb-4">No users found</p>
+        <p class="text-gray-500 mb-4">{t('No users found')}</p>
         <Button variant="primary" on:click={() => showCreateModal = true}>
-          Add Your First User
+          {t('Add Your First User')}
         </Button>
       </div>
     {:else}
@@ -232,7 +233,7 @@
                   <div>
                     <div class="font-medium">{user.name}</div>
                     {#if (user as any).mfaEnabled}
-                      <span class="text-xs text-green-600">MFA Enabled</span>
+                      <span class="text-xs text-green-600">{t('MFA Enabled')}</span>
                     {/if}
                   </div>
                 </div>
@@ -240,12 +241,12 @@
               <td>{user.email}</td>
               <td>
                 <Badge variant={getRoleVariant(user.role)}>
-                  {user.role}
+                  {value(user.role)}
                 </Badge>
               </td>
               <td>
                 <Badge variant={getStatusVariant(user.status)}>
-                  {user.status}
+                  {value(user.status)}
                 </Badge>
               </td>
               <td class="capitalize">{(user as any).department ?? '-'}</td>
@@ -253,10 +254,10 @@
               <td>
                 <div class="actions-cell">
                   <Button variant="ghost" size="sm" on:click={(e) => handleEdit(user, e)}>
-                    Edit
+                    {t('Edit')}
                   </Button>
                   <Button variant="ghost" size="sm" on:click={(e) => handleDelete(user, e)}>
-                    Delete
+                    {t('Delete')}
                   </Button>
                 </div>
               </td>
@@ -278,30 +279,30 @@
 
 <Modal
   bind:open={showCreateModal}
-  title="Create User"
+  title={t('Create User')}
   size="lg"
 >
-  <p class="text-gray-600">User creation form will be implemented here.</p>
+  <p class="text-gray-600">{t('User creation form will be implemented here.')}</p>
   
   <svelte:fragment slot="footer" let:close>
-    <Button variant="secondary" on:click={close}>Cancel</Button>
+    <Button variant="secondary" on:click={close}>{t('Cancel')}</Button>
     <Button variant="primary" on:click={() => {
       showCreateModal = false;
-    }}>Create</Button>
+    }}>{t('Create')}</Button>
   </svelte:fragment>
 </Modal>
 
 {#if deleteUserId}
   <Modal
     open={true}
-    title="Delete User"
+    title={t('Delete User')}
     size="sm"
   >
-    <p>Are you sure you want to delete this user? This action cannot be undone.</p>
+    <p>{t('Are you sure you want to delete this user? This action cannot be undone.')}</p>
     
     <svelte:fragment slot="footer" let:close>
-      <Button variant="secondary" on:click={() => { close(); deleteUserId = null; }}>Cancel</Button>
-      <Button variant="danger" on:click={confirmDelete}>Delete</Button>
+      <Button variant="secondary" on:click={() => { close(); deleteUserId = null; }}>{t('Cancel')}</Button>
+      <Button variant="danger" on:click={confirmDelete}>{t('Delete')}</Button>
     </svelte:fragment>
   </Modal>
 {/if}

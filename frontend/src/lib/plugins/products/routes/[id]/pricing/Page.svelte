@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { decimal, locale, t, value } from '$lib/i18n';
   import { toast } from '$lib/shared/stores/toast';
   import { errorMessage } from '$lib/shared/api';
   import { onMount } from 'svelte';
@@ -46,12 +47,12 @@
   let tierPrice = '';
 
   const columns = [
-    { key: 'type', label: 'Type', sortable: true },
-    { key: 'price', label: 'Price', sortable: true },
-    { key: 'oldPrice', label: 'Previous', sortable: true },
-    { key: 'period', label: 'Period', sortable: false },
-    { key: 'createdAt', label: 'Date', sortable: true },
-    { key: 'createdBy', label: 'By', sortable: false }
+    { key: 'type', label: t('Type'), sortable: true },
+    { key: 'price', label: t('Price'), sortable: true },
+    { key: 'oldPrice', label: t('Previous'), sortable: true },
+    { key: 'period', label: t('Period'), sortable: false },
+    { key: 'createdAt', label: t('Date'), sortable: true },
+    { key: 'createdBy', label: t('By'), sortable: false }
   ];
 
   function show(pricing: Pricing) {
@@ -63,7 +64,7 @@
     try {
       show(await getPricing(productId));
     } catch (err) {
-      error = errorMessage(err, 'Failed to load pricing data');
+      error = errorMessage(err, t('Failed to load pricing data'));
     } finally {
       loading = false;
     }
@@ -85,14 +86,14 @@
   }
 
   function formatCurrency(value: number): string {
-    return new Intl.NumberFormat('en-US', {
+    return new Intl.NumberFormat(locale, {
       style: 'currency',
       currency: 'USD'
     }).format(value);
   }
 
   function formatDate(dateStr: string): string {
-    return new Date(dateStr).toLocaleDateString('en-US', {
+    return new Date(dateStr).toLocaleDateString(locale, {
       year: 'numeric',
       month: 'short',
       day: 'numeric'
@@ -158,22 +159,22 @@
         cost: Number(newCost) || 0,
         ...(priceType === 'sale' ? { startDate: saleStartDate, endDate: saleEndDate } : {})
       });
-    if (await change(update, 'Price updated', 'Failed to update price')) showUpdatePriceModal = false;
+    if (await change(update, t('Price updated'), t('Failed to update price'))) showUpdatePriceModal = false;
   }
 
   async function handleAddTier() {
     const add = () => saveTier(productId, { name: tierName.trim(), minQuantity: parseInt(tierMinQty, 10) || 0, price: Number(tierPrice) });
-    if (await change(add, 'Tier added', 'Failed to add tier')) showAddTierModal = false;
+    if (await change(add, t('Tier added'), t('Failed to add tier'))) showAddTierModal = false;
   }
 
   async function handleUpdateTier() {
     const { id } = selectedTier!;
     const update = () => saveTier(productId, { id, name: tierName.trim(), minQuantity: parseInt(tierMinQty, 10) || 0, price: Number(tierPrice) });
-    if (await change(update, 'Tier saved', 'Failed to update tier')) showEditTierModal = false;
+    if (await change(update, t('Tier saved'), t('Failed to update tier'))) showEditTierModal = false;
   }
 
   async function handleDeleteTier() {
-    if (await change(() => deleteTier(productId, selectedTier!.id), 'Tier deleted', 'Failed to delete tier')) showDeleteTierModal = false;
+    if (await change(() => deleteTier(productId, selectedTier!.id), t('Tier deleted'), t('Failed to delete tier'))) showDeleteTierModal = false;
   }
 
   onMount(() => {
@@ -182,20 +183,20 @@
 </script>
 
 <svelte:head>
-  <title>{product ? `${product.name} - Pricing` : 'Product Pricing'} | ERP System</title>
+  <title>{product ? `${product.name} - ${t('Pricing')}` : t('Product Pricing')} | ERP System</title>
 </svelte:head>
 
 <div class="page-container">
   {#if loading}
     <div class="loading-container">
       <Spinner size="lg" />
-      <p>Loading pricing data...</p>
+      <p>{t('Loading pricing data...')}</p>
     </div>
   {:else if error}
     <div class="error-container">
       <Alert variant="error">{error}</Alert>
       <Button variant="secondary" on:click={() => goto('/products')}>
-        Back to Products
+        {t('Back to Products')}
       </Button>
     </div>
   {:else if product}
@@ -203,15 +204,15 @@
       <div class="header-content">
         <div class="header-nav">
           <Button variant="ghost" size="sm" on:click={handleBack}>
-            ← Back to Product
+            {t('← Back to Product')}
           </Button>
         </div>
         <h1 class="page-title">{product.name}</h1>
-        <p class="page-description">Manage pricing and price history</p>
+        <p class="page-description">{t('Manage pricing and price history')}</p>
       </div>
       <div class="header-actions">
         <Button variant="primary" on:click={openUpdatePriceModal}>
-          Update Price
+          {t('Update Price')}
         </Button>
       </div>
     </div>
@@ -224,7 +225,7 @@
           </svg>
         </div>
         <div class="stat-content">
-          <span class="stat-label">Current Price</span>
+          <span class="stat-label">{t('Current Price')}</span>
           <span class="stat-value">{formatCurrency(product.salePrice ?? product.price)}</span>
         </div>
       </Card>
@@ -236,8 +237,8 @@
           </svg>
         </div>
         <div class="stat-content">
-          <span class="stat-label">Margin</span>
-          <span class="stat-value">{calculateMargin().toFixed(1)}%</span>
+          <span class="stat-label">{t('Margin')}</span>
+          <span class="stat-value">{decimal(calculateMargin(), 1)}%</span>
         </div>
       </Card>
 
@@ -248,7 +249,7 @@
           </svg>
         </div>
         <div class="stat-content">
-          <span class="stat-label">Cost</span>
+          <span class="stat-label">{t('Cost')}</span>
           <span class="stat-value">{formatCurrency(product.cost)}</span>
         </div>
       </Card>
@@ -260,7 +261,7 @@
           </svg>
         </div>
         <div class="stat-content">
-          <span class="stat-label">Last Updated</span>
+          <span class="stat-label">{t('Last Updated')}</span>
           <span class="stat-value text-sm">{formatDate(product.updatedAt)}</span>
         </div>
       </Card>
@@ -269,10 +270,10 @@
     <div class="content-grid">
       <Card>
         <div class="section-header">
-          <h2 class="section-title">Price History</h2>
+          <h2 class="section-title">{t('Price History')}</h2>
         </div>
         {#if priceHistory.length === 0}
-          <p class="empty-text">No price history available</p>
+          <p class="empty-text">{t('No price history available')}</p>
         {:else}
           <Table {columns}>
             <tbody>
@@ -280,7 +281,7 @@
                 <tr>
                   <td>
                     <Badge variant={getTypeBadgeVariant(entry.type)}>
-                      {entry.type}
+                      {value(entry.type, 'f')}
                     </Badge>
                   </td>
                   <td class="font-medium">{formatCurrency(entry.price)}</td>
@@ -305,13 +306,13 @@
 
       <Card>
         <div class="section-header">
-          <h2 class="section-title">Pricing Tiers</h2>
+          <h2 class="section-title">{t('Pricing Tiers')}</h2>
           <Button variant="secondary" size="sm" on:click={openAddTierModal}>
-            Add Tier
+            {t('Add Tier')}
           </Button>
         </div>
         {#if pricingTiers.length === 0}
-          <p class="empty-text">No pricing tiers configured</p>
+          <p class="empty-text">{t('No pricing tiers configured')}</p>
         {:else}
           <div class="tiers-list">
             {#each pricingTiers as tier}
@@ -319,15 +320,15 @@
                 <div class="tier-info">
                   <span class="tier-name">{tier.name}</span>
                   <span class="tier-details">
-                    Min Qty: {tier.minQuantity} • {formatCurrency(tier.price)} • {Number(tier.discount.toFixed(1))}% off
+                    {t('Min Qty: {0} • {1} • {2}% off', tier.minQuantity, formatCurrency(tier.price), Number(tier.discount.toFixed(1)))}
                   </span>
                 </div>
                 <div class="tier-actions">
                   <Button variant="ghost" size="sm" on:click={() => openEditTierModal(tier)}>
-                    Edit
+                    {t('Edit')}
                   </Button>
                   <Button variant="ghost" size="sm" on:click={() => openDeleteTierModal(tier)}>
-                    Delete
+                    {t('Delete')}
                   </Button>
                 </div>
               </div>
@@ -337,21 +338,21 @@
       </Card>
     </div>
   {:else}
-    <Alert variant="error">Product not found</Alert>
+    <Alert variant="error">{t('Product not found')}</Alert>
   {/if}
 </div>
 
 <!-- Update Price Modal -->
 <Modal
   bind:open={showUpdatePriceModal}
-  title="Update Price"
+  title={t('Update Price')}
   size="md"
 >
   <div class="modal-form">
     <div class="form-row two-col">
       <Input
         id="newPrice"
-        label="New Price"
+        label={t('New Price')}
         type="number"
         placeholder="0.00"
         bind:value={newPrice}
@@ -361,7 +362,7 @@
       />
       <Input
         id="newCost"
-        label="New Cost"
+        label={t('New Cost')}
         type="number"
         placeholder="0.00"
         bind:value={newCost}
@@ -372,10 +373,10 @@
     <div class="form-row">
       <Select
         id="priceType"
-        label="Price Type"
+        label={t('Price Type')}
         options={[
-          { value: 'base', label: 'Base Price' },
-          { value: 'sale', label: 'Sale Price' }
+          { value: 'base', label: t('Base Price') },
+          { value: 'sale', label: t('Sale Price') }
         ]}
         bind:value={priceType}
       />
@@ -384,13 +385,13 @@
       <div class="form-row two-col">
         <Input
           id="saleStart"
-          label="Sale Start Date"
+          label={t('Sale Start Date')}
           type="date"
           bind:value={saleStartDate}
         />
         <Input
           id="saleEnd"
-          label="Sale End Date"
+          label={t('Sale End Date')}
           type="date"
           bind:value={saleEndDate}
         />
@@ -400,10 +401,10 @@
   
   <svelte:fragment slot="footer" let:close>
     <Button variant="secondary" on:click={close} disabled={saving}>
-      Cancel
+      {t('Cancel')}
     </Button>
     <Button variant="primary" on:click={handleUpdatePrice} loading={saving}>
-      {saving ? 'Saving...' : 'Update Price'}
+      {saving ? t('Saving...') : t('Update Price')}
     </Button>
   </svelte:fragment>
 </Modal>
@@ -411,16 +412,16 @@
 <!-- Add Tier Modal -->
 <Modal
   bind:open={showAddTierModal}
-  title="Add Pricing Tier"
+  title={t('Add Pricing Tier')}
   size="md"
 >
   <div class="modal-form">
     <div class="form-row">
       <Input
         id="tierName"
-        label="Tier Name"
+        label={t('Tier Name')}
         type="text"
-        placeholder="e.g., Wholesale, Bulk"
+        placeholder={t('e.g., Wholesale, Bulk')}
         bind:value={tierName}
         required
       />
@@ -428,7 +429,7 @@
     <div class="form-row two-col">
       <Input
         id="tierMinQty"
-        label="Minimum Quantity"
+        label={t('Minimum Quantity')}
         type="number"
         placeholder="10"
         bind:value={tierMinQty}
@@ -438,7 +439,7 @@
       />
       <Input
         id="tierPrice"
-        label="Tier Price"
+        label={t('Tier Price')}
         type="number"
         placeholder="0.00"
         bind:value={tierPrice}
@@ -451,10 +452,10 @@
   
   <svelte:fragment slot="footer" let:close>
     <Button variant="secondary" on:click={close} disabled={saving}>
-      Cancel
+      {t('Cancel')}
     </Button>
     <Button variant="primary" on:click={handleAddTier} loading={saving}>
-      {saving ? 'Adding...' : 'Add Tier'}
+      {saving ? t('Adding...') : t('Add Tier')}
     </Button>
   </svelte:fragment>
 </Modal>
@@ -462,14 +463,14 @@
 <!-- Edit Tier Modal -->
 <Modal
   bind:open={showEditTierModal}
-  title="Edit Pricing Tier"
+  title={t('Edit Pricing Tier')}
   size="md"
 >
   <div class="modal-form">
     <div class="form-row">
       <Input
         id="editTierName"
-        label="Tier Name"
+        label={t('Tier Name')}
         type="text"
         bind:value={tierName}
         required
@@ -478,7 +479,7 @@
     <div class="form-row two-col">
       <Input
         id="editTierMinQty"
-        label="Minimum Quantity"
+        label={t('Minimum Quantity')}
         type="number"
         bind:value={tierMinQty}
         min="1"
@@ -487,7 +488,7 @@
       />
       <Input
         id="editTierPrice"
-        label="Tier Price"
+        label={t('Tier Price')}
         type="number"
         bind:value={tierPrice}
         min="0"
@@ -499,10 +500,10 @@
   
   <svelte:fragment slot="footer" let:close>
     <Button variant="secondary" on:click={close} disabled={saving}>
-      Cancel
+      {t('Cancel')}
     </Button>
     <Button variant="primary" on:click={handleUpdateTier} loading={saving}>
-      {saving ? 'Saving...' : 'Save Changes'}
+      {saving ? t('Saving...') : t('Save Changes')}
     </Button>
   </svelte:fragment>
 </Modal>
@@ -510,17 +511,17 @@
 <!-- Delete Tier Modal -->
 <Modal
   bind:open={showDeleteTierModal}
-  title="Delete Pricing Tier"
+  title={t('Delete Pricing Tier')}
   size="sm"
 >
-  <p>Are you sure you want to delete the pricing tier <strong>{selectedTier?.name}</strong>? This action cannot be undone.</p>
+  <p>{t('Are you sure you want to delete the pricing tier')} <strong>{selectedTier?.name}</strong>{t('? This action cannot be undone.')}</p>
   
   <svelte:fragment slot="footer" let:close>
     <Button variant="secondary" on:click={() => { close(); showDeleteTierModal = false; }} disabled={saving}>
-      Cancel
+      {t('Cancel')}
     </Button>
     <Button variant="danger" on:click={handleDeleteTier} loading={saving}>
-      {saving ? 'Deleting...' : 'Delete'}
+      {saving ? t('Deleting...') : t('Delete')}
     </Button>
   </svelte:fragment>
 </Modal>

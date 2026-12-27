@@ -1,3 +1,4 @@
+import { t } from '$lib/i18n';
 import type { Bill, BillInput, LedgerAmounts, VatLedger } from '$lib/shared/api/bills';
 import type { VatCategory } from '$lib/shared/api/invoices';
 import { toCsv } from '$lib/shared/utils/files';
@@ -43,11 +44,11 @@ export function toBillInput({ rows, ...form }: BillForm): BillInput {
 
 /** What stops a bill from being saved, or an empty string. */
 export function billProblem(form: BillForm): string {
-  if (!form.supplierId) return 'Choose a supplier';
-  if (!form.number.trim()) return 'Enter the number of the bill';
-  if (!form.issueDate) return 'Enter the issue date';
-  if (form.rows.some((row) => !row.taxable)) return 'Enter the net amount';
-  if (form.rows.some((row) => !row.rate && !row.category)) return 'Choose why there is no VAT';
+  if (!form.supplierId) return t('Choose a supplier');
+  if (!form.number.trim()) return t('Enter the number of the bill');
+  if (!form.issueDate) return t('Enter the issue date');
+  if (form.rows.some((row) => !row.taxable)) return t('Enter the net amount');
+  if (form.rows.some((row) => !row.rate && !row.category)) return t('Choose why there is no VAT');
   return '';
 }
 
@@ -60,19 +61,19 @@ export function suggestedPeriod(issueDate: string, today: string): string {
 }
 
 export const ledgerColumns: { key: keyof LedgerAmounts; label: string }[] = [
-  { key: 'fullBase', label: 'Net, full credit' },
-  { key: 'fullVat', label: 'VAT, full credit' },
-  { key: 'partialBase', label: 'Net, partial credit' },
-  { key: 'partialVat', label: 'VAT, partial credit' },
-  { key: 'noCreditBase', label: 'Net, no credit' },
-  { key: 'noCreditVat', label: 'VAT, no credit' },
-  { key: 'selfAssessedBase', label: 'Net, VAT due by you' }
+  { key: 'fullBase', label: t('Net, full credit') },
+  { key: 'fullVat', label: t('VAT, full credit') },
+  { key: 'partialBase', label: t('Net, partial credit') },
+  { key: 'partialVat', label: t('VAT, partial credit') },
+  { key: 'noCreditBase', label: t('Net, no credit') },
+  { key: 'noCreditVat', label: t('VAT, no credit') },
+  { key: 'selfAssessedBase', label: t('Net, VAT due by you') }
 ];
 
 export function ledgerCsv(ledger: VatLedger): string {
   return toCsv([
-    ['Date', 'Type', 'Number', 'Supplier', 'VAT number', ...ledgerColumns.map((column) => `${column.label} (${ledger.currency})`)],
-    ...ledger.entries.map((entry) => [entry.issueDate.slice(0, 10), entry.type === 'credit_note' ? 'Credit note' : 'Invoice', entry.number, entry.supplier, entry.vatNumber,
+    [t('Date'), t('Type'), t('Number'), t('Supplier'), t('VAT number'), ...ledgerColumns.map((column) => `${column.label} (${ledger.currency})`)],
+    ...ledger.entries.map((entry) => [entry.issueDate.slice(0, 10), entry.type === 'credit_note' ? t('Credit note') : t('Invoice'), entry.number, entry.supplier, entry.vatNumber,
       ...ledgerColumns.map((column) => entry[column.key].toFixed(2))])
   ]);
 }

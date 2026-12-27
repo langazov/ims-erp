@@ -43,6 +43,8 @@ type orderView struct {
 	TrackingNumber  string             `json:"trackingNumber"`
 	Carrier         string             `json:"carrier"`
 	InvoiceID       *uuid.UUID         `json:"invoiceId"`
+	ProjectID       *uuid.UUID         `json:"projectId"`
+	ProjectName     string             `json:"projectName"`
 	Notes           string             `json:"notes"`
 	ShippedAt       *time.Time         `json:"shippedAt"`
 	DeliveredAt     *time.Time         `json:"deliveredAt"`
@@ -68,6 +70,7 @@ func (a *API) RegisterOrders(rt *httpapi.Router) {
 	rt.Handle("GET "+orders+"/report/summary", "order:read", a.orderSummary)
 	rt.Handle("GET "+orders+"/{id}", "order:read", a.getOrder)
 	rt.Handle("PATCH "+orders+"/{id}", "order:write", a.updateOrder)
+	rt.Handle("PUT "+orders+"/{id}/project", "order:write", a.setOrderProject)
 	rt.Handle("DELETE "+orders+"/{id}", "order:delete", a.deleteOrder)
 	rt.Handle("POST "+orders+"/{id}/invoice", "invoice:write", a.invoiceOrder)
 }
@@ -77,8 +80,18 @@ func (a *API) orderViews(ctx context.Context, tenantID string, orders []domain.O
 	if err != nil {
 		return nil, err
 	}
+	var projectIDs []uuid.UUID
+	for _, order := range orders {
+		if order.ProjectID != nil {
+			projectIDs = append(projectIDs, *order.ProjectID)
+		}
+	}
+	projects, err := a.projectNames(ctx, tenantID, projectIDs)
+	if err != nil {
+		return nil, err
+	}
 	return mapSlice(orders, func(o domain.Order) orderView {
-		return orderView{
+		return orderView{ProjectID: o.ProjectID, ProjectName: projects[deref(o.ProjectID)],
 			ID: o.ID, TenantID: o.TenantID, OrderNumber: o.OrderNumber, ClientID: o.ClientID, ClientName: clients[o.ClientID], Status: o.Status,
 			Subtotal: o.Subtotal, Tax: o.TaxTotal, Total: o.Total, Currency: o.Currency, ShippingAddress: o.ShippingAddress,
 			TrackingNumber: o.TrackingNumber, Carrier: o.ShippingProvider, InvoiceID: o.InvoiceID, Notes: o.Notes,
@@ -107,7 +120,7 @@ func (a *API) listOrders(r *httpapi.Request) (interface{}, error) {
 	if err != nil {
 		return nil, err
 	}
-	for _, field := range []string{"status", "clientId"} {
+	for _, field := range []string{"status", "clientId", "projectId"} {
 		if value := r.Query(field); value != "" {
 			filter[field] = value
 		}
@@ -152,7 +165,7 @@ func (a *API) activeClient(ctx context.Context, tenantID string, id uuid.UUID) (
 		return nil, err
 	}
 	if client.Status != domain.ClientStatusActive {
-		return nil, apperr.Conflict("%s is %s", client.Name, client.Status)
+		return nil, apperr.Conflict("the client %s is %s", client.Name, client.Status)
 	}
 	return a.clientView(ctx, client)
 }
@@ -183,6 +196,7 @@ func (a *API) createOrder(r *httpapi.Request) (interface{}, error) {
 		ShippingAddress *domain.Address  `json:"shippingAddress"`
 		TaxRate         *decimal.Decimal `json:"taxRate"`
 		Notes           string           `json:"notes"`
+		ProjectID       *uuid.UUID       `json:"projectId"`
 	}
 	if err := r.Decode(&in); err != nil {
 		return nil, err
@@ -197,12 +211,16 @@ func (a *API) createOrder(r *httpapi.Request) (interface{}, error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := a.checkProject(r, in.ProjectID, &client.ID); err != nil {
+		return nil, err
+	}
 	order, err := domain.NewOrder(r.Tenant, client.ID, r.User, domain.OrderTypeStandard, domain.OrderSourceWeb, "USD")
 	if err != nil {
 		return nil, err
 	}
 	order.Status = domain.OrderStatusPending
 	order.Notes = in.Notes
+	order.ProjectID = in.ProjectID
 	order.ShippingAddress = in.ShippingAddress
 	for i, item := range in.Items {
 		if !item.Quantity.IsInteger() || !item.Quantity.IsPositive() || item.Quantity.GreaterThan(decimal.NewFromInt(maxQuantity)) {

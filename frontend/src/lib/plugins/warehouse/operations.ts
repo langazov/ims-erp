@@ -1,21 +1,22 @@
+import { t } from '$lib/i18n';
 import type { OperationStatus, OperationType } from '$lib/shared/api/warehouse';
 
 export const typeLabels: Record<OperationType, string> = {
-  receipt: 'Receipt',
-  issue: 'Issue',
-  transfer: 'Transfer',
-  adjustment: 'Adjustment',
-  return: 'Return',
-  count: 'Count'
+  receipt: t('Receipt'),
+  issue: t('Issue'),
+  transfer: t('Transfer'),
+  adjustment: t('Adjustment'),
+  return: t('Return'),
+  count: t('Count')
 };
 
 export const typeOptions = Object.entries(typeLabels).map(([value, label]) => ({ value, label }));
 
 export const statusOptions = [
-  { value: 'pending', label: 'Pending' },
-  { value: 'in_progress', label: 'In progress' },
-  { value: 'completed', label: 'Completed' },
-  { value: 'cancelled', label: 'Cancelled' }
+  { value: 'pending', label: t('Pending') },
+  { value: 'in_progress', label: t('In progress') },
+  { value: 'completed', label: t('Completed') },
+  { value: 'cancelled', label: t('Cancelled') }
 ];
 
 export function statusVariant(status: OperationStatus): 'green' | 'yellow' | 'blue' | 'red' {
@@ -26,22 +27,22 @@ export function statusVariant(status: OperationStatus): 'green' | 'yellow' | 'bl
 export function quantityHint(type: OperationType): string {
   switch (type) {
     case 'adjustment':
-      return 'Negative quantities remove stock';
+      return t('Negative quantities remove stock');
     case 'count':
-      return 'The quantity that was counted replaces the stock';
+      return t('The quantity that was counted replaces the stock');
     case 'issue':
-      return 'Removes stock from this warehouse';
+      return t('Removes stock from this warehouse');
     case 'transfer':
-      return 'Moves stock to the other warehouse';
+      return t('Moves stock to the other warehouse');
     default:
-      return 'Adds stock to this warehouse';
+      return t('Adds stock to this warehouse');
   }
 }
 
 /** Says why a quantity does not fit the type of operation, or returns an empty string. */
 export function quantityProblem(type: OperationType, quantity: number): string {
-  if (!Number.isInteger(quantity)) return 'Enter a whole number';
-  if (type === 'adjustment') return quantity === 0 ? 'Enter a quantity other than 0' : '';
-  if (type === 'count') return quantity < 0 ? 'A count cannot be negative' : '';
-  return quantity <= 0 ? 'Enter a quantity above 0' : '';
+  if (!Number.isInteger(quantity)) return t('Enter a whole number');
+  if (type === 'adjustment') return quantity === 0 ? t('Enter a quantity other than 0') : '';
+  if (type === 'count') return quantity < 0 ? t('A count cannot be negative') : '';
+  return quantity <= 0 ? t('Enter a quantity above 0') : '';
 }

@@ -17,12 +17,12 @@ describe('invoice form', () => {
 
   it('sends discounts as amounts and leaves unfinished lines out', () => {
     const lines = [{ ...newLine(), description: ' Work ', quantity: 3, unitPrice: 33.33, discount: 10, taxRate: 20 }, newLine()];
-    expect(toItems(lines)).toEqual([{ description: 'Work', quantity: 3, unitPrice: 33.33, discount: 10, taxRate: 20, productId: null, unitCode: 'C62', vatCategory: 'S', vatReason: '' }]);
+    expect(toItems(lines)).toEqual([{ description: 'Work', quantity: 3, unitPrice: 33.33, discount: 10, taxRate: 20, productId: null, projectId: null, unitCode: 'C62', vatCategory: 'S', vatReason: '' }]);
     expect(totals(lines).total).toBeCloseTo(107.99);
   });
 
   it('keeps discount, tax and product when an invoice is opened and saved', () => {
-    const item = { id: 'l1', description: 'Bolt', quantity: 7, unitPrice: 3.19, discount: 1.37, taxRate: 9, productId: 'p1', unitCode: 'KGM', vatCategory: 'S' as const, vatReason: '', creditedQuantity: 0, total: 20.96 };
+    const item = { id: 'l1', description: 'Bolt', quantity: 7, unitPrice: 3.19, discount: 1.37, taxRate: 9, productId: 'p1', projectId: 'w1', unitCode: 'KGM', vatCategory: 'S' as const, vatReason: '', creditedQuantity: 0, total: 20.96 };
     const { id, total, creditedQuantity, ...input } = item;
     expect(toItems(fromItems([item]))).toEqual([input]);
   });

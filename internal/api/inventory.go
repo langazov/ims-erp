@@ -465,11 +465,16 @@ func (a *API) listMovements(r *httpapi.Request) (interface{}, error) {
 
 // dateRange adds the dateFrom and dateTo query parameters to a filter. Both days are included.
 func dateRange(r *httpapi.Request, filter bson.M, field string) error {
-	from, err := parseDate("start date", r.Query("dateFrom"))
+	return limitDates(filter, field, r.Query("dateFrom"), r.Query("dateTo"))
+}
+
+// limitDates adds a period to a filter. Both ends are part of it and can be empty.
+func limitDates(filter bson.M, field, dateFrom, dateTo string) error {
+	from, err := parseDate("start date", dateFrom)
 	if err != nil {
 		return err
 	}
-	to, err := parseDate("end date", r.Query("dateTo"))
+	to, err := parseDate("end date", dateTo)
 	if err != nil {
 		return err
 	}
@@ -478,7 +483,7 @@ func dateRange(r *httpapi.Request, filter bson.M, field string) error {
 		limits["$gte"] = *from
 	}
 	if to != nil {
-		if len(r.Query("dateTo")) == len(time.DateOnly) {
+		if len(dateTo) == len(time.DateOnly) {
 			*to = to.AddDate(0, 0, 1)
 		}
 		limits["$lt"] = *to

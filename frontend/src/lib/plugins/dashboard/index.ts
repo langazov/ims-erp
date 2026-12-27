@@ -1,5 +1,6 @@
 // src/lib/plugins/dashboard/index.ts
 
+import { t } from '$lib/i18n';
 import type { PluginDefinition, PluginContext } from '$lib/core/types';
 import { writable, derived, type Writable } from 'svelte/store';
 
@@ -81,9 +82,9 @@ const dashboardPlugin: PluginDefinition = {
   // Manifest
   manifest: {
     id: 'dashboard',
-    name: 'Dashboard',
+    name: t('Dashboard'),
     version: '1.0.0',
-    description: 'Main dashboard with customizable widgets and layouts',
+    description: t('Figures, charts and recent activity'),
     author: 'Your Team',
     
     permissions: [
@@ -368,7 +369,7 @@ const dashboardPlugin: PluginDefinition = {
         path: '/',
         component: null as any, // Would be DashboardPage component
         meta: {
-          title: 'Dashboard',
+          title: t('Dashboard'),
           description: 'Main dashboard view',
           icon: 'dashboard',
           order: 1
@@ -406,7 +407,7 @@ const dashboardPlugin: PluginDefinition = {
     navigation: [
       {
         id: 'dashboard-main',
-        label: 'Dashboard',
+        label: t('Dashboard'),
         path: '/dashboard',
         icon: 'home',
         order: 1,

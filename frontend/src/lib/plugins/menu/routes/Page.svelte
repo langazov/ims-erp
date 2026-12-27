@@ -1,11 +1,12 @@
 <script lang="ts">
+  import { t, value } from '$lib/i18n';
   import { getContext, onMount } from 'svelte';
   import { goto } from '$lib/router';
   import type { Core } from '$lib/core';
   import Button from '$lib/shared/components/forms/Button.svelte';
   import Card from '$lib/shared/components/layout/Card.svelte';
   import Badge from '$lib/shared/components/display/Badge.svelte';
-  import { categoryOrder, menuStore } from '../stores';
+  import { categoryNames, categoryOrder, menuStore } from '../stores';
   import { statusVariant } from '../status';
 
   const core = getContext<Core>('core');
@@ -21,21 +22,21 @@
 </script>
 
 <svelte:head>
-  <title>Modules | ERP System</title>
+  <title>{t('Modules')} | ERP System</title>
 </svelte:head>
 
 <div class="page-container">
   <div class="page-header">
     <div class="header-content">
-      <h1 class="page-title">Modules</h1>
-      <p class="page-description">Access and manage installed modules</p>
+      <h1 class="page-title">{t('Modules')}</h1>
+      <p class="page-description">{t('Access and manage installed modules')}</p>
     </div>
     <div class="header-actions">
       <Button variant="secondary" on:click={() => menuStore.expandAll()}>
-        Expand All
+        {t('Expand All')}
       </Button>
       <Button variant="secondary" on:click={() => menuStore.collapseAll()}>
-        Collapse All
+        {t('Collapse All')}
       </Button>
     </div>
   </div>
@@ -43,12 +44,12 @@
   <Card>
     <div class="search-section">
       <div class="form-group">
-        <label for="search" class="form-label">Search Modules</label>
+        <label for="search" class="form-label">{t('Search Modules')}</label>
         <input
           id="search"
           type="search"
           class="form-input"
-          placeholder="Search by name or description..."
+          placeholder={t('Search by name or description...')}
           bind:value={searchQuery}
         />
       </div>
@@ -70,7 +71,7 @@
                     ▶
                   {/if}
                 </span>
-                <span class="category-name">{category}</span>
+                <span class="category-name">{categoryNames[category] ?? category}</span>
                 <Badge variant="gray">{categories[category].length}</Badge>
               </div>
             </button>
@@ -91,12 +92,12 @@
                         <span class="module-version">v{module.version}</span>
                       </div>
                       <Badge variant={statusVariant(module.status)}>
-                        {module.status}
+                        {value(module.status)}
                       </Badge>
                     </div>
                     <p class="module-description">{module.description}</p>
                     {#if module.author}
-                      <span class="module-author">by {module.author}</span>
+                      <span class="module-author">{t('by {0}', module.author)}</span>
                     {/if}
                   </div>
                 {/each}
@@ -108,7 +109,7 @@
 
       {#if found.length === 0}
         <div class="empty-state">
-          <p>No modules found</p>
+          <p>{t('No modules found')}</p>
         </div>
       {/if}
     </div>
@@ -116,19 +117,19 @@
 
   <div class="stats-section">
     <Card>
-      <h2 class="stats-title">System Statistics</h2>
+      <h2 class="stats-title">{t('System Statistics')}</h2>
       <div class="stats-grid">
         <div class="stat-item">
           <span class="stat-value">{installed.length}</span>
-          <span class="stat-label">Total Modules</span>
+          <span class="stat-label">{t('Total Modules')}</span>
         </div>
         <div class="stat-item">
           <span class="stat-value">{enabled}</span>
-          <span class="stat-label">Enabled</span>
+          <span class="stat-label">{t('Enabled')}</span>
         </div>
         <div class="stat-item">
           <span class="stat-value">{new Set(installed.map((m) => m.category)).size}</span>
-          <span class="stat-label">Categories</span>
+          <span class="stat-label">{t('Categories')}</span>
         </div>
       </div>
     </Card>

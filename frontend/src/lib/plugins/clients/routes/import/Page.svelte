@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { label, locale, plural, t, value } from '$lib/i18n';
   import { parseCsv } from '$lib/shared/utils/files';
   import { errorMessage } from '$lib/shared/api';
   import { importClients, type ClientStatus } from '$lib/shared/api/clients';
@@ -33,13 +34,13 @@
   let importStep = 1;
 
   const columns = [
-    { key: 'row', label: 'Row', sortable: false },
-    { key: 'name', label: 'Name', sortable: true },
-    { key: 'email', label: 'Email', sortable: true },
-    { key: 'phone', label: 'Phone', sortable: false },
-    { key: 'status', label: 'Status', sortable: true },
-    { key: 'creditLimit', label: 'Credit Limit', sortable: true },
-    { key: 'validation', label: 'Validation', sortable: false }
+    { key: 'row', label: t('Row'), sortable: false },
+    { key: 'name', label: t('Name'), sortable: true },
+    { key: 'email', label: t('Email'), sortable: true },
+    { key: 'phone', label: t('Phone'), sortable: false },
+    { key: 'status', label: t('Status'), sortable: true },
+    { key: 'creditLimit', label: t('Credit Limit'), sortable: true },
+    { key: 'validation', label: t('Validation'), sortable: false }
   ];
 
   const statusColors: Record<string, 'green' | 'gray' | 'yellow' | 'red'> = {
@@ -84,7 +85,7 @@
       const lines = parseCsv(text, delimiter);
       
       if (lines.length < 2) {
-        throw new Error('File must contain at least a header row and one data row');
+        throw new Error(t('File must contain at least a header row and one data row'));
       }
       
       const headers = lines[0].map((header) => header.toLowerCase());
@@ -96,7 +97,7 @@
       const creditIdx = headers.findIndex(h => h === 'credit limit' || h === 'creditlimit');
       
       if (nameIdx === -1 || emailIdx === -1) {
-        throw new Error('File must contain "name" and "email" columns');
+        throw new Error(t('File must contain "name" and "email" columns'));
       }
       
       for (let i = 1; i < lines.length; i++) {
@@ -119,15 +120,15 @@
         
         if (!row.name) {
           row.isValid = false;
-          row.errors.push('Name is required');
+          row.errors.push(t('Name is required'));
         }
         
         if (!row.email) {
           row.isValid = false;
-          row.errors.push('Email is required');
+          row.errors.push(t('Email is required'));
         } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email)) {
           row.isValid = false;
-          row.errors.push('Invalid email format');
+          row.errors.push(t('Invalid email format'));
         }
         
         if (!['active', 'inactive', 'suspended'].includes(row.status)) {
@@ -139,7 +140,7 @@
       
       importStep = 2;
     } catch (err) {
-      error = err instanceof Error ? err.message : 'Failed to parse file';
+      error = err instanceof Error ? err.message : t('Failed to parse file');
     } finally {
       loading = false;
     }
@@ -163,11 +164,11 @@
         importData = importData.filter((r) => !batch.includes(r) || refused.has(r)).map((r) => (refused.has(r) ? { ...r, isValid: false, errors: [refused.get(r)!] } : r));
         importProgress = Math.round(((start + batch.length) / rows.length) * 100);
       }
-      successMessage = `Imported ${created} client${created === 1 ? '' : 's'}`;
+      successMessage = plural(created, 'Imported {0} client', 'Imported {0} clients');
       if (importData.length === 0) importStep = 3;
-      else error = `${importData.length} row${importData.length === 1 ? ' was' : 's were'} not imported, see below`;
+      else error = plural(importData.length, '{0} row was not imported, see below', '{0} rows were not imported, see below');
     } catch (err) {
-      error = `${errorMessage(err, 'Failed to import clients')}${created ? ` (${created} imported before that)` : ''}`;
+      error = `${errorMessage(err, t('Failed to import clients'))}${created ? t(' ({0} imported before that)', created) : ''}`;
     } finally {
       importing = false;
     }
@@ -183,7 +184,7 @@
   }
 
   function formatCurrency(amount: number): string {
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
+    return new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).format(amount);
   }
 
   $: validCount = importData.filter(r => r.isValid).length;
@@ -191,18 +192,18 @@
 </script>
 
 <svelte:head>
-  <title>Import Clients | ERP System</title>
+  <title>{t('Import Clients')} | ERP System</title>
 </svelte:head>
 
 <div class="page-container">
   <div class="page-header">
     <div class="header-content">
-      <h1 class="page-title">Import Clients</h1>
-      <p class="page-description">Import clients from CSV or TSV file</p>
+      <h1 class="page-title">{t('Import Clients')}</h1>
+      <p class="page-description">{t('Import clients from CSV or TSV file')}</p>
     </div>
     <div class="header-actions">
       <Button variant="secondary" on:click={() => goto('/clients')}>
-        Back to Clients
+        {t('Back to Clients')}
       </Button>
     </div>
   </div>
@@ -239,23 +240,23 @@
           <svg class="upload-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
           </svg>
-          <span class="upload-title">Drop your file here or click to browse</span>
-          <span class="upload-formats">Supported formats: CSV, TSV</span>
+          <span class="upload-title">{t('Drop your file here or click to browse')}</span>
+          <span class="upload-formats">{t('Supported formats: CSV, TSV')}</span>
         </label>
       </div>
 
       <div class="format-guide">
-        <h3>File Format Requirements</h3>
-        <p>The file must contain the following columns:</p>
+        <h3>{t('File Format Requirements')}</h3>
+        <p>{t('The file must contain the following columns:')}</p>
         <ul>
-          <li><strong>name</strong> (required) - Client name</li>
-          <li><strong>email</strong> (required) - Email address</li>
-          <li><strong>phone</strong> (optional) - Phone number</li>
-          <li><strong>status</strong> (optional) - active, inactive, or suspended (default: active)</li>
-          <li><strong>creditLimit</strong> (optional) - Credit limit amount</li>
+          <li><strong>name</strong> {t('(required) - Client name')}</li>
+          <li><strong>email</strong> {t('(required) - Email address')}</li>
+          <li><strong>phone</strong> {t('(optional) - Phone number')}</li>
+          <li><strong>status</strong> {t('(optional) - active, inactive, or suspended (default: active)')}</li>
+          <li><strong>creditLimit</strong> {t('(optional) - Credit limit amount')}</li>
         </ul>
         <div class="sample-format">
-          <h4>Sample CSV:</h4>
+          <h4>{t('Sample CSV:')}</h4>
           <code>name,email,phone,status,creditLimit<br/>Acme Corp,contact@acme.com,+1-555-0100,active,50000</code>
         </div>
       </div>
@@ -265,24 +266,24 @@
       <div class="preview-header">
         <div class="preview-stats">
           <div class="stat-item">
-            <span class="stat-label">Total Rows</span>
+            <span class="stat-label">{t('Total Rows')}</span>
             <span class="stat-value">{importData.length}</span>
           </div>
           <div class="stat-item valid">
-            <span class="stat-label">Valid</span>
+            <span class="stat-label">{t('Valid')}</span>
             <span class="stat-value">{validCount}</span>
           </div>
           <div class="stat-item invalid">
-            <span class="stat-label">Invalid</span>
+            <span class="stat-label">{t('Invalid')}</span>
             <span class="stat-value">{invalidCount}</span>
           </div>
         </div>
         <div class="preview-actions">
           <Button variant="secondary" on:click={resetImport}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button variant="primary" disabled={validCount === 0 || importing} on:click={handleImport}>
-            Import {validCount} Client{validCount !== 1 ? 's' : ''}
+            {plural(validCount, 'Import {0} Client', 'Import {0} Clients')}
           </Button>
         </div>
       </div>
@@ -290,7 +291,7 @@
       {#if loading}
         <div class="loading-container">
           <Spinner size="lg" />
-          <p>Parsing file...</p>
+          <p>{t('Parsing file...')}</p>
         </div>
       {:else}
         <Table {columns}>
@@ -303,7 +304,7 @@
                 <td>{row.phone}</td>
                 <td>
                   <Badge variant={statusColors[row.status] || 'gray'} size="sm">
-                    {row.status}
+                    {value(row.status)}
                   </Badge>
                 </td>
                 <td>{formatCurrency(row.creditLimit)}</td>
@@ -313,7 +314,7 @@
                       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
                       </svg>
-                      Valid
+                      {label('valid')}
                     </span>
                   {:else}
                     <span class="invalid-badge">
@@ -336,14 +337,14 @@
         <svg class="success-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
         </svg>
-        <h2>Import Complete!</h2>
+        <h2>{t('Import Complete!')}</h2>
         <p>{successMessage}</p>
         <div class="success-actions">
           <Button variant="secondary" on:click={resetImport}>
-            Import More
+            {t('Import More')}
           </Button>
           <Button variant="primary" on:click={() => goto('/clients')}>
-            View Clients
+            {t('View Clients')}
           </Button>
         </div>
       </div>
@@ -355,9 +356,9 @@
       <Card>
         <div class="progress-content">
           <Spinner size="lg" />
-          <h3>Importing Clients...</h3>
+          <h3>{t('Importing Clients...')}</h3>
           <Progress value={importProgress} showLabel />
-          <p>Please do not close this page</p>
+          <p>{t('Please do not close this page')}</p>
         </div>
       </Card>
     </div>

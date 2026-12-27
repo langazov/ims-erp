@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { locale, t, value } from '$lib/i18n';
   import { closeReservation, getReservations, type StockReservation } from '$lib/shared/api/inventory';
   import { toast } from '$lib/shared/stores/toast';
   import { errorMessage } from '$lib/shared/api';
@@ -29,13 +30,13 @@
   let releasing = false;
 
   const columns = [
-    { key: 'productName', label: 'Product', sortable: true },
+    { key: 'productName', label: t('Product'), sortable: true },
     { key: 'sku', label: 'SKU', sortable: true },
-    { key: 'quantity', label: 'Quantity', sortable: true },
-    { key: 'reservedFor', label: 'Reserved For', sortable: true },
-    { key: 'status', label: 'Status', sortable: true },
-    { key: 'expiresAt', label: 'Expires', sortable: true },
-    { key: 'actions', label: 'Actions', sortable: false },
+    { key: 'quantity', label: t('Quantity'), sortable: true },
+    { key: 'reservedFor', label: t('Reserved For'), sortable: true },
+    { key: 'status', label: t('Status'), sortable: true },
+    { key: 'expiresAt', label: t('Expires'), sortable: true },
+    { key: 'actions', label: t('Actions'), sortable: false },
   ];
 
   async function loadReservations() {
@@ -47,7 +48,7 @@
       totalItems = response.total;
       totalPages = response.totalPages;
     } catch (err) {
-      error = errorMessage(err, 'Failed to load reservations');
+      error = errorMessage(err, t('Failed to load reservations'));
     } finally {
       loading = false;
     }
@@ -70,7 +71,7 @@
 
   function formatDate(dateStr?: string | null): string {
     if (!dateStr) return '-';
-    return new Date(dateStr).toLocaleDateString('en-US', {
+    return new Date(dateStr).toLocaleDateString(locale, {
       month: 'short',
       day: 'numeric',
       year: 'numeric'
@@ -91,12 +92,12 @@
     releasing = true;
     try {
       await closeReservation(selectedReservation.id, 'release');
-      toast.success('Reservation released');
+      toast.success(t('Reservation released'));
       showReleaseModal = false;
       selectedReservation = null;
       await loadReservations();
     } catch (err) {
-      toast.error(errorMessage(err, 'Failed to release reservation'));
+      toast.error(errorMessage(err, t('Failed to release reservation')));
     } finally {
       releasing = false;
     }
@@ -108,19 +109,19 @@
 </script>
 
 <svelte:head>
-  <title>Stock Reservations | ERP System</title>
+  <title>{t('Stock Reservations')} | ERP System</title>
 </svelte:head>
 
 <div class="page-container">
   <div class="page-header">
     <div class="header-content">
-      <h1 class="page-title">Stock Reservations</h1>
-      <p class="page-description">Manage reserved inventory for orders and transfers</p>
+      <h1 class="page-title">{t('Stock Reservations')}</h1>
+      <p class="page-description">{t('Manage reserved inventory for orders and transfers')}</p>
     </div>
     <div class="header-actions">
       <Button variant="primary" on:click={handleCreateReservation}>
         <Plus class="w-4 h-4 mr-2" />
-        New Reservation
+        {t('New Reservation')}
       </Button>
     </div>
   </div>
@@ -135,11 +136,11 @@
     {#if loading}
       <div class="loading-container">
         <Spinner size="lg" />
-        <p>Loading reservations...</p>
+        <p>{t('Loading reservations...')}</p>
       </div>
     {:else}
       <Table {columns} data={reservations}>
-        <svelte:fragment slot="cell" let:column let:row let:value>
+        <svelte:fragment slot="cell" let:column let:row let:value={cell}>
           {#if column.key === 'productName'}
             <div class="flex items-center gap-2">
               <Package class="w-4 h-4 text-gray-500" />
@@ -147,7 +148,7 @@
             </div>
           {:else if column.key === 'status'}
             <Badge variant={getStatusVariant(row.status)} size="sm">
-              {row.status}
+              {value(row.status, 'f')}
             </Badge>
           {:else if column.key === 'expiresAt'}
             <div class="flex items-center gap-1">
@@ -163,14 +164,14 @@
                   on:click={() => handleRelease(row)}
                 >
                   <Unlock class="w-4 h-4 mr-1" />
-                  Release
+                  {t('Release')}
                 </Button>
               {:else}
                 <span class="text-gray-400 text-sm">-</span>
               {/if}
             </div>
           {:else}
-            {value}
+            {cell}
           {/if}
         </svelte:fragment>
       </Table>
@@ -193,28 +194,28 @@
 
 <Modal
   bind:open={showReleaseModal}
-  title="Release Reservation"
+  title={t('Release Reservation')}
   size="sm"
 >
   <p>
-    Are you sure you want to release the reservation for 
-    <strong>{selectedReservation?.productName}</strong> 
-    ({selectedReservation?.quantity} units)?
+    {t('Are you sure you want to release the reservation for')}
+    <strong>{selectedReservation?.productName}</strong>
+    {t('({0} units)?', selectedReservation?.quantity)}
   </p>
   <p class="text-sm text-gray-500 mt-2">
-    This will make the reserved stock available for other orders.
+    {t('This will make the reserved stock available for other orders.')}
   </p>
-  
+
   <svelte:fragment slot="footer" let:close>
     <Button variant="secondary" on:click={() => { close(); showReleaseModal = false; }} disabled={releasing}>
-      Cancel
+      {t('Cancel')}
     </Button>
     <Button
       variant="primary"
       on:click={confirmRelease}
       loading={releasing}
     >
-      {releasing ? 'Releasing...' : 'Release'}
+      {releasing ? t('Releasing...') : t('Release')}
     </Button>
   </svelte:fragment>
 </Modal>

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
+  import LanguageSwitch from '$lib/shared/components/forms/LanguageSwitch.svelte';
   import { goto } from '$lib/router';
   import Input from '$lib/shared/components/forms/Input.svelte';
   import Button from '$lib/shared/components/forms/Button.svelte';
@@ -24,10 +26,10 @@
       if (result.success) {
         goto('/');
       } else {
-        error = result.error || 'Login failed. Please try again.';
+        error = result.error || t('Login failed. Please try again.');
       }
     } catch {
-      error = 'An unexpected error occurred. Please try again.';
+      error = t('An unexpected error occurred. Please try again.');
     } finally {
       loading = false;
     }
@@ -41,7 +43,7 @@
 </script>
 
 <svelte:head>
-  <title>Login - ERP System</title>
+  <title>{t('Login - ERP System')}</title>
 </svelte:head>
 
 <div class="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 px-4 py-12">
@@ -64,9 +66,9 @@
           />
         </svg>
       </div>
-      <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Welcome back</h1>
+      <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{t('Welcome back')}</h1>
       <p class="mt-2 text-gray-600 dark:text-gray-400">
-        Sign in to your ERP account
+        {t('Sign in to your ERP account')}
       </p>
     </div>
 
@@ -97,20 +99,20 @@
       <form onsubmit={handleSubmit} class="space-y-5">
         <Input
           id="tenantId"
-          label="Tenant ID"
+          label={t('Tenant ID')}
           type="text"
           bind:value={tenantId}
-          placeholder="Enter your tenant ID"
-          helpText="Leave empty to use the default tenant"
+          placeholder={t('Enter your tenant ID')}
+          helpText={t('Leave empty to use the default tenant')}
           autocomplete="organization"
         />
 
         <Input
           id="email"
-          label="Email"
+          label={t('Email')}
           type="email"
           bind:value={email}
-          placeholder="you@example.com"
+          placeholder={t('you@example.com')}
           required
           autocomplete="email"
           onkeydown={handleKeydown}
@@ -118,10 +120,10 @@
 
         <Input
           id="password"
-          label="Password"
+          label={t('Password')}
           type="password"
           bind:value={password}
-          placeholder="Enter your password"
+          placeholder={t('Enter your password')}
           required
           autocomplete="current-password"
           onkeydown={handleKeydown}
@@ -132,29 +134,30 @@
             href="/forgot-password"
             class="text-sm font-medium text-primary-600 hover:text-primary-500"
           >
-            Forgot password?
+            {t('Forgot password?')}
           </a>
         </div>
 
         <Button type="submit" fullWidth {loading} disabled={loading}>
           {#if loading}
-            Signing in...
+            {t('Signing in...')}
           {:else}
-            Sign in
+            {t('Sign in')}
           {/if}
         </Button>
       </form>
 
       <div class="mt-6 text-center">
         <p class="text-sm text-gray-600 dark:text-gray-400">
-          Don't have an account? Contact your administrator.
+          {t('Don\'t have an account? Contact your administrator.')}
         </p>
       </div>
     </div>
 
-    <div class="mt-8 text-center">
+    <div class="mt-8 space-y-4 text-center">
+      <LanguageSwitch />
       <p class="text-xs text-gray-500 dark:text-gray-400">
-        ERP System v1.0.0
+        {t('ERP System v1.0.0')}
       </p>
     </div>
   </div>

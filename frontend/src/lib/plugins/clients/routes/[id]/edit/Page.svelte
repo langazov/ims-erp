@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import { onMount } from 'svelte';
   import { page } from '$lib/router';
   import { goto } from '$lib/router';
@@ -37,10 +38,10 @@
   let billingCountry = '';
 
   const statusOptions = [
-    { value: 'active', label: 'Active' },
-    { value: 'inactive', label: 'Inactive' },
-    { value: 'suspended', label: 'Suspended' },
-    { value: 'merged', label: 'Merged' }
+    { value: 'active', label: t('Active') },
+    { value: 'inactive', label: t('Inactive') },
+    { value: 'suspended', label: t('Suspended') },
+    { value: 'merged', label: t('Merged') }
   ];
 
   onMount(async () => {
@@ -48,7 +49,7 @@
       client = await clientsStore.loadClient(clientId);
       populateForm(client);
     } catch (err) {
-      error = err instanceof Error ? err.message : 'Failed to load client';
+      error = err instanceof Error ? err.message : t('Failed to load client');
     } finally {
       loading = false;
     }
@@ -77,13 +78,13 @@
     errors = {};
 
     if (!name.trim()) {
-      errors.name = 'Name is required';
+      errors.name = t('Name is required');
     }
     
     if (!email.trim()) {
-      errors.email = 'Email is required';
+      errors.email = t('Email is required');
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      errors.email = 'Invalid email format';
+      errors.email = t('Invalid email format');
     }
 
     return Object.keys(errors).length === 0;
@@ -119,7 +120,7 @@
       await clientsStore.updateClient(clientId, data);
       goto(`/clients/${clientId}`);
     } catch (err) {
-      error = err instanceof Error ? err.message : 'Failed to update client';
+      error = err instanceof Error ? err.message : t('Failed to update client');
     } finally {
       saving = false;
     }
@@ -131,14 +132,14 @@
 </script>
 
 <svelte:head>
-  <title>Edit Client | ERP System</title>
+  <title>{t('Edit Client')} | ERP System</title>
 </svelte:head>
 
 <div class="page-container">
   <div class="page-header">
     <div class="header-content">
-      <h1 class="page-title">Edit Client</h1>
-      <p class="page-description">Update client information and settings</p>
+      <h1 class="page-title">{t('Edit Client')}</h1>
+      <p class="page-description">{t('Update client information and settings')}</p>
     </div>
   </div>
 
@@ -151,20 +152,20 @@
   {#if loading}
     <div class="loading-container">
       <Spinner size="lg" />
-      <p>Loading client...</p>
+      <p>{t('Loading client...')}</p>
     </div>
   {:else if client}
     <Card>
       <form on:submit|preventDefault={handleSubmit}>
         <div class="form-section">
-          <h2 class="section-title">Basic Information</h2>
+          <h2 class="section-title">{t('Basic Information')}</h2>
           <div class="form-grid">
             <div class="form-item full-width">
               <Input
                 id="name"
-                label="Name"
+                label={t('Name')}
                 type="text"
-                placeholder="Enter client name"
+                placeholder={t('Enter client name')}
                 bind:value={name}
                 required
                 error={errors.name}
@@ -173,9 +174,9 @@
             <div class="form-item">
               <Input
                 id="email"
-                label="Email"
+                label={t('Email')}
                 type="email"
-                placeholder="Enter email address"
+                placeholder={t('Enter email address')}
                 bind:value={email}
                 required
                 error={errors.email}
@@ -184,16 +185,16 @@
             <div class="form-item">
               <Input
                 id="phone"
-                label="Phone"
+                label={t('Phone')}
                 type="tel"
-                placeholder="Enter phone number"
+                placeholder={t('Enter phone number')}
                 bind:value={phone}
               />
             </div>
             <div class="form-item">
               <Select
                 id="status"
-                label="Status"
+                label={t('Status')}
                 options={statusOptions}
                 bind:value={status}
                 required
@@ -202,72 +203,72 @@
             <div class="form-item">
               <Input
                 id="creditLimit"
-                label="Credit Limit"
+                label={t('Credit Limit')}
                 type="number"
-                placeholder="Enter credit limit"
+                placeholder={t('Enter credit limit')}
                 bind:value={creditLimit}
                 min="0"
                 step="0.01"
               />
             </div>
             <div class="form-item">
-              <Input id="vatNumber" label="VAT Number" placeholder="BG123456789" bind:value={vatNumber} helpText="With its country code" />
+              <Input id="vatNumber" label={t('VAT Number')} placeholder={t('BG123456789')} bind:value={vatNumber} helpText={t('With its country code')} />
             </div>
             <div class="form-item">
-              <Input id="registrationNumber" label="Registration Number" bind:value={registrationNumber} />
+              <Input id="registrationNumber" label={t('Registration Number')} bind:value={registrationNumber} />
             </div>
             <div class="form-item">
-              <Input id="electronicAddress" label="Peppol Address" placeholder="9926:BG123456789" bind:value={electronicAddress} helpText="Only if the client is registered" />
+              <Input id="electronicAddress" label={t('Peppol Address')} placeholder={t('9926:BG123456789')} bind:value={electronicAddress} helpText={t('Only if the client is registered')} />
             </div>
           </div>
         </div>
 
         <div class="form-section">
-          <h2 class="section-title">Billing Address</h2>
+          <h2 class="section-title">{t('Billing Address')}</h2>
           <div class="form-grid">
             <div class="form-item full-width">
               <Input
                 id="billingStreet"
-                label="Street"
+                label={t('Street')}
                 type="text"
-                placeholder="Enter street address"
+                placeholder={t('Enter street address')}
                 bind:value={billingStreet}
               />
             </div>
             <div class="form-item">
               <Input
                 id="billingCity"
-                label="City"
+                label={t('City')}
                 type="text"
-                placeholder="Enter city"
+                placeholder={t('Enter city')}
                 bind:value={billingCity}
               />
             </div>
             <div class="form-item">
               <Input
                 id="billingState"
-                label="State/Province"
+                label={t('State/Province')}
                 type="text"
-                placeholder="Enter state"
+                placeholder={t('Enter state')}
                 bind:value={billingState}
               />
             </div>
             <div class="form-item">
               <Input
                 id="billingPostalCode"
-                label="Postal Code"
+                label={t('Postal Code')}
                 type="text"
-                placeholder="Enter postal code"
+                placeholder={t('Enter postal code')}
                 bind:value={billingPostalCode}
               />
             </div>
             <div class="form-item">
               <Input
                 id="billingCountry"
-                label="Country"
+                label={t('Country')}
                 type="text"
-                placeholder="Enter country"
-                helpText="A two-letter code, e.g. BG"
+                placeholder={t('Enter country')}
+                helpText={t('A two-letter code, e.g. BG')}
               bind:value={billingCountry}
               />
             </div>
@@ -276,16 +277,16 @@
 
         <div class="form-actions">
           <Button variant="secondary" on:click={handleCancel} disabled={saving}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button variant="primary" type="submit" loading={saving}>
-            {saving ? 'Saving...' : 'Save Changes'}
+            {saving ? t('Saving...') : t('Save Changes')}
           </Button>
         </div>
       </form>
     </Card>
   {:else}
-    <Alert variant="error">Client not found</Alert>
+    <Alert variant="error">{t('Client not found')}</Alert>
   {/if}
 </div>
 

@@ -1,4 +1,5 @@
 <script lang="ts" generics="Row extends object">
+  import { t } from '$lib/i18n';
   import { cn } from '$lib/shared/utils/helpers';
 
   export let columns: { key: string; label: string; sortable?: boolean; align?: 'left' | 'center' | 'right'; width?: string }[] = [];
@@ -7,7 +8,7 @@
   export let sortDirection: 'asc' | 'desc' = 'asc';
   export let rowKey = 'id';
   export let loading = false;
-  export let emptyMessage = 'No data available';
+  export let emptyMessage = t('No data available');
   export let stickyHeader = false;
 
   // Rows the caller renders itself cannot be sorted here

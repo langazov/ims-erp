@@ -1,9 +1,11 @@
 <script lang="ts">
+  import { locale, t } from '$lib/i18n';
   import { currencyOptions, dueDateFor, isFilled, lineAmounts, newLine, noReferences, paymentTermOptions, termFor, toReferenceInput, toItems, totals, type FormLine } from '../../form';
   import LineVat from '../../components/LineVat.svelte';
   import InvoiceReferences from '../../components/InvoiceReferences.svelte';
   import { onMount } from 'svelte';
-  import { goto } from '$lib/router';
+  import { goto, page } from '$lib/router';
+  import ProjectPicker from '$lib/plugins/time/components/ProjectPicker.svelte';
   import Button from '$lib/shared/components/forms/Button.svelte';
   import Input from '$lib/shared/components/forms/Input.svelte';
   import Select from '$lib/shared/components/forms/Select.svelte';
@@ -22,6 +24,7 @@
 
   // ── Form state ─────────────────────────────────────────────────────────────
   let clientId = '';
+  let projectId = $page.url.searchParams.get('projectId') ?? '';
   let issueDate = new Date().toISOString().split('T')[0];
   let paymentTerm = 'net30';
   let dueDate = dueDateFor(issueDate, paymentTerm) ?? '';
@@ -54,18 +57,18 @@
   }
 
   function formatCurrency(value: number): string {
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(value);
+    return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(value);
   }
 
   // ── Validation ─────────────────────────────────────────────────────────────
   function validate(): boolean {
     errors = {};
-    if (!clientId) errors.clientId = 'Client is required';
+    if (!clientId) errors.clientId = t('Client is required');
     const validItems = lineItems.filter(isFilled);
     if (validItems.length === 0)
-      errors.lineItems = 'At least one line item with a description and quantity is required';
-    if (!issueDate) errors.issueDate = 'Issue date is required';
-    if (dueDate && dueDate < issueDate) errors.dueDate = 'The due date cannot be before the issue date';
+      errors.lineItems = t('At least one line item with a description and quantity is required');
+    if (!issueDate) errors.issueDate = t('Issue date is required');
+    if (dueDate && dueDate < issueDate) errors.dueDate = t('The due date cannot be before the issue date');
     return Object.keys(errors).length === 0;
   }
 
@@ -74,11 +77,11 @@
     if (!validate()) return;
     submitting = true;
     try {
-      const invoice = await createInvoice({ clientId, currency, issueDate, dueDate, notes, terms, ...toReferenceInput(references), items: toItems(lineItems) });
-      toast.success('Invoice created successfully');
+      const invoice = await createInvoice({ clientId, currency, issueDate, dueDate, notes, terms, ...toReferenceInput(references), items: toItems(lineItems.map((line) => ({ ...line, projectId: projectId || null }))) });
+      toast.success(t('Invoice created successfully'));
       goto(`/invoices/${invoice.id}`);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to create invoice');
+      toast.error(err instanceof Error ? err.message : t('Failed to create invoice'));
     } finally {
       submitting = false;
     }
@@ -96,7 +99,7 @@
       clients = res.data;
       clientOptions = clients.map((c) => ({ value: c.id, label: c.name }));
     } catch {
-      toast.error('Could not load clients');
+      toast.error(t('Could not load clients'));
     } finally {
       loadingClients = false;
     }
@@ -104,19 +107,19 @@
 </script>
 
 <svelte:head>
-  <title>New Invoice | ERP System</title>
+  <title>{t('New Invoice')} | ERP System</title>
 </svelte:head>
 
 <div class="page-container">
   <div class="page-header">
     <div>
-      <h1 class="page-title">New Invoice</h1>
-      <p class="page-description">Create a new invoice for a client</p>
+      <h1 class="page-title">{t('New Invoice')}</h1>
+      <p class="page-description">{t('Create a new invoice for a client')}</p>
     </div>
     <div class="header-actions">
-      <Button variant="secondary" on:click={() => goto('/invoices')}>Cancel</Button>
+      <Button variant="secondary" on:click={() => goto('/invoices')}>{t('Cancel')}</Button>
       <Button variant="primary" loading={submitting} on:click={handleSubmit}>
-        Create Invoice
+        {t('Create Invoice')}
       </Button>
     </div>
   </div>
@@ -130,29 +133,30 @@
     <div class="form-left">
       <!-- Client & meta -->
       <Card>
-        <h2 class="section-title">Invoice Details</h2>
+        <h2 class="section-title">{t('Invoice Details')}</h2>
         <div class="fields-grid">
           <div class="field-full">
             {#if loadingClients}
               <div class="flex items-center gap-2 text-sm text-gray-500">
-                <Spinner size="sm" /> Loading clients…
+                <Spinner size="sm" /> {t('Loading clients…')}
               </div>
             {:else}
               <Select
                 id="clientId"
-                label="Client"
+                label={t('Client')}
                 options={clientOptions}
                 bind:value={clientId}
-                placeholder="Select a client"
+                placeholder={t('Select a client')}
                 required
                 error={errors.clientId}
               />
             {/if}
           </div>
+          <div class="field-full"><ProjectPicker bind:value={projectId} bind:clientId /></div>
 
           <Select
             id="currency"
-            label="Currency"
+            label={t('Currency')}
             options={currencyOptions}
             bind:value={currency}
           />
@@ -160,7 +164,7 @@
           <Input
             id="issueDate"
             error={errors.issueDate}
-            label="Issue Date"
+            label={t('Issue Date')}
             type="date"
             bind:value={issueDate}
             on:change={updateDueDate}
@@ -169,7 +173,7 @@
 
           <Select
             id="paymentTerm"
-            label="Payment Terms"
+            label={t('Payment Terms')}
             options={paymentTermOptions}
             bind:value={paymentTerm}
             on:change={updateDueDate}
@@ -178,11 +182,11 @@
           <Input
             id="dueDate"
             error={errors.dueDate}
-            label="Due Date"
+            label={t('Due Date')}
             type="date"
             bind:value={dueDate}
             on:change={() => (paymentTerm = termFor(issueDate, dueDate))}
-            helpText="Follows the payment terms until you change it"
+            helpText={t('Follows the payment terms until you change it')}
           />
 
           <InvoiceReferences bind:value={references} {currency} {vatCurrency} />
@@ -192,20 +196,20 @@
       <!-- Line items -->
       <Card>
         <div class="section-header">
-          <h2 class="section-title">Line Items</h2>
-          <Button variant="secondary" size="sm" on:click={addLineItem}>+ Add Item</Button>
+          <h2 class="section-title">{t('Line Items')}</h2>
+          <Button variant="secondary" size="sm" on:click={addLineItem}>{t('+ Add Item')}</Button>
         </div>
 
         <div class="line-items-table-wrapper">
           <table class="line-items-table">
             <thead>
               <tr>
-                <th class="col-desc">Description</th>
-                <th class="col-qty">Qty</th>
-                <th class="col-price">Unit Price</th>
-                <th class="col-disc">Disc %</th>
-                <th class="col-tax">VAT %</th>
-                <th class="col-total">Total</th>
+                <th class="col-desc">{t('Description')}</th>
+                <th class="col-qty">{t('Qty')}</th>
+                <th class="col-price">{t('Unit Price')}</th>
+                <th class="col-disc">{t('Disc %')}</th>
+                <th class="col-tax">{t('VAT %')}</th>
+                <th class="col-total">{t('Total')}</th>
                 <th class="col-action"></th>
               </tr>
             </thead>
@@ -216,7 +220,7 @@
                     <input
                       class="cell-input"
                       type="text"
-                      placeholder="Item description"
+                      placeholder={t('Item description')}
                       bind:value={item.description}
                     />
                   </td>
@@ -267,7 +271,7 @@
                       class="remove-btn"
                       disabled={lineItems.length === 1}
                       on:click={() => removeLineItem(item.id)}
-                      aria-label="Remove line item"
+                      aria-label={t('Remove line item')}
                     >
                       ×
                     </button>
@@ -282,18 +286,18 @@
         <!-- Summary -->
         <div class="totals-section">
           <div class="totals-grid">
-            <span class="totals-label">Subtotal</span>
+            <span class="totals-label">{t('Subtotal')}</span>
             <span class="totals-value">{formatCurrency(subtotal)}</span>
 
             {#if discountTotal > 0}
-              <span class="totals-label text-green-600">Discount</span>
+              <span class="totals-label text-green-600">{t('Discount')}</span>
               <span class="totals-value text-green-600">−{formatCurrency(discountTotal)}</span>
             {/if}
 
-            <span class="totals-label">VAT</span>
+            <span class="totals-label">{t('VAT')}</span>
             <span class="totals-value">{formatCurrency(taxTotal)}</span>
 
-            <span class="totals-label grand-label">Total</span>
+            <span class="totals-label grand-label">{t('Total')}</span>
             <span class="totals-value grand-value">{formatCurrency(grandTotal)}</span>
           </div>
         </div>
@@ -303,19 +307,19 @@
     <!-- Right column: notes & terms -->
     <div class="form-right">
       <Card>
-        <h2 class="section-title">Notes &amp; Terms</h2>
+        <h2 class="section-title">{t('Notes & Terms')}</h2>
         <div class="fields-stack">
           <Textarea
             id="notes"
-            label="Notes"
-            placeholder="Additional notes visible to the client…"
+            label={t('Notes')}
+            placeholder={t('Additional notes visible to the client…')}
             bind:value={notes}
             rows={4}
           />
           <Textarea
             id="terms"
-            label="Terms &amp; Conditions"
-            placeholder="Payment terms, late fees, etc…"
+            label={t('Terms & Conditions')}
+            placeholder={t('Payment terms, late fees, etc…')}
             bind:value={terms}
             rows={4}
           />
@@ -323,21 +327,21 @@
       </Card>
 
       <Card>
-        <h2 class="section-title">Summary</h2>
+        <h2 class="section-title">{t('Summary')}</h2>
         <div class="summary-list">
           <div class="summary-row">
-            <span>Subtotal</span><span>{formatCurrency(subtotal)}</span>
+            <span>{t('Subtotal')}</span><span>{formatCurrency(subtotal)}</span>
           </div>
           {#if discountTotal > 0}
             <div class="summary-row text-green-700">
-              <span>Discount</span><span>−{formatCurrency(discountTotal)}</span>
+              <span>{t('Discount')}</span><span>−{formatCurrency(discountTotal)}</span>
             </div>
           {/if}
           <div class="summary-row">
-            <span>VAT</span><span>{formatCurrency(taxTotal)}</span>
+            <span>{t('VAT')}</span><span>{formatCurrency(taxTotal)}</span>
           </div>
           <div class="summary-row summary-total-row">
-            <span>Total ({currency})</span><span>{formatCurrency(grandTotal)}</span>
+            <span>{t('Total ({0})', currency)}</span><span>{formatCurrency(grandTotal)}</span>
           </div>
         </div>
       </Card>
@@ -345,9 +349,9 @@
   </div>
 
   <div class="bottom-actions">
-    <Button variant="secondary" on:click={() => goto('/invoices')}>Cancel</Button>
+    <Button variant="secondary" on:click={() => goto('/invoices')}>{t('Cancel')}</Button>
     <Button variant="primary" loading={submitting} on:click={handleSubmit}>
-      Create Invoice
+      {t('Create Invoice')}
     </Button>
   </div>
 </div>

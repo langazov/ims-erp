@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { locale, t } from '$lib/i18n';
   import { cn } from '$lib/shared/utils/helpers';
 
   interface DataPoint {
@@ -87,7 +88,7 @@
   <div class="relative" style="height: {height}px;" bind:clientWidth={width}>
     {#if series.length === 0 || series.every(s => s.data.length === 0)}
       <div class="flex items-center justify-center h-full text-gray-500 dark:text-gray-400">
-        No data available
+        {t('No data available')}
       </div>
     {:else}
       <svg class="w-full h-full" viewBox="0 0 {width} {height}">
@@ -110,7 +111,7 @@
               text-anchor="end"
               class="text-xs fill-gray-500 dark:fill-gray-400"
             >
-              {Math.round(value).toLocaleString()}
+              {Math.round(value).toLocaleString(locale)}
             </text>
           {/each}
         {/if}

@@ -1,3 +1,4 @@
+import { t } from '$lib/i18n';
 import type { Invoice, InvoiceItem, InvoiceItemInput, InvoiceReferenceInput, VatCategory } from '$lib/shared/api/invoices';
 
 /** A line in the invoice form. Discount and tax are percentages. An emptied number field is null. */
@@ -9,6 +10,7 @@ export interface FormLine {
   discount: number | null;
   taxRate: number | null;
   productId: string | null;
+  projectId: string | null;
   unitCode: string;
   vatCategory: VatCategory | '';
   vatReason: string;
@@ -16,27 +18,27 @@ export interface FormLine {
 
 /** Reasons for a tax rate of 0. */
 export const vatCategoryOptions: { value: VatCategory; label: string }[] = [
-  { value: 'AE', label: 'Reverse charge' },
-  { value: 'K', label: 'Goods to a business in another EU country' },
-  { value: 'G', label: 'Export outside the EU' },
-  { value: 'E', label: 'Exempt from VAT' },
-  { value: 'Z', label: 'Zero rated' },
-  { value: 'O', label: 'Not subject to VAT' }
+  { value: 'AE', label: t('Reverse charge') },
+  { value: 'K', label: t('Goods to a business in another EU country') },
+  { value: 'G', label: t('Export outside the EU') },
+  { value: 'E', label: t('Exempt from VAT') },
+  { value: 'Z', label: t('Zero rated') },
+  { value: 'O', label: t('Not subject to VAT') }
 ];
 
 export const unitOptions = [
-  { value: 'C62', label: 'Pieces' },
-  { value: 'HUR', label: 'Hours' },
-  { value: 'DAY', label: 'Days' },
-  { value: 'MON', label: 'Months' },
-  { value: 'KGM', label: 'Kilograms' },
-  { value: 'TNE', label: 'Tonnes' },
-  { value: 'LTR', label: 'Litres' },
-  { value: 'MTR', label: 'Metres' },
-  { value: 'KMT', label: 'Kilometres' },
-  { value: 'MTK', label: 'Square metres' },
-  { value: 'MTQ', label: 'Cubic metres' },
-  { value: 'KWH', label: 'Kilowatt hours' }
+  { value: 'C62', label: t('Pieces') },
+  { value: 'HUR', label: t('Hours') },
+  { value: 'DAY', label: t('Days') },
+  { value: 'MON', label: t('Months') },
+  { value: 'KGM', label: t('Kilograms') },
+  { value: 'TNE', label: t('Tonnes') },
+  { value: 'LTR', label: t('Litres') },
+  { value: 'MTR', label: t('Metres') },
+  { value: 'KMT', label: t('Kilometres') },
+  { value: 'MTK', label: t('Square metres') },
+  { value: 'MTQ', label: t('Cubic metres') },
+  { value: 'KWH', label: t('Kilowatt hours') }
 ];
 
 /** Details of an invoice that not every client needs. */
@@ -59,25 +61,25 @@ export const referencesOf = (invoice: Invoice): InvoiceReferences => ({
 export const toReferenceInput = (value: InvoiceReferences): InvoiceReferenceInput => ({ ...value, exchangeRate: Number(value.exchangeRate) || 0 });
 
 export const paymentTermOptions = [
-  { value: 'immediate', label: 'Due on Receipt' },
-  { value: 'net15', label: 'Net 15' },
-  { value: 'net30', label: 'Net 30' },
-  { value: 'net45', label: 'Net 45' },
-  { value: 'net60', label: 'Net 60' },
-  { value: 'custom', label: 'Custom due date' }
+  { value: 'immediate', label: t('Due on Receipt') },
+  { value: 'net15', label: t('Net 15') },
+  { value: 'net30', label: t('Net 30') },
+  { value: 'net45', label: t('Net 45') },
+  { value: 'net60', label: t('Net 60') },
+  { value: 'custom', label: t('Custom due date') }
 ];
 
 export const currencyOptions = [
-  { value: 'EUR', label: 'EUR — Euro' },
-  { value: 'CZK', label: 'CZK — Czech Koruna' },
-  { value: 'DKK', label: 'DKK — Danish Krone' },
-  { value: 'HUF', label: 'HUF — Hungarian Forint' },
-  { value: 'PLN', label: 'PLN — Polish Zloty' },
-  { value: 'RON', label: 'RON — Romanian Leu' },
-  { value: 'SEK', label: 'SEK — Swedish Krona' },
-  { value: 'CHF', label: 'CHF — Swiss Franc' },
-  { value: 'GBP', label: 'GBP — British Pound' },
-  { value: 'USD', label: 'USD — US Dollar' }
+  { value: 'EUR', label: t('EUR — Euro') },
+  { value: 'CZK', label: t('CZK — Czech Koruna') },
+  { value: 'DKK', label: t('DKK — Danish Krone') },
+  { value: 'HUF', label: t('HUF — Hungarian Forint') },
+  { value: 'PLN', label: t('PLN — Polish Zloty') },
+  { value: 'RON', label: t('RON — Romanian Leu') },
+  { value: 'SEK', label: t('SEK — Swedish Krona') },
+  { value: 'CHF', label: t('CHF — Swiss Franc') },
+  { value: 'GBP', label: t('GBP — British Pound') },
+  { value: 'USD', label: t('USD — US Dollar') }
 ];
 
 const termDays: Record<string, number> = { immediate: 0, net15: 15, net30: 30, net45: 45, net60: 60 };
@@ -94,8 +96,8 @@ export function termFor(issueDate: string, dueDate: string): string {
   return Object.keys(termDays).find((term) => dueDateFor(issueDate, term) === dueDate) ?? 'custom';
 }
 
-export function newLine(): FormLine {
-  return { id: crypto.randomUUID(), description: '', quantity: 1, unitPrice: 0, discount: 0, taxRate: 0, productId: null, unitCode: 'C62', vatCategory: '', vatReason: '' };
+export function newLine(projectId: string | null = null): FormLine {
+  return { id: crypto.randomUUID(), description: '', quantity: 1, unitPrice: 0, discount: 0, taxRate: 0, productId: null, projectId, unitCode: 'C62', vatCategory: '', vatReason: '' };
 }
 
 const cents = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
@@ -139,6 +141,7 @@ export function toItems(lines: FormLine[]): InvoiceItemInput[] {
     discount: lineAmounts(line).discount,
     taxRate: line.taxRate ?? 0,
     productId: line.productId,
+    projectId: line.projectId,
     unitCode: line.unitCode,
     vatCategory: line.taxRate ? 'S' : line.vatCategory,
     vatReason: line.taxRate || line.vatCategory !== 'E' ? '' : line.vatReason.trim()
@@ -157,6 +160,7 @@ export function fromItems(items: InvoiceItem[]): FormLine[] {
       discount: gross ? Number((((item.discount ?? 0) / gross) * 100).toFixed(6)) : 0,
       taxRate: item.taxRate ?? 0,
       productId: item.productId ?? null,
+      projectId: item.projectId ?? null,
       unitCode: item.unitCode || 'C62',
       vatCategory: item.taxRate ? '' : (item.vatCategory ?? ''),
       vatReason: item.vatReason ?? ''

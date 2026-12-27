@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { locale, server, t, value } from '$lib/i18n';
   import { formatFileSize, statusVariant, typeIcon, typeLabel } from '$lib/plugins/documents/format';
   import { describe } from '$lib/shared/utils/activity';
   import { toast } from '$lib/shared/stores/toast';
@@ -39,14 +40,14 @@
   let editedDescription = '';
 
   const tabs = [
-    { id: 'preview', label: 'Preview' },
-    { id: 'details', label: 'Details' },
-    { id: 'activity', label: 'Activity' }
+    { id: 'preview', label: t('Preview') },
+    { id: 'details', label: t('Details') },
+    { id: 'activity', label: t('Activity') }
   ];
 
 
   function formatDate(date: string): string {
-    return new Date(date).toLocaleDateString('en-US', {
+    return new Date(date).toLocaleDateString(locale, {
       month: 'short',
       day: 'numeric',
       year: 'numeric',
@@ -69,7 +70,7 @@
       const page = await getActivity({ entityId: documentId, pageSize: 50 });
       activity = page.data;
     } catch (err) {
-      error = errorMessage(err, 'Failed to load document');
+      error = errorMessage(err, t('Failed to load document'));
     } finally {
       loading = false;
     }
@@ -83,7 +84,7 @@
       clearTimeout(timer);
       timer = setTimeout(loadDocument, 1500);
     } catch (err) {
-      toast.error(errorMessage(err, 'Failed to read the document again'));
+      toast.error(errorMessage(err, t('Failed to read the document again')));
     }
   }
 
@@ -93,7 +94,7 @@
       document = await updateDocument(documentId, change);
       return true;
     } catch (err) {
-      toast.error(errorMessage(err, 'Failed to save the change'));
+      toast.error(errorMessage(err, t('Failed to save the change')));
       return false;
     }
   }
@@ -102,7 +103,7 @@
     try {
       await downloadDocument(documentId);
     } catch (err) {
-      toast.error(errorMessage(err, 'Failed to download the document'));
+      toast.error(errorMessage(err, t('Failed to download the document')));
     }
   }
 
@@ -115,10 +116,10 @@
     deleting = true;
     try {
       await deleteDocument(documentId);
-      toast.success('Document deleted');
+      toast.success(t('Document deleted'));
       goto('/documents');
     } catch (err) {
-      toast.error(errorMessage(err, 'Failed to delete document'));
+      toast.error(errorMessage(err, t('Failed to delete document')));
       showDeleteModal = false;
     } finally {
       deleting = false;
@@ -161,20 +162,20 @@
 </script>
 
 <svelte:head>
-  <title>{document ? document.name : 'Document Details'} | ERP System</title>
+  <title>{document ? document.name : t('Document Details')} | ERP System</title>
 </svelte:head>
 
 <div class="page-container">
   {#if loading}
     <div class="loading-container">
       <Spinner size="lg" />
-      <p>Loading document details...</p>
+      <p>{t('Loading document details...')}</p>
     </div>
   {:else if error}
     <div class="error-container">
       <Alert variant="error">{error}</Alert>
       <Button variant="secondary" on:click={() => goto('/documents')}>
-        Back to Documents
+        {t('Back to Documents')}
       </Button>
     </div>
   {:else if document}
@@ -186,7 +187,7 @@
             <h1 class="page-title" title={document.name}>{document.name}</h1>
             <div class="header-meta">
               <Badge variant={statusVariant(document.status)} size="sm">
-                {document.status}
+                {value(document.status)}
               </Badge>
               <span class="meta-item">{typeLabel(document.type)}</span>
               <span class="meta-item">{formatFileSize(document.size)}</span>
@@ -199,13 +200,13 @@
           <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
           </svg>
-          Download
+          {t('Download')}
         </Button>
         <Button variant="danger" on:click={handleDelete}>
           <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
           </svg>
-          Delete
+          {t('Delete')}
         </Button>
       </div>
     </div>
@@ -227,10 +228,10 @@
                 <svg class="preview-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                 </svg>
-                <p class="preview-text">Preview not available</p>
-                <p class="preview-hint">This file type cannot be previewed. Download to view.</p>
+                <p class="preview-text">{t('Preview not available')}</p>
+                <p class="preview-hint">{t('This file type cannot be previewed. Download to view.')}</p>
                 <Button variant="secondary" size="sm" on:click={handleDownload}>
-                  Download Document
+                  {t('Download Document')}
                 </Button>
               </div>
             </Card>
@@ -239,18 +240,18 @@
           <!-- Quick Info -->
           <div class="quick-info-grid">
             <Card class="info-card">
-              <h3 class="info-title">Document Info</h3>
+              <h3 class="info-title">{t('Document Info')}</h3>
               <dl class="info-list">
                 <div class="info-item">
-                  <dt>Type</dt>
+                  <dt>{t('Type')}</dt>
                   <dd>{typeLabel(document.type)}</dd>
                 </div>
                 <div class="info-item">
-                  <dt>Size</dt>
+                  <dt>{t('Size')}</dt>
                   <dd>{formatFileSize(document.size)}</dd>
                 </div>
                 <div class="info-item">
-                  <dt>Text confidence</dt>
+                  <dt>{t('Text confidence')}</dt>
                   <dd>
                     {#if document.ocrConfidence}
                       <span class={cn(
@@ -269,22 +270,28 @@
             </Card>
 
             <Card class="info-card">
-              <h3 class="info-title">Upload Info</h3>
+              <h3 class="info-title">{t('Upload Info')}</h3>
               <dl class="info-list">
                 <div class="info-item">
-                  <dt>Uploaded By</dt>
+                  <dt>{t('Uploaded By')}</dt>
                   <dd>{document.uploadedBy}</dd>
                 </div>
                 <div class="info-item">
-                  <dt>Upload Date</dt>
+                  <dt>{t('Upload Date')}</dt>
                   <dd>{formatDate(document.createdAt)}</dd>
                 </div>
+                {#if document.entityType === 'project' && document.entityId}
+                  <div class="info-item">
+                    <dt>{t('Project')}</dt>
+                    <dd><a class="text-primary-600 hover:underline" href="/time/projects/{document.entityId}">{t('Open project')}</a></dd>
+                  </div>
+                {/if}
                 <div class="info-item">
-                  <dt>Document ID</dt>
+                  <dt>{t('Document ID')}</dt>
                   <dd class="mono">{document.id}</dd>
                 </div>
                 <div class="info-item">
-                  <dt>Content Type</dt>
+                  <dt>{t('Content Type')}</dt>
                   <dd class="mono">{document.mimeType}</dd>
                 </div>
               </dl>
@@ -295,10 +302,10 @@
         <div class="details-section">
           <Card>
             <div class="details-header">
-              <h3 class="section-title">Description</h3>
+              <h3 class="section-title">{t('Description')}</h3>
               {#if !isEditingDescription}
                 <Button variant="ghost" size="sm" on:click={() => isEditingDescription = true}>
-                  Edit
+                  {t('Edit')}
                 </Button>
               {/if}
             </div>
@@ -309,33 +316,33 @@
                   id="description"
                   bind:value={editedDescription}
                   rows={4}
-                  placeholder="Add a description..."
+                  placeholder={t('Add a description...')}
                 />
                 <div class="edit-actions">
                   <Button variant="secondary" size="sm" on:click={cancelEditDescription}>
-                    Cancel
+                    {t('Cancel')}
                   </Button>
                   <Button variant="primary" size="sm" on:click={saveDescription}>
-                    Save
+                    {t('Save')}
                   </Button>
                 </div>
               </div>
             {:else}
               <p class="description-text">
-                {document.description || 'No description provided.'}
+                {document.description || t('No description provided.')}
               </p>
             {/if}
           </Card>
 
           <Card class="tags-card">
             <div class="tags-header">
-              <h3 class="section-title">Tags</h3>
+              <h3 class="section-title">{t('Tags')}</h3>
               <Button 
                 variant="ghost" 
                 size="sm" 
                 on:click={() => isEditingTags = !isEditingTags}
               >
-                {isEditingTags ? 'Done' : 'Edit'}
+                {isEditingTags ? t('Done') : t('Edit')}
               </Button>
             </div>
             
@@ -355,7 +362,7 @@
                 <input
                   type="text"
                   class="tag-input"
-                  placeholder="Add tag..."
+                  placeholder={t('Add tag...')}
                   bind:value={newTag}
                   on:keydown={handleTagKeydown}
                   on:blur={addTag}
@@ -366,9 +373,9 @@
 
           <Card class="extracted-text-card">
             <div class="details-header">
-              <h3 class="section-title">Recognised Text</h3>
+              <h3 class="section-title">{t('Recognised Text')}</h3>
               <Button variant="ghost" size="sm" on:click={reprocess} disabled={document.status === 'processing'}>
-                {document.status === 'processing' ? 'Reading…' : 'Read Again'}
+                {document.status === 'processing' ? t('Reading…') : t('Read Again')}
               </Button>
             </div>
             {#if document.ocrText}
@@ -377,7 +384,7 @@
               </div>
             {:else}
               <p class="description-text">
-                {document.processingNote || (document.status === 'processing' ? 'The text is being read.' : 'No text was found.')}
+                {server(document.processingNote ?? '') || (document.status === 'processing' ? t('The text is being read.') : t('No text was found.'))}
               </p>
             {/if}
           </Card>
@@ -385,17 +392,17 @@
       {:else if activeTab === 'activity'}
         <div class="activity-section">
           <Card>
-            <h3 class="section-title">Activity Log</h3>
+            <h3 class="section-title">{t('Activity Log')}</h3>
             <div class="activity-list">
               {#each activity as entry (entry.id)}
                 <div class="activity-item">
                   <div class="activity-content">
                     <p class="activity-text">{describe(entry)}</p>
-                    <p class="activity-meta">{entry.userEmail || 'System'} • {formatDate(entry.createdAt)}</p>
+                    <p class="activity-meta">{entry.userEmail || t('System')} • {formatDate(entry.createdAt)}</p>
                   </div>
                 </div>
               {:else}
-                <p class="activity-meta">Nothing recorded yet</p>
+                <p class="activity-meta">{t('Nothing recorded yet')}</p>
               {/each}
             </div>
           </Card>
@@ -403,25 +410,25 @@
       {/if}
     </Tabs>
   {:else}
-    <Alert variant="error">Document not found</Alert>
+    <Alert variant="error">{t('Document not found')}</Alert>
   {/if}
 </div>
 
 <!-- Delete Modal -->
 <Modal
   bind:open={showDeleteModal}
-  title="Delete Document"
+  title={t('Delete Document')}
   size="sm"
 >
-  <p>Are you sure you want to delete <strong>{document?.name}</strong>?</p>
-  <p class="delete-warning">This action cannot be undone. The document will be permanently deleted.</p>
+  <p>{t('Are you sure you want to delete')} <strong>{document?.name}</strong>?</p>
+  <p class="delete-warning">{t('This action cannot be undone. The document will be permanently deleted.')}</p>
   
   <svelte:fragment slot="footer" let:close>
     <Button variant="secondary" on:click={() => { close(); showDeleteModal = false; }} disabled={deleting}>
-      Cancel
+      {t('Cancel')}
     </Button>
     <Button variant="danger" on:click={confirmDelete} loading={deleting}>
-      {deleting ? 'Deleting...' : 'Delete'}
+      {deleting ? t('Deleting...') : t('Delete')}
     </Button>
   </svelte:fragment>
 </Modal>

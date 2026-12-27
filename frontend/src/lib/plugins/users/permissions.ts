@@ -1,3 +1,4 @@
+import { label, t } from '$lib/i18n';
 import type { Option } from '$lib/shared/utils/options';
 import { getRoles } from '$lib/shared/api/users';
 
@@ -14,24 +15,25 @@ export interface PermissionModule {
 }
 
 const names: Record<string, string> = {
-  client: 'Clients',
-  product: 'Products',
-  inventory: 'Inventory',
-  warehouse: 'Warehouses',
-  order: 'Orders',
-  invoice: 'Invoices',
-  payment: 'Payments',
-  purchase: 'Bills and suppliers',
-  document: 'Documents',
-  analytics: 'Reports',
-  user: 'Users and roles',
-  company: 'Company details'
+  client: t('Clients'),
+  product: t('Products'),
+  inventory: t('Inventory'),
+  warehouse: t('Warehouses'),
+  order: t('Orders'),
+  invoice: t('Invoices'),
+  payment: t('Payments'),
+  purchase: t('Bills and suppliers'),
+  time: t('Time tracking'),
+  document: t('Documents'),
+  analytics: t('Reports'),
+  user: t('Users and roles'),
+  company: t('Company details')
 };
 
-const actionNames: Record<string, string> = { read: 'View', write: 'Create and edit', delete: 'Delete' };
+const actionNames: Record<string, string> = { read: t('View'), write: t('Create and edit'), delete: t('Delete##permission') };
 
 /** Actions that mean something else than their name says. */
-const special: Record<string, string> = { 'payment:delete': 'Refund and cancel', 'purchase:delete': 'Approve, pay and delete' };
+const special: Record<string, string> = { 'payment:delete': t('Refund and cancel'), 'purchase:delete': t('Approve, pay and delete'), 'time:write': t('Enter own time'), 'time:delete': t('Manage, approve and invoice') };
 
 /** Builds the rows of the permission lists from what the server knows. */
 export function permissionModules(list: { modules: string[]; actions: string[] }): PermissionModule[] {
@@ -42,8 +44,8 @@ export function permissionModules(list: { modules: string[]; actions: string[] }
       name,
       permissions: list.actions.map((action) => {
         const id = `${module}:${action}`;
-        const label = special[id] ?? actionNames[action] ?? action;
-        return { id, name: label, description: `${label} ${name.toLowerCase()}` };
+        const text = special[id] ?? actionNames[action] ?? action;
+        return { id, name: text, description: t('{0} {1}', text, name.toLowerCase()) };
       })
     };
   });
@@ -57,6 +59,6 @@ export function grants(permissions: string[], permission: string): boolean {
 
 /** Roles for a select box: the built-in ones and those of this organisation. */
 export async function roleOptions(all?: string): Promise<Option[]> {
-  const options = (await getRoles()).map((role) => ({ value: role.name, label: role.isSystem ? role.name[0].toUpperCase() + role.name.slice(1) : role.name }));
+  const options = (await getRoles()).map((role) => ({ value: role.name, label: role.isSystem ? label(role.name) : role.name }));
   return all === undefined ? options : [{ value: '', label: all }, ...options];
 }

@@ -54,6 +54,9 @@ export interface Bill {
   hasFile: boolean;
   /** What to check before approving. Only set when one bill is loaded. */
   warnings: string[];
+  projectId: string | null;
+  /** Only set when one bill is loaded */
+  projectName: string;
 }
 
 export interface BillInput {
@@ -68,6 +71,8 @@ export interface BillInput {
   paymentReference: string;
   purchaseOrder: string;
   notes: string;
+  /** Only for a new bill, see setBillProject */
+  projectId?: string;
   vatBreakdown: { category: VatCategory | ''; rate: number; taxable: number; tax: number }[];
 }
 
@@ -102,6 +107,7 @@ export interface ListFilter {
   search?: string;
   status?: string;
   supplierId?: string;
+  projectId?: string;
   page?: number;
   pageSize?: number;
   sortBy?: string;
@@ -119,6 +125,7 @@ export const getBill = (id: string): Promise<Bill> => api.get(`/bills/${id}`);
 export const getBillStats = (): Promise<BillStats> => api.get('/bills/stats');
 export const createBill = (data: BillInput): Promise<Bill> => api.post('/bills', data);
 export const updateBill = (id: string, data: Partial<BillInput>): Promise<Bill> => api.patch(`/bills/${id}`, data);
+export const setBillProject = (id: string, projectId: string | null): Promise<Bill> => api.put(`/bills/${id}/project`, { projectId });
 export const deleteBill = (id: string): Promise<void> => api.delete(`/bills/${id}`);
 export const getBillXml = (id: string): Promise<Blob> => api.download(`/bills/${id}/xml`);
 export const getVatLedger = (period: string): Promise<VatLedger> => api.get('/bills/vat-ledger', { period });

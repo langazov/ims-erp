@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import { page } from '$lib/router';
   import { derived } from 'svelte/store';
 
@@ -10,32 +11,59 @@
 
   // Route label mappings
   const routeLabels: Record<string, string> = {
-    '': 'Home',
-    'dashboard': 'Dashboard',
-    'clients': 'Clients',
-    'users': 'Users',
-    'products': 'Products',
-    'inventory': 'Inventory',
-    'warehouse': 'Warehouse',
-    'orders': 'Orders',
-    'invoices': 'Invoices',
-    'payments': 'Payments',
-    'bills': 'Bills',
-    'suppliers': 'Suppliers',
-    'vat-ledger': 'Purchase Ledger',
-    'documents': 'Documents',
-    'settings': 'Settings',
-    'profile': 'Profile',
-    'new': 'New',
-    'edit': 'Edit',
-    'details': 'Details',
-    'notifications': 'Notifications',
+    '': t('Home'),
+    'dashboard': t('Dashboard'),
+    'clients': t('Clients'),
+    'users': t('Users'),
+    'products': t('Products'),
+    'inventory': t('Inventory'),
+    'warehouse': t('Warehouse'),
+    'orders': t('Orders'),
+    'invoices': t('Invoices'),
+    'payments': t('Payments'),
+    'bills': t('Bills'),
+    'suppliers': t('Suppliers'),
+    'time': t('Time Tracking'),
+    'approvals': t('Approval'),
+    'projects': t('Projects'),
+    'positions': t('Positions'),
+    'billing': t('Invoicing'),
+    'reports': t('Statistics'),
+    'vat-ledger': t('Purchase Ledger'),
+    'documents': t('Documents'),
+    'settings': t('Settings'),
+    'profile': t('Profile'),
+    'modules': t('Modules'),
+    'bulk': t('Bulk'),
+    'merge': t('Merge'),
+    'import': t('Import'),
+    'addresses': t('Addresses'),
+    'credit': t('Credit'),
+    'roles': t('Roles'),
+    'permissions': t('Permissions'),
+    'categories': t('Categories'),
+    'pricing': t('Pricing'),
+    'variants': t('Variants'),
+    'items': t('Items'),
+    'adjustments': t('Adjustments'),
+    'reservations': t('Reservations'),
+    'cycle-counts': t('Cycle Counts'),
+    'transactions': t('Transactions'),
+    'locations': t('Locations'),
+    'operations': t('Operations'),
+    'reconcile': t('Reconcile'),
+    'upload': t('Upload'),
+    'search': t('Search'),
+    'new': t('New'),
+    'edit': t('Edit'),
+    'details': t('Details'),
+    'notifications': t('Notifications'),
   };
 
   function formatLabel(segment: string): string {
     // Check if it's a UUID or ID
     if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(segment)) {
-      return 'Details';
+      return t('Details');
     }
     // Check if it's a numeric ID
     if (/^\d+$/.test(segment)) {
@@ -55,7 +83,7 @@
 
     const segments = path.split('/').filter(Boolean);
     const items: BreadcrumbItem[] = [
-      { label: 'Home', href: '/dashboard', isLast: segments.length === 0 }
+      { label: t('Home'), href: '/dashboard', isLast: segments.length === 0 }
     ];
 
     let currentPath = '';
@@ -73,7 +101,7 @@
 </script>
 
 {#if $breadcrumbs.length > 0}
-  <nav class="breadcrumb" aria-label="Breadcrumb">
+  <nav class="breadcrumb" aria-label={t('Breadcrumb')}>
     <ol class="breadcrumb-list">
       {#each $breadcrumbs as item, index}
         <li class="breadcrumb-item" class:active={item.isLast}>

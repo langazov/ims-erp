@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import { createEventDispatcher } from 'svelte';
   import Button from '$lib/shared/components/forms/Button.svelte';
   import Input from '$lib/shared/components/forms/Input.svelte';
@@ -25,23 +26,23 @@
   let error: string | null = null;
 
   const typeOptions = [
-    { value: 'main', label: 'Main' },
-    { value: 'distribution', label: 'Distribution' },
-    { value: 'retail', label: 'Retail' },
-    { value: 'virtual', label: 'Virtual' }
+    { value: 'main', label: t('Main') },
+    { value: 'distribution', label: t('Distribution') },
+    { value: 'retail', label: t('Retail') },
+    { value: 'virtual', label: t('Virtual') }
   ];
   const statusOptions = [
-    { value: 'active', label: 'Active' },
-    { value: 'inactive', label: 'Inactive' }
+    { value: 'active', label: t('Active') },
+    { value: 'inactive', label: t('Inactive') }
   ];
 
   function validateForm(): boolean {
     errors = {};
-    if (!code.trim()) errors.code = 'Warehouse code is required';
-    else if (!/^[A-Z0-9-]+$/i.test(code.trim())) errors.code = 'Code must contain only letters, numbers, and hyphens';
-    if (!name.trim()) errors.name = 'Name is required';
+    if (!code.trim()) errors.code = t('Warehouse code is required');
+    else if (!/^[A-Z0-9-]+$/i.test(code.trim())) errors.code = t('Code must contain only letters, numbers, and hyphens');
+    if (!name.trim()) errors.name = t('Name is required');
     const units = Number(capacity || 0);
-    if (!Number.isInteger(units) || units < 0) errors.capacity = 'Capacity must be a whole number';
+    if (!Number.isInteger(units) || units < 0) errors.capacity = t('Capacity must be a whole number');
     return Object.keys(errors).length === 0;
   }
 
@@ -59,7 +60,7 @@
     try {
       dispatch('saved', warehouse ? await updateWarehouse(warehouse.id, { ...data, status }) : await createWarehouse(data));
     } catch (err) {
-      error = errorMessage(err, 'Failed to save the warehouse');
+      error = errorMessage(err, t('Failed to save the warehouse'));
     } finally {
       submitting = false;
     }
@@ -75,26 +76,26 @@
 <Card>
   <form on:submit|preventDefault={handleSubmit}>
     <div class="form-section">
-      <h2 class="section-title">Warehouse Information</h2>
+      <h2 class="section-title">{t('Warehouse Information')}</h2>
       <div class="form-grid">
         <div class="form-item">
           <Input
             id="code"
-            label="Warehouse Code"
+            label={t('Warehouse Code')}
             type="text"
-            placeholder="e.g., WH001"
+            placeholder={t('e.g., WH001')}
             bind:value={code}
             required
             error={errors.code}
-            helpText="Unique identifier for the warehouse"
+            helpText={t('Unique identifier for the warehouse')}
           />
         </div>
         <div class="form-item">
           <Input
             id="name"
-            label="Warehouse Name"
+            label={t('Warehouse Name')}
             type="text"
-            placeholder="Enter warehouse name"
+            placeholder={t('Enter warehouse name')}
             bind:value={name}
             required
             error={errors.name}
@@ -103,7 +104,7 @@
         <div class="form-item">
           <Select
             id="type"
-            label="Warehouse Type"
+            label={t('Warehouse Type')}
             options={typeOptions}
             bind:value={type}
             required
@@ -111,19 +112,19 @@
         </div>
         {#if warehouse}
           <div class="form-item">
-            <Select id="status" label="Status" options={statusOptions} bind:value={status} required />
+            <Select id="status" label={t('Status')} options={statusOptions} bind:value={status} required />
           </div>
         {/if}
         <div class="form-item">
           <Input
             id="capacity"
-            label="Capacity (units)"
+            label={t('Capacity (units)')}
             type="number"
-            placeholder="Enter capacity"
+            placeholder={t('Enter capacity')}
             bind:value={capacity}
             min="0"
             step="1"
-            helpText="0 means no limit"
+            helpText={t('0 means no limit')}
             error={errors.capacity}
           />
         </div>
@@ -131,50 +132,50 @@
     </div>
 
     <div class="form-section">
-      <h2 class="section-title">Address</h2>
+      <h2 class="section-title">{t('Address')}</h2>
       <div class="form-grid">
         <div class="form-item full-width">
           <Input
             id="street"
-            label="Street"
+            label={t('Street')}
             type="text"
-            placeholder="Enter street address"
+            placeholder={t('Enter street address')}
             bind:value={street}
           />
         </div>
         <div class="form-item">
           <Input
             id="city"
-            label="City"
+            label={t('City')}
             type="text"
-            placeholder="Enter city"
+            placeholder={t('Enter city')}
             bind:value={city}
           />
         </div>
         <div class="form-item">
           <Input
             id="state"
-            label="State/Province"
+            label={t('State/Province')}
             type="text"
-            placeholder="Enter state"
+            placeholder={t('Enter state')}
             bind:value={state}
           />
         </div>
         <div class="form-item">
           <Input
             id="postalCode"
-            label="Postal Code"
+            label={t('Postal Code')}
             type="text"
-            placeholder="Enter postal code"
+            placeholder={t('Enter postal code')}
             bind:value={postalCode}
           />
         </div>
         <div class="form-item">
           <Input
             id="country"
-            label="Country"
+            label={t('Country')}
             type="text"
-            placeholder="Enter country"
+            placeholder={t('Enter country')}
             bind:value={country}
           />
         </div>
@@ -183,10 +184,10 @@
 
     <div class="form-actions">
       <Button variant="secondary" on:click={() => dispatch('cancel')} disabled={submitting}>
-        Cancel
+        {t('Cancel')}
       </Button>
       <Button variant="primary" type="submit" loading={submitting}>
-        {warehouse ? 'Save Changes' : 'Create Warehouse'}
+        {warehouse ? t('Save Changes') : t('Create Warehouse')}
       </Button>
     </div>
   </form>

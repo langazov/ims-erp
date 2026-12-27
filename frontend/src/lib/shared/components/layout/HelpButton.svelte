@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import { createEventDispatcher } from 'svelte';
   import { fly } from 'svelte/transition';
   import { clickOutside } from '$lib/shared/utils/helpers';
@@ -13,39 +14,39 @@
   const helpTopics: HelpTopic[] = [
     {
       id: 'getting-started',
-      title: 'Getting Started',
+      title: t('Getting Started'),
       icon: '🚀',
-      description: 'Learn the basics of using the ERP system',
+      description: t('Learn the basics of using the ERP system'),
     },
     {
       id: 'clients',
-      title: 'Managing Clients',
+      title: t('Managing Clients'),
       icon: '👥',
-      description: 'How to add, edit, and manage client information',
+      description: t('How to add, edit, and manage client information'),
     },
     {
       id: 'orders',
-      title: 'Orders & Invoices',
+      title: t('Orders & Invoices'),
       icon: '📄',
-      description: 'Create and manage orders and invoices',
+      description: t('Create and manage orders and invoices'),
     },
     {
       id: 'inventory',
-      title: 'Inventory Management',
+      title: t('Inventory Management'),
       icon: '📦',
-      description: 'Track stock levels and warehouse operations',
+      description: t('Track stock levels and warehouse operations'),
     },
     {
       id: 'reports',
-      title: 'Reports & Analytics',
+      title: t('Reports & Analytics'),
       icon: '📊',
-      description: 'Generate reports and view analytics',
+      description: t('Generate reports and view analytics'),
     },
     {
       id: 'keyboard',
-      title: 'Keyboard Shortcuts',
+      title: t('Keyboard Shortcuts'),
       icon: '⌨️',
-      description: 'Quick commands to speed up your workflow',
+      description: t('Quick commands to speed up your workflow'),
     },
   ];
 
@@ -88,9 +89,9 @@
   <button
     class="help-button"
     on:click={toggleMenu}
-    aria-label="Help"
+    aria-label={t('Help')}
     aria-expanded={isOpen}
-    title="Help & Documentation"
+    title={t('Help & Documentation')}
   >
     <svg class="help-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
       <path
@@ -105,8 +106,8 @@
   {#if isOpen}
     <div class="help-dropdown" transition:fly={{ y: 10, duration: 200 }}>
       <div class="dropdown-header">
-        <h3 class="header-title">Help Center</h3>
-        <p class="header-subtitle">Find answers and get support</p>
+        <h3 class="header-title">{t('Help Center')}</h3>
+        <p class="header-subtitle">{t('Find answers and get support')}</p>
       </div>
 
       <div class="search-box">
@@ -121,7 +122,7 @@
         <input
           type="text"
           class="search-input"
-          placeholder="Search help topics..."
+          placeholder={t('Search help topics...')}
           bind:value={searchQuery}
         />
       </div>
@@ -129,9 +130,9 @@
       <div class="topics-list">
         {#if filteredTopics.length === 0}
           <div class="no-results">
-            <p>No topics found matching "{searchQuery}"</p>
+            <p>{t('No topics found matching "{0}"', searchQuery)}</p>
             <button class="view-all-btn" on:click={() => openDocumentation()}>
-              View all documentation
+              {t('View all documentation')}
             </button>
           </div>
         {:else}
@@ -165,7 +166,7 @@
               d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"
             />
           </svg>
-          Full Documentation
+          {t('Full Documentation')}
         </button>
         <button class="footer-btn" on:click={openSupport}>
           <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -176,7 +177,7 @@
               d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z"
             />
           </svg>
-          Contact Support
+          {t('Contact Support')}
         </button>
       </div>
     </div>

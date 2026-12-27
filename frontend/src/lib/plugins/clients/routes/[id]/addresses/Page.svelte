@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, value } from '$lib/i18n';
   import { errorMessage } from '$lib/shared/api';
   import { getClientById, updateClient, type Client } from '$lib/shared/api/clients';
   import { onMount } from 'svelte';
@@ -41,17 +42,17 @@
   let formErrors: Record<string, string> = {};
 
   const typeOptions = [
-    { value: 'billing', label: 'Billing' },
-    { value: 'shipping', label: 'Shipping' }
+    { value: 'billing', label: t('Billing') },
+    { value: 'shipping', label: t('Shipping') }
   ];
 
   const columns = [
-    { key: 'type', label: 'Type', sortable: true },
-    { key: 'address', label: 'Address', sortable: false },
-    { key: 'city', label: 'City', sortable: true },
-    { key: 'country', label: 'Country', sortable: true },
-    { key: 'default', label: 'Default', sortable: false },
-    { key: 'actions', label: 'Actions', sortable: false }
+    { key: 'type', label: t('Type'), sortable: true },
+    { key: 'address', label: t('Address'), sortable: false },
+    { key: 'city', label: t('City'), sortable: true },
+    { key: 'country', label: t('Country'), sortable: true },
+    { key: 'default', label: t('Default'), sortable: false },
+    { key: 'actions', label: t('Actions'), sortable: false }
   ];
 
   /** The first shipping address is the default one. A client has one billing address. */
@@ -69,7 +70,7 @@
     try {
       show(await getClientById(clientId));
     } catch (err) {
-      error = errorMessage(err, 'Failed to load addresses');
+      error = errorMessage(err, t('Failed to load addresses'));
     } finally {
       loading = false;
     }
@@ -100,13 +101,13 @@
     formErrors = {};
 
     if (!street.trim()) {
-      formErrors.street = 'Street is required';
+      formErrors.street = t('Street is required');
     }
     if (!city.trim()) {
-      formErrors.city = 'City is required';
+      formErrors.city = t('City is required');
     }
     if (!country.trim()) {
-      formErrors.country = 'Country is required';
+      formErrors.country = t('Country is required');
     }
 
     return Object.keys(formErrors).length === 0;
@@ -134,7 +135,7 @@
     if (!validateForm()) return;
     const others = addresses.filter((a) => a.id !== editingAddress?.id);
     if (addressType === 'billing' && others.some((a) => a.type === 'billing')) {
-      formErrors = { street: 'This client already has a billing address, edit that one instead' };
+      formErrors = { street: t('This client already has a billing address, edit that one instead') };
       return;
     }
     const changed: ClientAddress = { id: editingAddress?.id ?? 'new', type: addressType, street, city, state, postalCode, country, isDefault };
@@ -146,7 +147,7 @@
       showAddModal = false;
       resetForm();
     } catch (err) {
-      formErrors = { street: errorMessage(err, 'Failed to save address') };
+      formErrors = { street: errorMessage(err, t('Failed to save address')) };
     } finally {
       saving = false;
     }
@@ -156,7 +157,7 @@
     try {
       await saveAddresses(addresses.filter((a) => a.id !== deleteAddressId));
     } catch (err) {
-      error = errorMessage(err, 'Failed to delete address');
+      error = errorMessage(err, t('Failed to delete address'));
     } finally {
       deleteAddressId = null;
     }
@@ -180,18 +181,18 @@
 </script>
 
 <svelte:head>
-  <title>Client Addresses | ERP System</title>
+  <title>{t('Client Addresses')} | ERP System</title>
 </svelte:head>
 
 <div class="page-container">
   <div class="page-header">
     <div class="header-content">
-      <h1 class="page-title">Client Addresses</h1>
-      <p class="page-description">Manage billing and shipping addresses</p>
+      <h1 class="page-title">{t('Client Addresses')}</h1>
+      <p class="page-description">{t('Manage billing and shipping addresses')}</p>
     </div>
     <div class="header-actions">
       <Button variant="primary" on:click={openAddModal}>
-        Add Address
+        {t('Add Address')}
       </Button>
     </div>
   </div>
@@ -206,7 +207,7 @@
     {#if loading}
       <div class="loading-container">
         <Spinner size="lg" />
-        <p>Loading addresses...</p>
+        <p>{t('Loading addresses...')}</p>
       </div>
     {:else if addresses.length === 0}
       <div class="empty-container">
@@ -214,9 +215,9 @@
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
         </svg>
-        <p class="text-gray-500 mb-4">No addresses found</p>
+        <p class="text-gray-500 mb-4">{t('No addresses found')}</p>
         <Button variant="primary" on:click={openAddModal}>
-          Add First Address
+          {t('Add First Address')}
         </Button>
       </div>
     {:else}
@@ -226,7 +227,7 @@
             <tr>
               <td>
                 <Badge variant={getTypeVariant(address.type)}>
-                  {address.type}
+                  {value(address.type)}
                 </Badge>
               </td>
               <td class="max-w-xs truncate">{formatAddress(address)}</td>
@@ -234,7 +235,7 @@
               <td>{address.country}</td>
               <td>
                 {#if address.isDefault}
-                  <Badge variant="green" size="sm">Default</Badge>
+                  <Badge variant="green" size="sm">{t('Default')}</Badge>
                 {:else}
                   <span class="text-gray-400">—</span>
                 {/if}
@@ -242,10 +243,10 @@
               <td>
                 <div class="actions-cell">
                   <Button variant="ghost" size="sm" on:click={() => openEditModal(address)}>
-                    Edit
+                    {t('Edit')}
                   </Button>
                   <Button variant="ghost" size="sm" on:click={() => deleteAddressId = address.id}>
-                    Delete
+                    {t('Delete')}
                   </Button>
                 </div>
               </td>
@@ -259,14 +260,14 @@
 
 <Modal
   bind:open={showAddModal}
-  title={editingAddress ? 'Edit Address' : 'Add Address'}
+  title={editingAddress ? t('Edit Address') : t('Add Address')}
   size="lg"
 >
   <div class="modal-form">
     <div class="form-row">
       <Select
         id="addressType"
-        label="Address Type"
+        label={t('Address Type')}
         options={typeOptions}
         bind:value={addressType}
         required
@@ -275,9 +276,9 @@
     <div class="form-row full-width">
       <Input
         id="street"
-        label="Street"
+        label={t('Street')}
         type="text"
-        placeholder="Enter street address"
+        placeholder={t('Enter street address')}
         bind:value={street}
         required
         error={formErrors.street}
@@ -286,9 +287,9 @@
     <div class="form-row">
       <Input
         id="city"
-        label="City"
+        label={t('City')}
         type="text"
-        placeholder="Enter city"
+        placeholder={t('Enter city')}
         bind:value={city}
         required
         error={formErrors.city}
@@ -297,27 +298,27 @@
     <div class="form-row">
       <Input
         id="state"
-        label="State/Province"
+        label={t('State/Province')}
         type="text"
-        placeholder="Enter state"
+        placeholder={t('Enter state')}
         bind:value={state}
       />
     </div>
     <div class="form-row">
       <Input
         id="postalCode"
-        label="Postal Code"
+        label={t('Postal Code')}
         type="text"
-        placeholder="Enter postal code"
+        placeholder={t('Enter postal code')}
         bind:value={postalCode}
       />
     </div>
     <div class="form-row">
       <Input
         id="country"
-        label="Country"
+        label={t('Country')}
         type="text"
-        placeholder="Enter country"
+        placeholder={t('Enter country')}
         bind:value={country}
         required
         error={formErrors.country}
@@ -326,15 +327,15 @@
     <div class="form-row full-width">
       <label class="checkbox-label">
         <input type="checkbox" bind:checked={isDefault} />
-        <span>Set as default {addressType} address</span>
+        <span>{addressType === 'billing' ? t('Set as default billing address') : t('Set as default shipping address')}</span>
       </label>
     </div>
   </div>
   
   <svelte:fragment slot="footer" let:close>
-    <Button variant="secondary" on:click={close}>Cancel</Button>
+    <Button variant="secondary" on:click={close}>{t('Cancel')}</Button>
     <Button variant="primary" on:click={handleSave} disabled={saving}>
-      {editingAddress ? 'Save Changes' : 'Add Address'}
+      {editingAddress ? t('Save Changes') : t('Add Address')}
     </Button>
   </svelte:fragment>
 </Modal>
@@ -342,14 +343,14 @@
 {#if deleteAddressId}
   <Modal
     open={true}
-    title="Delete Address"
+    title={t('Delete Address')}
     size="sm"
   >
-    <p>Are you sure you want to delete this address? This action cannot be undone.</p>
+    <p>{t('Are you sure you want to delete this address? This action cannot be undone.')}</p>
     
     <svelte:fragment slot="footer" let:close>
-      <Button variant="secondary" on:click={() => { close(); deleteAddressId = null; }}>Cancel</Button>
-      <Button variant="danger" on:click={confirmDelete}>Delete</Button>
+      <Button variant="secondary" on:click={() => { close(); deleteAddressId = null; }}>{t('Cancel')}</Button>
+      <Button variant="danger" on:click={confirmDelete}>{t('Delete')}</Button>
     </svelte:fragment>
   </Modal>
 {/if}

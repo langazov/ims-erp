@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import Input from '$lib/shared/components/forms/Input.svelte';
   import Button from '$lib/shared/components/forms/Button.svelte';
   import { errorMessage } from '$lib/shared/api';
@@ -20,7 +21,7 @@
       await requestPasswordReset(tenantId.trim() || DEFAULT_TENANT_ID, email.trim());
       submitted = true;
     } catch (err) {
-      error = errorMessage(err, 'Failed to send reset link. Please try again.');
+      error = errorMessage(err, t('Failed to send reset link. Please try again.'));
     } finally {
       loading = false;
     }
@@ -28,7 +29,7 @@
 </script>
 
 <svelte:head>
-  <title>Forgot Password - ERP System</title>
+  <title>{t('Forgot Password - ERP System')}</title>
 </svelte:head>
 
 <div class="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 px-4 py-12">
@@ -40,9 +41,9 @@
             d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
         </svg>
       </div>
-      <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Forgot your password?</h1>
+      <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{t('Forgot your password?')}</h1>
       <p class="mt-2 text-gray-600 dark:text-gray-400">
-        Enter your email and we'll send you a reset link.
+        {t('Enter your email and we\'ll send you a reset link.')}
       </p>
     </div>
 
@@ -54,15 +55,15 @@
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
             </svg>
           </div>
-          <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Check your email</h2>
+          <h2 class="text-lg font-semibold text-gray-900 dark:text-white">{t('Check your email')}</h2>
           <p class="text-sm text-gray-600 dark:text-gray-400">
-            If that email is registered, you'll receive a password reset link shortly. Check your inbox and spam folder.
+            {t('If that email is registered, you\'ll receive a password reset link shortly. Check your inbox and spam folder.')}
           </p>
           <a
             href="/login"
             class="inline-block mt-2 text-sm font-medium text-primary-600 hover:text-primary-500"
           >
-            ← Back to Login
+            {t('← Back to Login')}
           </a>
         </div>
       {:else}
@@ -81,41 +82,41 @@
         <form onsubmit={handleSubmit} class="space-y-5">
           <Input
             id="tenantId"
-            label="Tenant ID"
+            label={t('Tenant ID')}
             type="text"
             bind:value={tenantId}
-            helpText="Leave empty to use the default tenant"
+            helpText={t('Leave empty to use the default tenant')}
             autocomplete="organization"
           />
           <Input
             id="email"
-            label="Email address"
+            label={t('Email address')}
             type="email"
             bind:value={email}
-            placeholder="you@example.com"
+            placeholder={t('you@example.com')}
             required
             autocomplete="email"
           />
 
           <Button type="submit" fullWidth {loading} disabled={loading}>
             {#if loading}
-              Sending...
+              {t('Sending...')}
             {:else}
-              Send Reset Link
+              {t('Send Reset Link')}
             {/if}
           </Button>
         </form>
 
         <div class="mt-6 text-center">
           <a href="/login" class="text-sm font-medium text-primary-600 hover:text-primary-500">
-            ← Back to Login
+            {t('← Back to Login')}
           </a>
         </div>
       {/if}
     </div>
 
     <div class="mt-8 text-center">
-      <p class="text-xs text-gray-500 dark:text-gray-400">ERP System v1.0.0</p>
+      <p class="text-xs text-gray-500 dark:text-gray-400">{t('ERP System v1.0.0')}</p>
     </div>
   </div>
 </div>
