@@ -226,7 +226,7 @@ test('unknown URLs show the 404 page', async ({ page }) => {
 
 // Values of the stubs, names and abbreviations that are the same in Bulgarian
 const LATIN = new Set(
-  `${JSON.stringify(record)} ERP System IMS Authy Sales Ada Min Smoke Record IMS Team Stripe STRIPE payout paid Peppol English SKU PDF CSV TSV XML IBAN BIC EUR USD INV PROD MT940 BNBG Word Excel PowerPoint Enter
+  `${JSON.stringify(record)} ERP System IMS Authy Sales Ada Min Smoke Record IMS Team Stripe STRIPE payout paid Peppol English SKU PDF CSV TSV XML IBAN BIC EUR USD INV PROD MT940 BNBG Word Excel PowerPoint Enter Ctrl
   active inactive suspended name email phone status creditLimit clients vie example com contact acme Acme Corp NaN`.match(/[A-Za-z]+/g)
 );
 
