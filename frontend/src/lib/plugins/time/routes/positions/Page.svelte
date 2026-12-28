@@ -7,7 +7,6 @@
   import Card from '$lib/shared/components/layout/Card.svelte';
   import { errorMessage } from '$lib/shared/api';
   import { createPosition, deletePosition, getPositions, updatePosition, type Position } from '$lib/shared/api/time';
-  import TimeNav from '../../components/TimeNav.svelte';
   import { canManage } from '../../display';
 
   let positions: Position[] = $state([]);
@@ -57,12 +56,11 @@
 
 <svelte:head><title>{t('Positions')} | ERP System</title></svelte:head>
 
-<div class="mx-auto flex max-w-6xl flex-col gap-6 p-6">
+<div class="page-container flex flex-col gap-5">
   <div>
-    <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{t('Positions')}</h1>
+    <h1 class="page-title">{t('Positions')}</h1>
     <p class="text-sm text-gray-500 dark:text-gray-400">{t('The rate is suggested when you add someone to a project. Each project can use its own rates.')}</p>
   </div>
-  <TimeNav />
   {#if error}<Alert variant="error">{error}</Alert>{/if}
   {#if $canManage}
     <Card>

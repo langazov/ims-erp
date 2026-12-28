@@ -253,9 +253,12 @@ func (a *API) startPayment(r *httpapi.Request, in paymentInput) (*domain.Payment
 }
 
 // newPayment adds a pending payment with the next number.
-func (a *API) newPayment(ctx context.Context, invoice *domain.Invoice, amount decimal.Decimal, method domain.PaymentMethod, notes string, byLink bool) (*domain.Payment, error) {
+func (a *API) newPayment(ctx context.Context, invoice *domain.Invoice, amount decimal.Decimal, method domain.PaymentMethod, notes string, byLink bool, change ...func(*domain.Payment)) (*domain.Payment, error) {
 	payment := domain.NewPayment(invoice.TenantID, invoice.ID, invoice.ClientID, amount, invoice.Currency, method)
 	payment.Description, payment.ByLink = notes, byLink
+	for _, set := range change {
+		set(payment)
+	}
 	number, err := a.counter.Next(ctx, invoice.TenantID.String(), fmt.Sprintf("payment-%d", now().Year()))
 	if err != nil {
 		return nil, err

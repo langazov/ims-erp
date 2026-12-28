@@ -136,7 +136,7 @@
   <title>{t('Edit Client')} | ERP System</title>
 </svelte:head>
 
-<div class="page-container">
+<div class="page-container narrow">
   <div class="page-header">
     <div class="header-content">
       <h1 class="page-title">{t('Edit Client')}</h1>
@@ -293,54 +293,13 @@
 </div>
 
 <style>
-  .page-container {
-    padding: 1.5rem;
-    max-width: 900px;
-    margin: 0 auto;
-  }
-
-  .page-header {
-    margin-bottom: 1.5rem;
-  }
-
-  .page-title {
-    font-size: 1.875rem;
-    font-weight: 700;
-    color: var(--color-gray-900);
-    margin: 0;
-  }
-
-  .page-description {
-    color: var(--color-gray-500);
-    margin-top: 0.25rem;
-  }
-
-  .loading-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 3rem;
-    gap: 1rem;
-    color: var(--color-gray-500);
-  }
-
   .form-section {
     margin-bottom: 2rem;
   }
 
-  .section-title {
-    font-size: 1.125rem;
-    font-weight: 600;
-    color: var(--color-gray-900);
-    margin-bottom: 1rem;
-    padding-bottom: 0.5rem;
-    border-bottom: 1px solid var(--color-gray-200);
-  }
-
   .form-grid {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(15rem, 45%)), 1fr));
     gap: 1rem;
   }
 
@@ -352,22 +311,14 @@
     grid-column: 1 / -1;
   }
 
-  .form-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 0.75rem;
-    padding-top: 1.5rem;
-    border-top: 1px solid var(--color-gray-200);
-    margin-top: 2rem;
-  }
-
   @media (max-width: 640px) {
     .form-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
 
     .form-item.full-width {
       grid-column: 1;
     }
+
   }
 </style>

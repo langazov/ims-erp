@@ -1500,7 +1500,8 @@ frontend/
   `plugins/clients/routes/[id]/edit/Page.svelte` serves `/clients/:id/edit`.
 - Navigate with `goto` from `$lib/router`, or a plain `<a href>`. Never set `window.location`.
 - Read the URL and params from the `page` store: `$page.params.id`, `$page.url`.
-- Add new pages to the list in `tests/e2e/specs/smoke.spec.ts`, then run `npm run test:smoke`.
+- Add new pages to `PAGES` in `tests/e2e/setup/stub-api.ts` and to the tabs in `src/lib/router/sections.ts`, then run
+  `npm run test:smoke` and `npm run test:layout`. The second one fails if anything is cut off on any window size.
 
 #### API Client Pattern
 

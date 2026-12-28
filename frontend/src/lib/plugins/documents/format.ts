@@ -3,12 +3,12 @@ import type { Document, DocumentStatus, DocumentType } from '$lib/shared/api/doc
 import type { Option } from '$lib/shared/utils/options';
 
 const types: Record<DocumentType, { label: string; icon: string }> = {
-  invoice: { label: t('Invoice'), icon: '📄' },
-  contract: { label: t('Contract'), icon: '📑' },
-  receipt: { label: t('Receipt##document'), icon: '🧾' },
-  report: { label: t('Report'), icon: '📊' },
-  image: { label: t('Image'), icon: '🖼️' },
-  other: { label: t('Other'), icon: '📎' }
+  invoice: { label: t('Invoice'), icon: 'invoices' },
+  contract: { label: t('Contract'), icon: 'text' },
+  receipt: { label: t('Receipt##document'), icon: 'invoices' },
+  report: { label: t('Report'), icon: 'chart' },
+  image: { label: t('Image'), icon: 'image' },
+  other: { label: t('Other'), icon: 'file' }
 };
 
 export const typeOptions: Option[] = Object.entries(types).map(([value, { label }]) => ({ value, label }));
@@ -24,7 +24,7 @@ export function typeLabel(type: string): string {
 }
 
 export function typeIcon(type: string): string {
-  return types[type as DocumentType]?.icon ?? '📎';
+  return types[type as DocumentType]?.icon ?? 'file';
 }
 
 export function statusVariant(status: DocumentStatus): 'green' | 'yellow' | 'red' | 'blue' {

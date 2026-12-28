@@ -67,6 +67,9 @@ export const PAGE_PERMISSIONS: Record<string, string[]> = {
   '/payments/disputes': ['payment:read'],
   '/payments/[id]': ['payment:read'],
 
+  '/bank': ['bank:view'],
+  '/bank/transactions': ['bank:view'],
+
   '/suppliers': ['purchase:read'],
   '/suppliers/new': ['purchase:read', 'purchase:write'],
   '/suppliers/[id]': ['purchase:read'],

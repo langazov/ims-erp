@@ -59,9 +59,9 @@
 
 <svelte:head><title>{t('Payouts')} | ERP System</title></svelte:head>
 
-<div class="mx-auto flex max-w-6xl flex-col gap-6 p-6">
+<div class="page-container flex flex-col gap-5">
   <div>
-    <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{t('Payouts')}</h1>
+    <h1 class="page-title">{t('Payouts')}</h1>
     <p class="text-sm text-gray-500 dark:text-gray-400">{t('What Stripe sent to your bank account and what it consists of. Match these amounts with your bank statement.')}</p>
   </div>
   {#if error}<Alert variant="error">{error}</Alert>{/if}

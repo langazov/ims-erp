@@ -15,7 +15,8 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
-    "test:smoke": "playwright test smoke --project=chromium"
+    "test:smoke": "playwright test smoke --project=chromium",
+    "test:layout": "playwright test layout --project=chromium"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
@@ -35,6 +36,7 @@
     "vitest": "^4.0.0"
   },
   "dependencies": {
+    "@fontsource-variable/sofia-sans": "^6.0.0",
     "clsx": "^2.0.0",
     "date-fns": "^3.0.0",
     "lucide-svelte": "^1.0.0",

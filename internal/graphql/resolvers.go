@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/ims-erp/system/internal/domain"
 	"github.com/ims-erp/system/internal/events"
 	"github.com/ims-erp/system/internal/queries"
 	"github.com/shopspring/decimal"
@@ -418,7 +419,7 @@ func (r *mutationResolver) PayInvoice(ctx context.Context, id string, input Crea
 		TenantID:  tenantID,
 		InvoiceID: invoiceID.String(),
 		Amount:    input.Amount,
-		Currency:  "USD",
+		Currency:  domain.DefaultCurrency,
 		Method:    input.Method,
 		Status:    PaymentStatusCompleted,
 		Reference: getString(input.Reference),

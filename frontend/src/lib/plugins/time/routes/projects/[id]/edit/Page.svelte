@@ -23,8 +23,8 @@
 
 <svelte:head><title>{t('Edit Project')} | ERP System</title></svelte:head>
 
-<div class="mx-auto flex max-w-4xl flex-col gap-6 p-6">
-  <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{t('Edit Project')}</h1>
+<div class="page-container narrow flex flex-col gap-5">
+  <h1 class="page-title">{t('Edit Project')}</h1>
   {#if error}<Alert variant="error">{error}</Alert>{/if}
   {#if project}
     <ProjectForm {project} onsaved={() => { toast.success(t('Project saved')); goto(`/time/projects/${id}`); }} oncancel={() => goto(`/time/projects/${id}`)} />

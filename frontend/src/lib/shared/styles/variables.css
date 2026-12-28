@@ -3,31 +3,31 @@
      COLOR PALETTE
      ============================================ */
   
-  /* Primary - Blue brand color */
-  --color-primary-50: #eff6ff;
-  --color-primary-100: #dbeafe;
-  --color-primary-200: #bfdbfe;
-  --color-primary-300: #93c5fd;
-  --color-primary-400: #60a5fa;
-  --color-primary-500: #3b82f6;
-  --color-primary-600: #2563eb;
-  --color-primary-700: #1d4ed8;
-  --color-primary-800: #1e40af;
-  --color-primary-900: #1e3a8a;
-  --color-primary-950: #172554;
+  /* Primary - petrol green */
+  --color-primary-50: #e9f5f4;
+  --color-primary-100: #cfe8e6;
+  --color-primary-200: #a3d2cf;
+  --color-primary-300: #6db5b2;
+  --color-primary-400: #3a9493;
+  --color-primary-500: #1b7a7b;
+  --color-primary-600: #0e6366;
+  --color-primary-700: #0b4f53;
+  --color-primary-800: #0c4145;
+  --color-primary-900: #0d3539;
+  --color-primary-950: #062124;
 
   /* Neutral - Grays */
-  --color-gray-50: #f9fafb;
-  --color-gray-100: #f3f4f6;
-  --color-gray-200: #e5e7eb;
-  --color-gray-300: #d1d5db;
-  --color-gray-400: #9ca3af;
-  --color-gray-500: #6b7280;
-  --color-gray-600: #4b5563;
-  --color-gray-700: #374151;
-  --color-gray-800: #1f2937;
-  --color-gray-900: #111827;
-  --color-gray-950: #030712;
+  --color-gray-50: #f5f8f7;
+  --color-gray-100: #ebf0ee;
+  --color-gray-200: #dae2df;
+  --color-gray-300: #bfcbc7;
+  --color-gray-400: #7b8a85;
+  --color-gray-500: #5b6a65;
+  --color-gray-600: #465450;
+  --color-gray-700: #34413d;
+  --color-gray-800: #1e2a27;
+  --color-gray-900: #13201c;
+  --color-gray-950: #0a1210;
 
   /* Success - Green */
   --color-success-50: #f0fdf4;
@@ -82,12 +82,12 @@
      ============================================ */
   
   /* Font stacks */
-  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-sans: 'Sofia Sans Variable', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --font-mono: 'SF Mono', 'Fira Code', 'Fira Mono', Menlo, Monaco, 'Courier New', monospace;
 
   /* Font sizes */
-  --text-xs: 0.75rem;    /* 12px */
-  --text-sm: 0.875rem;   /* 14px */
+  --text-xs: 0.8125rem;  /* 13px */
+  --text-sm: 0.9375rem;  /* 15px */
   --text-base: 1rem;     /* 16px */
   --text-lg: 1.125rem;   /* 18px */
   --text-xl: 1.25rem;    /* 20px */
@@ -186,57 +186,59 @@
   --z-toast: 1080;
 
   /* ============================================
-     SIDEBAR TOKENS
+     SHELL
      ============================================ */
-  --sidebar-bg: #0f172a;
-  --sidebar-bg-gradient-start: #1e293b;
-  --sidebar-text: rgba(148, 163, 184, 1);   /* slate-400 */
-  --sidebar-text-hover: #ffffff;
-  --sidebar-active-bg: rgba(59, 130, 246, 0.15);
-  --sidebar-active-text: #60a5fa;
-  --sidebar-border: rgba(255, 255, 255, 0.08);
-  --sidebar-width: 260px;
-  --sidebar-width-collapsed: 72px;
-  --header-height: 64px;
+  --nav-bg: #0d3539;
+  --nav-text: #b9d0ce;
+  --nav-label: #7fa3a1;
+  --nav-hover: rgb(255 255 255 / 0.07);
+  --nav-active: rgb(255 255 255 / 0.12);
+  --accent: #f4c13d; /* the yellow paving stones of Sofia: marks where you are */
+  --sidebar-width: 14.5rem;
+  --rail-width: 4rem;
+  --topbar-height: 3.5rem;
 }
 
-/* Dark mode variables */
+
 .dark {
-  --color-primary-50: #1e3a8a;
-  --color-primary-100: #1e40af;
-  --color-primary-200: #1d4ed8;
-  --color-primary-300: #2563eb;
-  --color-primary-400: #3b82f6;
-  --color-primary-500: #60a5fa;
-  --color-primary-600: #93c5fd;
-  --color-primary-700: #bfdbfe;
-  --color-primary-800: #dbeafe;
-  --color-primary-900: #eff6ff;
+  /* These two are used for quiet text, which has to stand out from a dark surface */
+  --color-gray-400: #8fa09a;
+  --color-gray-500: #a3b2ad;
+
+  /* Text on a dark surface and white text on a button both need a middle tone */
+  --color-primary-50: #0d3539;
+  --color-primary-100: #0c4145;
+  --color-primary-500: #3a9e9e;
+  --color-primary-600: #2b8a8b;
+  --color-primary-700: #237677;
+  --color-primary-800: #cfe8e6;
 }
 
-/* Semantic color aliases */
+/* What a colour is for. These follow the theme, so prefer them over the palette. */
 :root {
-  --color-bg-primary: var(--color-gray-50);
-  --color-bg-secondary: white;
-  --color-bg-tertiary: var(--color-gray-100);
-  
-  --color-text-primary: var(--color-gray-900);
-  --color-text-secondary: var(--color-gray-600);
-  --color-text-tertiary: var(--color-gray-400);
-  
-  --color-border-primary: var(--color-gray-200);
-  --color-border-secondary: var(--color-gray-300);
+  --page: var(--color-gray-50);
+  --surface: #ffffff;
+  --sunken: var(--color-gray-100);
+  --line: var(--color-gray-200);
+  --line-strong: var(--color-gray-300);
+  --ink: var(--color-gray-900);
+  --ink-soft: var(--color-gray-700);
+  --muted: var(--color-gray-500);
+  --faint: var(--color-gray-400);
+  --link: var(--color-primary-600);
 }
 
 .dark {
-  --color-bg-primary: var(--color-gray-900);
-  --color-bg-secondary: var(--color-gray-800);
-  --color-bg-tertiary: var(--color-gray-700);
-  
-  --color-text-primary: var(--color-gray-100);
-  --color-text-secondary: var(--color-gray-300);
-  --color-text-tertiary: var(--color-gray-500);
-  
-  --color-border-primary: var(--color-gray-700);
-  --color-border-secondary: var(--color-gray-600);
+  color-scheme: dark;
+  --page: var(--color-gray-900);
+  --surface: var(--color-gray-800);
+  --sunken: #263431;
+  --line: var(--color-gray-700);
+  --line-strong: var(--color-gray-600);
+  --ink: #eef3f1;
+  --ink-soft: #cdd8d4;
+  --muted: #a3b2ad;
+  --faint: #82928c;
+  --link: var(--color-primary-300);
+  --nav-bg: #0a2629;
 }

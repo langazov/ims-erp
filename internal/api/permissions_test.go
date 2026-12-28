@@ -26,7 +26,7 @@ var limited = map[string]func(permission string) bool{
 	"manager": func(p string) bool { return p == "user:write" || p == "user:delete" || p == "company:write" },
 	"user": func(p string) bool {
 		switch p {
-		case "user:write", "company:write", "payment:refund", "payment:stripe", "purchase:approve", "purchase:pay", "time:approve", "time:manage":
+		case "user:write", "company:write", "payment:refund", "payment:stripe", "purchase:approve", "purchase:pay", "bank:view", "bank:match", "time:approve", "time:manage":
 			return true
 		}
 		return strings.HasSuffix(p, ":delete")

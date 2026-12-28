@@ -50,13 +50,13 @@
 
 <svelte:head><title>{t('Payout')} | ERP System</title></svelte:head>
 
-<div class="mx-auto flex max-w-5xl flex-col gap-6 p-6">
+<div class="page-container flex flex-col gap-5">
   {#if error}<Alert variant="error">{error}</Alert>{/if}
   {#if payout}
     {@const currency = payout.currency}
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{t('Payout of {0}', day(payout.arrivesAt))}</h1>
+        <h1 class="page-title">{t('Payout of {0}', day(payout.arrivesAt))}</h1>
         <p class="mt-1 flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400"><Badge variant={stripeVariant(payout.status)}>{label(payout.status, 'n')}</Badge> {payout.stripeId}</p>
       </div>
       <div class="flex items-center gap-4">

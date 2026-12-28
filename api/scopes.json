@@ -1,6 +1,8 @@
 {
   "erp:admin": "ERP: everything",
   "erp:analytics:read": "ERP analytics: read",
+  "erp:bank:match": "ERP bank: match",
+  "erp:bank:view": "ERP bank: view",
   "erp:client:credit": "ERP client: credit",
   "erp:client:delete": "ERP client: delete",
   "erp:client:read": "ERP client: read",

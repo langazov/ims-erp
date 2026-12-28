@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from '$lib/shared/components/display/Icon.svelte';
   import { locale, t, value } from '$lib/i18n';
   import { excerpt, statusOptions, statusVariant, typeIcon, typeLabel, typeOptions } from '$lib/plugins/documents/format';
   import Marked from '$lib/plugins/documents/components/Marked.svelte';
@@ -475,7 +476,7 @@
             <tr on:click={() => handleRowClick(doc)} class="clickable-row">
               <td>
                 <div class="flex items-center gap-3">
-                  <span class="text-2xl">{typeIcon(doc.type)}</span>
+                  <Icon name={typeIcon(doc.type)} class="text-gray-500" />
                   <div>
                     <div class="font-medium">
                       <Marked text={doc.name} query={searchHighlight} />
@@ -564,38 +565,6 @@
 {/if}
 
 <style>
-  .page-container {
-    padding: 1.5rem;
-    max-width: 1400px;
-    margin: 0 auto;
-  }
-
-  .page-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: 1.5rem;
-    gap: 1rem;
-  }
-
-  .page-title {
-    font-size: 1.875rem;
-    font-weight: 700;
-    color: var(--color-gray-900);
-    margin: 0;
-  }
-
-  .page-description {
-    color: var(--color-gray-500);
-    margin-top: 0.25rem;
-  }
-
-  .header-actions {
-    display: flex;
-    gap: 0.5rem;
-    flex-wrap: wrap;
-  }
-
   :global(.search-card) {
     padding: 1.25rem;
     margin-bottom: 1rem;
@@ -619,16 +588,16 @@
     transform: translateY(-50%);
     width: 1.25rem;
     height: 1.25rem;
-    color: var(--color-gray-400);
+    color: var(--faint);
   }
 
   .search-input {
     width: 100%;
     padding: 0.625rem 1rem 0.625rem 2.75rem;
-    border: 1px solid var(--color-gray-300);
+    border: 1px solid var(--line-strong);
     border-radius: 0.5rem;
     font-size: 0.9375rem;
-    background-color: white;
+    background-color: var(--surface);
     transition: all 0.15s ease;
   }
 
@@ -666,7 +635,7 @@
   .advanced-filters {
     margin-top: 1.25rem;
     padding-top: 1.25rem;
-    border-top: 1px solid var(--color-gray-200);
+    border-top: 1px solid var(--line);
   }
 
   .filter-grid {
@@ -678,7 +647,7 @@
 
   .date-filters {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(15rem, 45%)), 1fr));
     gap: 1rem;
     margin-bottom: 1rem;
   }
@@ -689,9 +658,9 @@
 
   .filter-label {
     display: block;
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     font-weight: 500;
-    color: var(--color-gray-700);
+    color: var(--ink-soft);
     margin-bottom: 0.5rem;
   }
 
@@ -700,9 +669,9 @@
     flex-wrap: wrap;
     gap: 0.5rem;
     padding: 0.5rem;
-    border: 1px solid var(--color-gray-300);
+    border: 1px solid var(--line-strong);
     border-radius: 0.5rem;
-    background-color: white;
+    background-color: var(--surface);
     min-height: 2.75rem;
   }
 
@@ -716,13 +685,13 @@
     min-width: 100px;
     border: none;
     background: none;
-    font-size: 0.875rem;
-    color: var(--color-gray-900);
+    font-size: 0.9375rem;
+    color: var(--ink);
     outline: none;
   }
 
   .tags-input::placeholder {
-    color: var(--color-gray-400);
+    color: var(--faint);
   }
 
   .filter-actions {
@@ -740,23 +709,23 @@
   }
 
   .saved-label {
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     font-weight: 500;
-    color: var(--color-gray-600);
+    color: var(--ink-soft);
   }
 
   .saved-search-chip {
     display: flex;
     align-items: center;
-    background-color: var(--color-gray-100);
+    background-color: var(--sunken);
     border-radius: 9999px;
     overflow: hidden;
   }
 
   .saved-search-btn {
     padding: 0.25rem 0.75rem;
-    font-size: 0.875rem;
-    color: var(--color-gray-700);
+    font-size: 0.9375rem;
+    color: var(--ink-soft);
     background: none;
     border: none;
     cursor: pointer;
@@ -764,16 +733,16 @@
   }
 
   .saved-search-btn:hover {
-    background-color: var(--color-gray-200);
-    color: var(--color-gray-900);
+    background-color: var(--line);
+    color: var(--ink);
   }
 
   .remove-saved-btn {
     padding: 0.25rem;
-    color: var(--color-gray-400);
+    color: var(--faint);
     background: none;
     border: none;
-    border-left: 1px solid var(--color-gray-200);
+    border-left: 1px solid var(--line);
     cursor: pointer;
     transition: all 0.15s ease;
   }
@@ -792,9 +761,9 @@
   }
 
   .active-label {
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     font-weight: 500;
-    color: var(--color-gray-600);
+    color: var(--ink-soft);
   }
 
   :global(.results-card) {
@@ -808,38 +777,14 @@
   .results-title {
     font-size: 1.125rem;
     font-weight: 600;
-    color: var(--color-gray-900);
+    color: var(--ink);
     margin: 0;
   }
 
   .results-count {
     font-weight: 400;
-    color: var(--color-gray-500);
-    font-size: 0.875rem;
-  }
-
-  .loading-container,
-  .empty-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 3rem;
-    gap: 1rem;
-    color: var(--color-gray-500);
-  }
-
-  .clickable-row {
-    cursor: pointer;
-  }
-
-  .clickable-row:hover {
-    background-color: var(--color-gray-50);
-  }
-
-  .actions-cell {
-    display: flex;
-    gap: 0.5rem;
+    color: var(--muted);
+    font-size: 0.9375rem;
   }
 
   /* Modal Styles */
@@ -854,7 +799,7 @@
   }
 
   .modal-content {
-    background-color: white;
+    background-color: var(--surface);
     border-radius: 0.75rem;
     width: 100%;
     max-width: 400px;
@@ -866,19 +811,19 @@
     justify-content: space-between;
     align-items: center;
     padding: 1.25rem;
-    border-bottom: 1px solid var(--color-gray-200);
+    border-bottom: 1px solid var(--line);
   }
 
   .modal-title {
     font-size: 1.125rem;
     font-weight: 600;
-    color: var(--color-gray-900);
+    color: var(--ink);
     margin: 0;
   }
 
   .modal-close {
     padding: 0.25rem;
-    color: var(--color-gray-400);
+    color: var(--faint);
     background: none;
     border: none;
     cursor: pointer;
@@ -887,8 +832,8 @@
   }
 
   .modal-close:hover {
-    color: var(--color-gray-600);
-    background-color: var(--color-gray-100);
+    color: var(--ink-soft);
+    background-color: var(--sunken);
   }
 
   .modal-body {
@@ -900,20 +845,17 @@
     justify-content: flex-end;
     gap: 0.5rem;
     padding: 1rem 1.25rem;
-    border-top: 1px solid var(--color-gray-200);
+    border-top: 1px solid var(--line);
   }
 
   :global(mark) {
     background-color: var(--color-yellow-200);
-    color: var(--color-gray-900);
+    color: var(--ink);
     padding: 0.125rem 0.25rem;
     border-radius: 0.125rem;
   }
 
-  @media (max-width: 768px) {
-    .page-header {
-      flex-direction: column;
-    }
+  @media (max-width: 767px) {
 
     .search-bar {
       flex-wrap: wrap;
@@ -924,11 +866,12 @@
     }
 
     .filter-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
 
     .date-filters {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
+
   }
 </style>

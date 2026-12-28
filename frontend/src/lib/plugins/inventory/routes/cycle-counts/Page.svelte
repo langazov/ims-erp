@@ -444,62 +444,6 @@
 {/if}
 
 <style>
-  .page-container {
-    padding: 1.5rem;
-    max-width: 1400px;
-    margin: 0 auto;
-  }
-
-  .page-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: 1.5rem;
-  }
-
-  .page-title {
-    font-size: 1.875rem;
-    font-weight: 700;
-    color: var(--color-gray-900);
-    margin: 0;
-  }
-
-  .page-description {
-    color: var(--color-gray-500);
-    margin-top: 0.25rem;
-  }
-
-  .filters {
-    margin-bottom: 1rem;
-  }
-
-  .filter-row {
-    display: flex;
-    gap: 0.75rem;
-    flex-wrap: wrap;
-  }
-
-  .filter-item {
-    flex: 1;
-    min-width: 200px;
-  }
-
-  .search-filter {
-    flex: 2;
-    min-width: 300px;
-  }
-
-  .loading-container,
-  .empty-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 3rem;
-    gap: 1rem;
-    color: var(--color-gray-500);
-  }
-
   .progress-cell {
     display: flex;
     align-items: center;
@@ -507,14 +451,9 @@
   }
 
   .progress-text {
-    font-size: 0.875rem;
-    color: var(--color-gray-600);
+    font-size: 0.9375rem;
+    color: var(--ink-soft);
     white-space: nowrap;
-  }
-
-  .actions-cell {
-    display: flex;
-    gap: 0.5rem;
   }
 
   .form-group {
@@ -522,18 +461,9 @@
   }
 
   .help-text {
-    font-size: 0.75rem;
-    color: var(--color-gray-500);
+    font-size: 0.8125rem;
+    color: var(--muted);
     margin-top: 0.25rem;
-  }
-
-  .form-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 0.75rem;
-    margin-top: 1.5rem;
-    padding-top: 1rem;
-    border-top: 1px solid var(--color-gray-200);
   }
 
   .detail-header {
@@ -542,7 +472,7 @@
     align-items: flex-start;
     margin-bottom: 1.5rem;
     padding-bottom: 1rem;
-    border-bottom: 1px solid var(--color-gray-200);
+    border-bottom: 1px solid var(--line);
   }
 
   .detail-info {
@@ -551,15 +481,9 @@
     gap: 0.5rem;
   }
 
-  .info-item {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
   .info-label {
-    font-size: 0.875rem;
-    color: var(--color-gray-500);
+    font-size: 0.9375rem;
+    color: var(--muted);
     min-width: 80px;
   }
 
@@ -573,51 +497,44 @@
 
   .progress-label {
     display: block;
-    font-size: 0.875rem;
-    color: var(--color-gray-500);
+    font-size: 0.9375rem;
+    color: var(--muted);
     margin-bottom: 0.5rem;
   }
 
-  .section-title {
-    font-size: 1rem;
-    font-weight: 600;
-    margin-bottom: 0.75rem;
-  }
-
   .items-table {
-    border: 1px solid var(--color-gray-200);
+    border: 1px solid var(--line);
     border-radius: 0.5rem;
     overflow: hidden;
   }
 
   .items-header {
     display: grid;
-    grid-template-columns: 100px 1fr 80px 80px 100px 80px 80px;
+    grid-template-columns: 100px minmax(0, 1fr) 80px 80px 100px 80px 80px;
     gap: 0.5rem;
     padding: 0.75rem;
-    background-color: var(--color-gray-50);
-    font-size: 0.75rem;
+    background-color: var(--sunken);
+    font-size: 0.8125rem;
     font-weight: 600;
-    color: var(--color-gray-600);
-    text-transform: uppercase;
+    color: var(--ink-soft);
   }
 
   .items-row {
     display: grid;
-    grid-template-columns: 100px 1fr 80px 80px 100px 80px 80px;
+    grid-template-columns: 100px minmax(0, 1fr) 80px 80px 100px 80px 80px;
     gap: 0.5rem;
     padding: 0.75rem;
-    border-top: 1px solid var(--color-gray-100);
-    font-size: 0.875rem;
+    border-top: 1px solid var(--line);
+    font-size: 0.9375rem;
     align-items: center;
   }
 
   .count-input {
     width: 80px;
     padding: 0.25rem 0.5rem;
-    border: 1px solid var(--color-gray-300);
+    border: 1px solid var(--line-strong);
     border-radius: 0.25rem;
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
   }
 
   .count-input:focus {
@@ -636,15 +553,6 @@
   .empty-items {
     text-align: center;
     padding: 2rem;
-    color: var(--color-gray-500);
-  }
-
-  .modal-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 0.75rem;
-    margin-top: 1.5rem;
-    padding-top: 1rem;
-    border-top: 1px solid var(--color-gray-200);
+    color: var(--muted);
   }
 </style>

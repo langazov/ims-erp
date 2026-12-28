@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { label, locale, plural, t, value } from '$lib/i18n';
+  import { label, plural, t, value } from '$lib/i18n';
+  import { formatCurrency } from '$lib/shared/utils/helpers';
   import { parseCsv } from '$lib/shared/utils/files';
   import { errorMessage } from '$lib/shared/api';
   import { importClients, type ClientStatus } from '$lib/shared/api/clients';
@@ -183,10 +184,6 @@
     successMessage = null;
   }
 
-  function formatCurrency(amount: number): string {
-    return new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).format(amount);
-  }
-
   $: validCount = importData.filter(r => r.isValid).length;
   $: invalidCount = importData.filter(r => !r.isValid).length;
 </script>
@@ -366,33 +363,8 @@
 </div>
 
 <style>
-  .page-container {
-    padding: 1.5rem;
-    max-width: 1400px;
-    margin: 0 auto;
-  }
-
-  .page-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: 1.5rem;
-  }
-
-  .page-title {
-    font-size: 1.875rem;
-    font-weight: 700;
-    color: var(--color-gray-900);
-    margin: 0;
-  }
-
-  .page-description {
-    color: var(--color-gray-500);
-    margin-top: 0.25rem;
-  }
-
   .upload-zone {
-    border: 2px dashed var(--color-gray-300);
+    border: 2px dashed var(--line-strong);
     border-radius: 0.75rem;
     padding: 3rem;
     text-align: center;
@@ -427,24 +399,24 @@
   .upload-icon {
     width: 3rem;
     height: 3rem;
-    color: var(--color-gray-400);
+    color: var(--faint);
   }
 
   .upload-title {
     font-size: 1.125rem;
     font-weight: 500;
-    color: var(--color-gray-700);
+    color: var(--ink-soft);
   }
 
   .upload-formats {
-    font-size: 0.875rem;
-    color: var(--color-gray-500);
+    font-size: 0.9375rem;
+    color: var(--muted);
   }
 
   .format-guide {
     margin-top: 2rem;
     padding: 1.5rem;
-    background-color: var(--color-gray-50);
+    background-color: var(--sunken);
     border-radius: 0.5rem;
   }
 
@@ -455,8 +427,8 @@
   }
 
   .format-guide p {
-    font-size: 0.875rem;
-    color: var(--color-gray-600);
+    font-size: 0.9375rem;
+    color: var(--ink-soft);
     margin-bottom: 0.5rem;
   }
 
@@ -467,28 +439,27 @@
   }
 
   .format-guide li {
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     margin-bottom: 0.25rem;
   }
 
   .sample-format {
     padding: 1rem;
-    background-color: white;
-    border: 1px solid var(--color-gray-200);
+    background-color: var(--surface);
+    border: 1px solid var(--line);
     border-radius: 0.375rem;
   }
 
   .sample-format h4 {
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     font-weight: 600;
-    color: var(--color-gray-500);
+    color: var(--muted);
     margin-bottom: 0.5rem;
   }
 
   .sample-format code {
-    font-size: 0.75rem;
-    font-family: monospace;
-    color: var(--color-gray-700);
+    font-size: 0.8125rem;
+    color: var(--ink-soft);
   }
 
   .preview-header {
@@ -512,15 +483,14 @@
   }
 
   .stat-label {
-    font-size: 0.75rem;
-    color: var(--color-gray-500);
-    text-transform: uppercase;
+    font-size: 0.8125rem;
+    color: var(--muted);
   }
 
   .stat-value {
     font-size: 1.5rem;
     font-weight: 600;
-    color: var(--color-gray-900);
+    color: var(--ink);
   }
 
   .stat-item.valid .stat-value {
@@ -536,16 +506,6 @@
     gap: 0.75rem;
   }
 
-  .loading-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 3rem;
-    gap: 1rem;
-    color: var(--color-gray-500);
-  }
-
   .invalid-row {
     background-color: var(--color-red-50);
   }
@@ -555,7 +515,7 @@
     align-items: center;
     gap: 0.25rem;
     color: var(--color-green-600);
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
   }
 
   .invalid-badge {
@@ -563,7 +523,7 @@
     align-items: center;
     gap: 0.25rem;
     color: var(--color-red-600);
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
   }
 
   .success-container {
@@ -589,7 +549,7 @@
   }
 
   .success-container p {
-    color: var(--color-gray-500);
+    color: var(--muted);
     margin-bottom: 1.5rem;
   }
 
@@ -626,8 +586,8 @@
   }
 
   .progress-content p {
-    font-size: 0.875rem;
-    color: var(--color-gray-500);
+    font-size: 0.9375rem;
+    color: var(--muted);
     margin: 0;
   }
 </style>

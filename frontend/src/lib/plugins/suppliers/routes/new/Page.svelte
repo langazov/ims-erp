@@ -8,8 +8,8 @@
 
 <svelte:head><title>{t('New Supplier')} | ERP System</title></svelte:head>
 
-<div class="mx-auto flex max-w-3xl flex-col gap-6 p-6">
-  <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{t('New Supplier')}</h1>
+<div class="page-container narrow flex flex-col gap-5">
+  <h1 class="page-title">{t('New Supplier')}</h1>
   <Card>
     <SupplierForm onsaved={(saved) => { toast.success(t('Supplier saved')); goto(`/suppliers/${saved.id}`); }} />
   </Card>

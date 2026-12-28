@@ -127,6 +127,7 @@ type Bill struct {
 	RejectReason string     `json:"rejectReason" bson:"rejectReason"`
 	PaidDate     *time.Time `json:"paidDate" bson:"paidDate"`
 	PaidNote     string     `json:"paidNote" bson:"paidNote"`
+	BankLineID   *uuid.UUID `json:"bankLineId" bson:"bankLineId"` // the transaction on the bank account
 
 	CreatedAt time.Time `json:"createdAt" bson:"createdAt"`
 	UpdatedAt time.Time `json:"updatedAt" bson:"updatedAt"`

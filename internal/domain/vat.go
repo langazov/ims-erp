@@ -63,6 +63,9 @@ func (c VATCategory) ReasonCode() string {
 	return ""
 }
 
+// DefaultCurrency is used where nobody chose a currency.
+const DefaultCurrency = "EUR"
+
 type euCountry struct {
 	name     string
 	prefix   string // of its VAT numbers

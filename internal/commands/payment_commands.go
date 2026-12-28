@@ -77,7 +77,7 @@ func (h *PaymentCommandHandler) HandleCreatePayment(ctx context.Context, cmd *Co
 
 	currency := getString(data, "currency")
 	if currency == "" {
-		currency = "USD"
+		currency = domain.DefaultCurrency
 	}
 
 	method := domain.PaymentMethod(getString(data, "method"))

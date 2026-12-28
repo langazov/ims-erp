@@ -119,6 +119,7 @@ type Payout struct {
 	Fees       decimal.Decimal `json:"fees" bson:"fees"`
 	Other      decimal.Decimal `json:"other" bson:"other"`
 	Difference decimal.Decimal `json:"difference" bson:"difference"` // what its lines do not explain
+	BankLineID *uuid.UUID      `json:"bankLineId" bson:"bankLineId"` // the transaction on the bank account
 	CreatedAt  time.Time       `json:"createdAt" bson:"createdAt"`
 	UpdatedAt  time.Time       `json:"updatedAt" bson:"updatedAt"`
 }

@@ -62,7 +62,7 @@
 <form class="flex flex-col gap-6" onsubmit={save}>
   {#if error}<Alert variant="error">{error}</Alert>{/if}
   <Card>
-    <div class="grid gap-4 sm:grid-cols-2">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <Select id="supplier" label={t('Supplier')} required options={suppliers.map((supplier) => ({ value: supplier.id, label: supplier.name }))} bind:value={form.supplierId} placeholder={suppliers.length ? t('Select a supplier') : t('Add a supplier first')} on:change={useAccount} />
       <Select id="billType" label={t('Type')} options={types} bind:value={form.type} />
       <Input id="billNumber" label={t('Number')} bind:value={form.number} required helpText={t('As printed on the document')} />

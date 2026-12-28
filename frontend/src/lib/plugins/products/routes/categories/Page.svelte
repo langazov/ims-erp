@@ -434,67 +434,6 @@
 </Modal>
 
 <style>
-  .page-container {
-    padding: 1.5rem;
-    max-width: 1200px;
-    margin: 0 auto;
-  }
-
-  .page-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: 1.5rem;
-  }
-
-  .page-title {
-    font-size: 1.875rem;
-    font-weight: 700;
-    color: var(--color-gray-900);
-    margin: 0;
-  }
-
-  .page-description {
-    color: var(--color-gray-500);
-    margin-top: 0.25rem;
-  }
-
-  .header-actions {
-    display: flex;
-    gap: 0.5rem;
-  }
-
-  .filters {
-    margin-bottom: 1rem;
-  }
-
-  .filter-row {
-    display: flex;
-    gap: 0.75rem;
-    flex-wrap: wrap;
-  }
-
-  .filter-item {
-    flex: 1;
-    min-width: 200px;
-  }
-
-  .search-filter {
-    flex: 2;
-    min-width: 300px;
-  }
-
-  .loading-container,
-  .empty-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 3rem;
-    gap: 1rem;
-    color: var(--color-gray-500);
-  }
-
   .categories-tree {
     display: flex;
     flex-direction: column;
@@ -502,7 +441,7 @@
   }
 
   .category-group {
-    border: 1px solid var(--color-gray-200);
+    border: 1px solid var(--line);
     border-radius: 0.5rem;
     overflow: hidden;
   }
@@ -512,7 +451,7 @@
     justify-content: space-between;
     align-items: center;
     padding: 1rem;
-    border-bottom: 1px solid var(--color-gray-100);
+    border-bottom: 1px solid var(--line);
   }
 
   .category-item:last-child {
@@ -520,7 +459,7 @@
   }
 
   .category-item.main {
-    background-color: var(--color-gray-50);
+    background-color: var(--sunken);
     font-weight: 500;
   }
 
@@ -536,12 +475,12 @@
 
   .category-name {
     font-weight: 600;
-    color: var(--color-gray-900);
+    color: var(--ink);
   }
 
   .category-meta {
-    font-size: 0.875rem;
-    color: var(--color-gray-500);
+    font-size: 0.9375rem;
+    color: var(--muted);
   }
 
   .category-actions {
@@ -564,7 +503,7 @@
 
   .form-row.two-col {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(15rem, 45%)), 1fr));
     gap: 1rem;
   }
 
@@ -575,18 +514,18 @@
   }
 
   .form-label {
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     font-weight: 500;
-    color: var(--color-gray-700);
+    color: var(--ink-soft);
   }
 
   .form-select {
     padding: 0.5rem 0.75rem;
-    border: 1px solid var(--color-gray-300);
+    border: 1px solid var(--line-strong);
     border-radius: 0.375rem;
-    background-color: white;
-    font-size: 0.875rem;
-    color: var(--color-gray-900);
+    background-color: var(--surface);
+    font-size: 0.9375rem;
+    color: var(--ink);
   }
 
   .form-select:focus {
@@ -596,29 +535,25 @@
   }
 
   .form-select:disabled {
-    background-color: var(--color-gray-100);
+    background-color: var(--sunken);
     cursor: not-allowed;
   }
 
   .helper-text {
-    font-size: 0.75rem;
-    color: var(--color-gray-500);
+    font-size: 0.8125rem;
+    color: var(--muted);
   }
 
   .warning-text {
     color: var(--color-yellow-600);
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     margin-top: 0.5rem;
   }
 
   @media (max-width: 640px) {
-    .page-header {
-      flex-direction: column;
-      gap: 1rem;
-    }
 
     .form-row.two-col {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
 
     .category-item {
@@ -631,5 +566,6 @@
       width: 100%;
       justify-content: flex-end;
     }
+
   }
 </style>

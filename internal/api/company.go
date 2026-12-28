@@ -22,7 +22,7 @@ type companyView struct {
 func companyVersion(c *domain.Company) *int64 { return &c.Version }
 
 func newCompanyView(company *domain.Company) companyView {
-	return companyView{Company: *company, Currency: cmp.Or(domain.VATCurrency(company.Address.Country), "EUR")}
+	return companyView{Company: *company, Currency: cmp.Or(domain.VATCurrency(company.Address.Country), domain.DefaultCurrency)}
 }
 
 // company returns the seller, which is empty until someone fills it in.

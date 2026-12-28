@@ -40,7 +40,7 @@ var Services = []Service{
 	{"products", "ERP_GATEWAY_PRODUCTS_URL", "http://localhost:8085", []string{"products", "pricing"}},
 	{"orders", "ERP_GATEWAY_ORDERS_URL", "http://localhost:8086", []string{"orders"}},
 	{"warehouses", "ERP_GATEWAY_WAREHOUSES_URL", "http://localhost:8087", []string{"warehouses", "warehouse"}},
-	{"payments", "ERP_GATEWAY_PAYMENTS_URL", "http://localhost:8088", []string{"payments", "pay"}},
+	{"payments", "ERP_GATEWAY_PAYMENTS_URL", "http://localhost:8088", []string{"payments", "pay", "bank"}},
 	{"invoices", "ERP_GATEWAY_INVOICES_URL", "http://localhost:8089", []string{"invoices", "suppliers", "bills", "time"}},
 	{"analytics", "ERP_GATEWAY_ANALYTICS_URL", "http://localhost:8090", []string{"analytics", "activity", "search", "notifications"}},
 	{"documents", "ERP_GATEWAY_DOCUMENTS_URL", "http://localhost:8091", []string{"documents"}},

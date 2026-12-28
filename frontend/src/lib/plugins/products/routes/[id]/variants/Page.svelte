@@ -1,6 +1,7 @@
 <script lang="ts">
   import { can } from '$lib/shared/stores/permissions';
-  import { locale, t, value } from '$lib/i18n';
+  import { t, value } from '$lib/i18n';
+  import { formatCurrency } from '$lib/shared/utils/helpers';
   import { toast } from '$lib/shared/stores/toast';
   import { errorMessage } from '$lib/shared/api';
   import { onMount } from 'svelte';
@@ -84,13 +85,6 @@
       stockQuantity: parseInt(variantStock, 10) || 0,
       attributes: Object.fromEntries(variantAttributes.filter((a) => a.key.trim() && a.value.trim()).map((a) => [a.key.trim(), a.value.trim()]))
     };
-  }
-
-  function formatCurrency(value: number): string {
-    return new Intl.NumberFormat(locale, {
-      style: 'currency',
-      currency: 'USD'
-    }).format(value);
   }
 
   function getStatusVariant(status: string): 'green' | 'gray' {
@@ -490,69 +484,6 @@
 </Modal>
 
 <style>
-  .page-container {
-    padding: 1.5rem;
-    max-width: 1200px;
-    margin: 0 auto;
-  }
-
-  .loading-container,
-  .error-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 3rem;
-    gap: 1rem;
-    color: var(--color-gray-500);
-  }
-
-  .page-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: 1.5rem;
-  }
-
-  .header-content {
-    flex: 1;
-  }
-
-  .header-nav {
-    margin-bottom: 0.5rem;
-  }
-
-  .page-title {
-    font-size: 1.875rem;
-    font-weight: 700;
-    color: var(--color-gray-900);
-    margin: 0;
-  }
-
-  .page-description {
-    color: var(--color-gray-500);
-    margin-top: 0.25rem;
-  }
-
-  .header-actions {
-    display: flex;
-    gap: 0.5rem;
-  }
-
-  .empty-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 3rem;
-    color: var(--color-gray-500);
-  }
-
-  .actions-cell {
-    display: flex;
-    gap: 0.5rem;
-  }
-
   .modal-form {
     display: flex;
     flex-direction: column;
@@ -567,35 +498,32 @@
 
   .form-row.two-col {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(15rem, 45%)), 1fr));
     gap: 1rem;
   }
 
   .attributes-label {
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     font-weight: 500;
-    color: var(--color-gray-700);
+    color: var(--ink-soft);
   }
 
   .attribute-row {
     display: grid;
-    grid-template-columns: 1fr 1fr auto;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
     gap: 0.5rem;
     align-items: flex-start;
   }
 
   @media (max-width: 640px) {
-    .page-header {
-      flex-direction: column;
-      gap: 1rem;
-    }
 
     .form-row.two-col {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
 
     .attribute-row {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
+
   }
 </style>

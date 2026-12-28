@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { locale, t } from '$lib/i18n';
+  import { t } from '$lib/i18n';
+  import { formatCurrency } from '$lib/shared/utils/helpers';
   import { loadAll } from '$lib/shared/utils/files';
   import { clientOptions as loadClients, type Option } from '$lib/shared/utils/options';
   import { getProducts, type Product } from '$lib/shared/api/products';
@@ -54,10 +55,6 @@
     const price = parseFloat(item.unitPriceStr) || 0;
     return sum + qty * price;
   }, 0);
-
-  function formatCurrency(amount: number): string {
-    return new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).format(amount);
-  }
 
   function addLineItem() {
     lineItems = [...lineItems, { productId: '', productName: '', quantityStr: '1', unitPriceStr: '0' }];
@@ -205,18 +202,20 @@
                 {/if}
               </div>
               <div class="col-qty">
+                <span class="phone-label">{t('Qty')}</span>
                 <Input
                   id="qty-{i}"
-                  label=""
+                  aria-label={t('Qty')}
                   type="number"
                   placeholder="1"
                   bind:value={item.quantityStr}
                 />
               </div>
               <div class="col-price">
+                <span class="phone-label">{t('Unit Price')}</span>
                 <Input
                   id="price-{i}"
-                  label=""
+                  aria-label={t('Unit Price')}
                   type="number"
                   placeholder="0.00"
                   bind:value={item.unitPriceStr}
@@ -318,41 +317,31 @@
 
 <style>
   .page-container {
-    padding: 1.5rem;
-    max-width: 1100px;
-    margin: 0 auto;
     display: flex;
     flex-direction: column;
     gap: 1.5rem;
   }
 
   .page-header {
-    display: flex;
     flex-direction: column;
-    gap: 0.5rem;
-  }
-
-  .page-title {
-    font-size: 1.5rem;
-    font-weight: 700;
-    color: var(--color-gray-900, #111827);
-    margin: 0.25rem 0 0;
   }
 
   .form-grid {
     display: grid;
-    grid-template-columns: 1fr 300px;
+    grid-template-columns: minmax(0, 1fr) 300px;
     gap: 1.5rem;
     align-items: start;
   }
 
-  @media (max-width: 768px) {
+  @media (max-width: 1023px) {
     .form-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
+
   }
 
-  .main-col, .side-col {
+  .main-col,
+  .side-col {
     display: flex;
     flex-direction: column;
     gap: 1.5rem;
@@ -360,25 +349,7 @@
 
   .side-col {
     position: sticky;
-    top: 1rem;
-  }
-
-  .section-title {
-    font-size: 1rem;
-    font-weight: 600;
-    color: var(--color-gray-900, #111827);
-    margin: 0 0 1rem;
-    padding-bottom: 0.75rem;
-    border-bottom: 1px solid var(--color-gray-100, #f3f4f6);
-  }
-
-  .section-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 1rem;
-    padding-bottom: 0.75rem;
-    border-bottom: 1px solid var(--color-gray-100, #f3f4f6);
+    top: calc(var(--topbar-height) + 1rem);
   }
 
   .section-header .section-title {
@@ -401,31 +372,37 @@
 
   .line-items-header {
     display: grid;
-    grid-template-columns: 1fr 80px 100px 100px 36px;
+    grid-template-columns: minmax(0, 1fr) 80px 100px 100px 36px;
     gap: 0.5rem;
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     font-weight: 600;
-    color: var(--color-gray-500, #6b7280);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+    color: var(--muted);
     padding: 0 0 0.25rem;
   }
 
   .line-item-row {
     display: grid;
-    grid-template-columns: 1fr 80px 100px 100px 36px;
+    grid-template-columns: minmax(0, 1fr) 80px 100px 100px 36px;
     gap: 0.5rem;
     align-items: center;
   }
 
-  .col-product { flex: 1; }
-  .col-qty { width: 80px; }
-  .col-price { width: 100px; }
+  .col-product {
+    flex: 1;
+  }
+
+  .col-qty {
+    min-width: 0;
+  }
+
+  .col-price {
+    min-width: 0;
+  }
 
   .line-total {
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     font-weight: 600;
-    color: var(--color-gray-800, #1f2937);
+    color: var(--ink);
     display: flex;
     align-items: center;
     justify-content: flex-end;
@@ -443,8 +420,8 @@
     border: none;
     background: none;
     cursor: pointer;
-    color: var(--color-gray-400, #9ca3af);
-    font-size: 0.875rem;
+    color: var(--faint);
+    font-size: 0.9375rem;
     border-radius: 0.25rem;
     display: flex;
     align-items: center;
@@ -463,10 +440,10 @@
     align-items: center;
     padding: 0.75rem 0 0;
     margin-top: 0.5rem;
-    border-top: 1px solid var(--color-gray-100, #f3f4f6);
-    font-size: 0.875rem;
+    border-top: 1px solid var(--line);
+    font-size: 0.9375rem;
     font-weight: 600;
-    color: var(--color-gray-900, #111827);
+    color: var(--ink);
   }
 
   .address-fields {
@@ -477,7 +454,7 @@
 
   .two-col {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 0.75rem;
   }
 
@@ -491,21 +468,37 @@
   .summary-row {
     display: flex;
     justify-content: space-between;
-    font-size: 0.875rem;
-    color: var(--color-gray-600, #4b5563);
+    font-size: 0.9375rem;
+    color: var(--ink-soft);
   }
 
   .total-row {
     font-weight: 700;
     font-size: 1rem;
-    color: var(--color-gray-900, #111827);
+    color: var(--ink);
     padding-top: 0.5rem;
-    border-top: 1px solid var(--color-gray-100, #f3f4f6);
+    border-top: 1px solid var(--line);
   }
 
-  .form-actions {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
+  .phone-label {
+    display: none;
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+
+  /* The product gets a line of its own */
+  @media (max-width: 767px) {
+    .line-items-header { display: none; }
+
+    .phone-label { display: block; }
+
+    .line-item-row {
+      grid-template-columns: 5rem 7rem minmax(0, 1fr) 36px;
+      align-items: end;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .col-product { grid-column: 1 / -1; }
   }
 </style>

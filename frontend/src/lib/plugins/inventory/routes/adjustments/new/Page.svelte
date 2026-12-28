@@ -46,7 +46,7 @@
   <title>{t('New Adjustment')} | ERP System</title>
 </svelte:head>
 
-<div class="page-container">
+<div class="page-container narrow">
   <h1 class="page-title">{t('New Adjustment')}</h1>
   <p class="page-description">{t('The stock changes once the adjustment is approved')}</p>
   {#if error}
@@ -76,9 +76,15 @@
 </div>
 
 <style>
-  .page-container { max-width: 720px; margin: 0 auto; padding: 1.5rem; }
-  .page-title { font-size: 1.5rem; font-weight: 700; }
-  .page-description { color: #6b7280; margin-bottom: 1.5rem; }
-  .form { display: flex; flex-direction: column; gap: 1rem; }
-  .actions { display: flex; justify-content: flex-end; gap: 0.75rem; }
+  .form {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+  }
 </style>

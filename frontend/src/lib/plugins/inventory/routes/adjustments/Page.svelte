@@ -265,57 +265,17 @@
 </Modal>
 
 <style>
-  .page-container {
-    padding: 1.5rem;
-    max-width: 1200px;
-    margin: 0 auto;
-  }
-
-  .page-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: 1.5rem;
-  }
-
   .header-content {
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
   }
 
-  .page-title {
-    font-size: 1.875rem;
-    font-weight: 700;
-    color: var(--color-gray-900);
-    margin: 0;
-  }
-
-  .page-description {
-    color: var(--color-gray-500);
-    margin: 0;
-  }
-
-  .header-actions {
-    display: flex;
-    gap: 0.5rem;
-  }
-
-  .loading-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 3rem;
-    gap: 1rem;
-    color: var(--color-gray-500);
-  }
-
   .pagination-container {
     display: flex;
     justify-content: center;
     padding: 1rem;
-    border-top: 1px solid var(--color-gray-200);
+    border-top: 1px solid var(--line);
   }
 
   .modal-content {
@@ -323,7 +283,7 @@
   }
 
   .adjustment-details {
-    background-color: var(--color-gray-50);
+    background-color: var(--sunken);
     padding: 1rem;
     border-radius: 0.5rem;
   }
@@ -331,16 +291,4 @@
   .adjustment-details p {
     margin: 0.25rem 0;
   }
-
-  @media (max-width: 768px) {
-    .page-header {
-      flex-direction: column;
-      gap: 1rem;
-    }
-
-    .header-actions {
-      width: 100%;
-    }
-  }
 </style>
-

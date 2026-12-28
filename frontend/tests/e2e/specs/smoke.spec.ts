@@ -90,6 +90,55 @@ test('a client pays an invoice without an account', async ({ page }) => {
   await expect(page.getByRole('alert')).toContainText('Връзката за плащане не е валидна');
 });
 
+test('a bank statement is imported after its warnings are confirmed', async ({ page }) => {
+  await signIn(page);
+  const sent: string[] = [];
+  await page.route('**/bank/import', async (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fallback();
+    sent.push(route.request().postDataBuffer()!.toString());
+    const headers = { 'access-control-allow-origin': 'http://localhost:5173', 'access-control-allow-credentials': 'true' };
+    if (sent.length === 1) return route.fulfill({ status: 409, headers, json: { message: 'check and confirm the warnings first: a new account' } });
+    return route.fulfill({ headers, json: { added: 1, known: 2 } });
+  });
+  await page.goto('/bank');
+  await page.locator('input[type=file]').setInputFiles({ name: 'march.sta', mimeType: 'text/plain', buffer: Buffer.from(':20:X') });
+  await expect(page.getByText('a new account')).toBeVisible();
+  await page.getByRole('button', { name: 'Import anyway' }).click();
+  await expect(page.getByText('1 new transaction, 2 were already there')).toBeVisible();
+  await expect(page.getByText('a new account')).toBeHidden();
+  expect(sent.map((body) => /name="confirm"\r\n\r\n(\w+)/.exec(body)?.[1])).toEqual(['false', 'true']);
+  expect(sent[1]).toContain(':20:X');
+});
+
+test('a bank transaction is matched and the match undone', async ({ page }) => {
+  await signIn(page);
+  const sent: unknown[] = [];
+  let suggestions = 0;
+  page.on('request', (request) => { if (request.method() === 'GET' && request.url().includes('/suggestions')) suggestions++; });
+  const headers = { 'access-control-allow-origin': 'http://localhost:5173', 'access-control-allow-credentials': 'true' };
+  const now = '2026-03-02T00:00:00Z';
+  const line = { id: '1', accountId: '1', bookedOn: now, valueOn: now, amount: -10, currency: 'EUR', code: '', reference: '', name: 'C', iban: '', bic: '', text: 'INV-1' };
+  const match = { id: 'm2', kind: 'bill', amount: -10, targetId: '1', label: 'B-1', category: '', note: '', automatic: false, by: 'a', at: now };
+  await page.route('**/bank/lines/1/matches**', (route) => {
+    const method = route.request().method();
+    if (method === 'OPTIONS') return route.fallback();
+    sent.push(method === 'POST' ? route.request().postDataJSON() : route.request().url().split('/').pop());
+    return route.fulfill({ headers, json: method === 'POST' ? { ...line, matches: [match], open: 0, done: true } : { ...line, matches: [], open: -10, done: false } });
+  });
+  await page.goto('/bank/transactions');
+  await page.getByRole('button', { name: 'Match', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText('Number in the text')).toBeVisible();
+  await dialog.getByLabel('Search').fill('abc');
+  await expect(dialog.getByText('Bill B-1')).toBeVisible();
+  expect(suggestions, 'typing alone does not search').toBe(1);
+  await dialog.getByRole('button', { name: 'Match', exact: true }).click();
+  await expect(dialog.getByText('This transaction is fully matched.')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Undo match' }).click();
+  await expect(dialog.getByText('Still open')).toBeVisible();
+  expect(sent).toEqual([{ kind: 'bill', targetId: '1' }, 'm2']);
+});
+
 test('signed-out visitors go to login', async ({ page }) => {
   await page.goto('/clients');
   await expect(page).toHaveURL('/login');
@@ -177,7 +226,7 @@ test('unknown URLs show the 404 page', async ({ page }) => {
 
 // Values of the stubs, names and abbreviations that are the same in Bulgarian
 const LATIN = new Set(
-  `${JSON.stringify(record)} ERP System IMS Authy Sales Ada Min Smoke Record IMS Team Stripe STRIPE payout paid Peppol English SKU PDF CSV TSV XML IBAN BIC EUR USD INV PROD Word Excel PowerPoint Enter
+  `${JSON.stringify(record)} ERP System IMS Authy Sales Ada Min Smoke Record IMS Team Stripe STRIPE payout paid Peppol English SKU PDF CSV TSV XML IBAN BIC EUR USD INV PROD MT940 BNBG Word Excel PowerPoint Enter
   active inactive suspended name email phone status creditLimit clients vie example com contact acme Acme Corp NaN`.match(/[A-Za-z]+/g)
 );
 

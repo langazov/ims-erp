@@ -48,7 +48,7 @@
 <div class={cn('w-full', $$props.class)}>
   <div
     class={cn(
-      'flex',
+      'flex flex-wrap',
       variantClasses[variant].container,
       fullWidth && 'w-full',
       fullWidth && variant === 'pills' && 'grid grid-flow-col auto-cols-fr'

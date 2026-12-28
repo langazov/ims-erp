@@ -67,6 +67,7 @@ All tasks from the current implementation session have been completed:
 | **Projects linked to orders, invoices, supplier bills, documents and clients, with an overview** | ✅ Completed | 2026-12-27 |
 | **Stripe: payment links, events, refunds, disputes, payouts, fees (phases 1-4 of docs/stripe-plan.md)** | ✅ Completed, not tried with a real account | 2026-12-27 |
 | **Finer permissions; sign-in with IMS Authy, whose groups give access (phases 1-3 of docs/authy-plan.md)** | ✅ Completed, not switched on at the live IMS Authy | 2026-12-27 |
+| **New interface: design, menu by kind of work, section tabs, and nothing cut off on any window size** | ✅ Completed, checked by `npm run test:layout` | 2026-12-28 |
 | **Bulgarian: pages, server messages, invoice PDF, password emails** | ✅ Completed | 2026-12-26 |
 | **Suppliers, incoming e-invoices, approval, purchase ledger** | ✅ Completed | 2026-12-25 |
 | **E-invoice provider connector (generic; no provider chosen yet)** | ⚠️ Partial | 2026-12-25 |

@@ -1842,6 +1842,186 @@ paths:
         '200':
           description: OK
 
+  /bank/accounts:
+    get:
+      tags:
+        - Bank
+      summary: Bank accounts with their last balance
+      responses:
+        '200':
+          description: OK
+
+  /bank/lines:
+    get:
+      tags:
+        - Bank
+      summary: Transactions of the bank accounts, newest first
+      parameters:
+        - in: query
+          name: accountId
+          schema:
+            type: string
+        - in: query
+          name: direction
+          schema:
+            type: string
+            enum: [in, out]
+        - in: query
+          name: state
+          description: Matched completely, or not
+          schema:
+            type: string
+            enum: [open, done]
+        - in: query
+          name: search
+          schema:
+            type: string
+        - in: query
+          name: dateFrom
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: dateTo
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: OK
+
+  /bank/accounts/{id}:
+    patch:
+      tags:
+        - Bank
+      summary: Switch automatic matching of new transactions on or off
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                autoMatch:
+                  type: boolean
+      responses:
+        '200':
+          description: OK
+
+  /bank/lines/{id}/suggestions:
+    get:
+      tags:
+        - Bank
+      summary: Records that may explain a transaction, the likeliest first
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: query
+          name: search
+          description: Finds records by number or name, whether they fit or not
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+
+  /bank/lines/{id}/matches:
+    post:
+      tags:
+        - Bank
+      summary: Match a transaction, or a part of it, and book the payment
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind]
+              properties:
+                kind:
+                  type: string
+                  enum: [invoice, payment, bill, payout, other]
+                targetId:
+                  type: string
+                  description: The invoice, payment, bill or payout
+                amount:
+                  type: number
+                  description: Without a sign. For invoices and categories, all that is possible if left out
+                category:
+                  type: string
+                  enum: [fee, tax, salary, transfer, other]
+                note:
+                  type: string
+      responses:
+        '201':
+          description: The transaction with its matches
+        '409':
+          description: The transaction or the record is matched already or was changed
+
+  /bank/lines/{id}/matches/{matchId}:
+    delete:
+      tags:
+        - Bank
+      summary: Undo a match and the payment it has booked
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: matchId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The transaction with its remaining matches
+        '409':
+          description: The payment was refunded
+
+  /bank/import:
+    post:
+      tags:
+        - Bank
+      summary: Import a statement file in MT940 format
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                confirm:
+                  type: boolean
+                  description: The warnings were checked
+      responses:
+        '200':
+          description: How many transactions were added and how many were known
+        '400':
+          description: The file is damaged or not a statement
+        '409':
+          description: There are warnings to confirm
+
   /payments/stripe/fees:
     get:
       tags:
@@ -2544,7 +2724,7 @@ components:
           enum: [web, mobile, api, phone, in_store, marketplace]
         currency:
           type: string
-          default: USD
+          default: EUR
         lines:
           type: array
           items:

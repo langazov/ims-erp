@@ -137,36 +137,6 @@
 </div>
 
 <style>
-  .page-container {
-    padding: 1.5rem;
-    max-width: 1200px;
-    margin: 0 auto;
-  }
-
-  .page-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: 1.5rem;
-  }
-
-  .page-title {
-    font-size: 1.875rem;
-    font-weight: 700;
-    color: var(--color-gray-900);
-    margin: 0;
-  }
-
-  .page-description {
-    color: var(--color-gray-500);
-    margin-top: 0.25rem;
-  }
-
-  .header-actions {
-    display: flex;
-    gap: 0.75rem;
-  }
-
   .search-section {
     margin-bottom: 1.5rem;
   }
@@ -178,19 +148,19 @@
   }
 
   .form-label {
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     font-weight: 500;
-    color: var(--color-gray-700);
+    color: var(--ink-soft);
   }
 
   .form-input {
     width: 100%;
     padding: 0.625rem 0.875rem;
-    font-size: 0.875rem;
-    border: 1px solid var(--color-gray-300);
+    font-size: 0.9375rem;
+    border: 1px solid var(--line-strong);
     border-radius: 0.5rem;
-    background: white;
-    color: var(--color-gray-900);
+    background: var(--surface);
+    color: var(--ink);
   }
 
   .form-input:focus {
@@ -206,7 +176,7 @@
   }
 
   .category-section {
-    border: 1px solid var(--color-gray-200);
+    border: 1px solid var(--line);
     border-radius: 0.5rem;
     overflow: hidden;
   }
@@ -214,7 +184,7 @@
   .category-header {
     width: 100%;
     padding: 0.75rem 1rem;
-    background: var(--color-gray-50);
+    background: var(--sunken);
     border: none;
     cursor: pointer;
     display: flex;
@@ -224,7 +194,7 @@
   }
 
   .category-header:hover {
-    background: var(--color-gray-100);
+    background: var(--sunken);
   }
 
   .category-title {
@@ -235,12 +205,12 @@
 
   .category-icon {
     width: 1rem;
-    color: var(--color-gray-500);
+    color: var(--muted);
   }
 
   .category-name {
     font-weight: 600;
-    color: var(--color-gray-900);
+    color: var(--ink);
   }
 
   .category-modules {
@@ -248,11 +218,11 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
     gap: 1rem;
-    background: white;
+    background: var(--surface);
   }
 
   .module-card {
-    border: 1px solid var(--color-gray-200);
+    border: 1px solid var(--line);
     border-radius: 0.5rem;
     padding: 1rem;
     cursor: pointer;
@@ -280,31 +250,31 @@
   .module-name {
     font-size: 1rem;
     font-weight: 600;
-    color: var(--color-gray-900);
+    color: var(--ink);
     margin: 0;
   }
 
   .module-version {
-    font-size: 0.75rem;
-    color: var(--color-gray-500);
+    font-size: 0.8125rem;
+    color: var(--muted);
   }
 
   .module-description {
-    font-size: 0.875rem;
-    color: var(--color-gray-600);
+    font-size: 0.9375rem;
+    color: var(--ink-soft);
     margin: 0 0 0.5rem 0;
     line-height: 1.5;
   }
 
   .module-author {
-    font-size: 0.75rem;
-    color: var(--color-gray-400);
+    font-size: 0.8125rem;
+    color: var(--faint);
   }
 
   .empty-state {
     text-align: center;
     padding: 2rem;
-    color: var(--color-gray-500);
+    color: var(--muted);
   }
 
   .stats-section {
@@ -314,13 +284,13 @@
   .stats-title {
     font-size: 1rem;
     font-weight: 600;
-    color: var(--color-gray-900);
+    color: var(--ink);
     margin: 0 0 1rem 0;
   }
 
   .stats-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
     gap: 1rem;
   }
 
@@ -333,31 +303,23 @@
     display: block;
     font-size: 2rem;
     font-weight: 700;
-    color: var(--color-gray-900);
+    color: var(--ink);
   }
 
   .stat-label {
-    font-size: 0.875rem;
-    color: var(--color-gray-500);
+    font-size: 0.9375rem;
+    color: var(--muted);
   }
 
   @media (max-width: 640px) {
-    .page-header {
-      flex-direction: column;
-      gap: 1rem;
-    }
-
-    .header-actions {
-      width: 100%;
-      justify-content: flex-start;
-    }
 
     .stats-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
 
     .category-modules {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
+
   }
 </style>

@@ -3,6 +3,7 @@
   import { t } from '$lib/i18n';
   import { dateLocale } from '$lib/i18n/dates';
   import { onMount } from 'svelte';
+  import Icon from '$lib/shared/components/display/Icon.svelte';
   import StatCard from '$lib/shared/components/display/StatCard.svelte';
   import Skeleton from '$lib/shared/components/display/Skeleton.svelte';
   import ChartWidgets from '$lib/shared/components/dashboard/ChartWidgets.svelte';
@@ -23,10 +24,10 @@
   let activityLoading = $state(true);
 
   const quickActions = [
-    { label: t('New Client'),  href: '/clients/new',  icon: '👤' },
-    { label: t('New Order'),   href: '/orders/new',   icon: '🛒' },
-    { label: t('New Invoice'), href: '/invoices/new', icon: '📄' },
-    { label: t('New Product'), href: '/products/new', icon: '🏷️' },
+    { label: t('New Client'),  href: '/clients/new',  icon: 'clients' },
+    { label: t('New Order'),   href: '/orders/new',   icon: 'orders' },
+    { label: t('New Invoice'), href: '/invoices/new', icon: 'invoices' },
+    { label: t('New Product'), href: '/products/new', icon: 'products' },
   ];
 
   async function loadKpis() {
@@ -59,18 +60,17 @@
   <title>{t('Dashboard')} | ERP System</title>
 </svelte:head>
 
-<div class="p-6 max-w-screen-xl mx-auto space-y-6">
-  <!-- Header -->
+<div class="page-container flex flex-col gap-5">
   <div>
-    <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{t('Dashboard')}</h1>
-    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{t('Welcome back — here\'s what\'s happening today.')}</p>
+    <h1 class="page-title">{t('Dashboard')}</h1>
+    <p class="page-description">{t('Welcome back — here\'s what\'s happening today.')}</p>
   </div>
 
   <!-- KPI Stat Cards -->
-  <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+  <div class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
     {#if kpisLoading}
       {#each Array(4) as _}
-        <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6">
+        <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
           <Skeleton class_="h-4 w-1/2 mb-4" />
           <Skeleton class_="h-8 w-1/3 mb-2" />
           <Skeleton class_="h-3 w-2/3" />
@@ -82,9 +82,7 @@
         value={kpis ? formatCurrency(kpis.revenueThisMonth) : '–'}
         change={kpis?.revenueGrowthPct || null}
         changeLabel={t('vs the same days last month')}
-        icon="💰"
-        iconBg="bg-emerald-100"
-        iconColor="text-emerald-600"
+        icon="money"
         href="/payments"
       >
         {#if kpis}
@@ -94,42 +92,36 @@
       <StatCard
         title={t('Active Orders')}
         value={kpis?.activeOrders ?? '–'}
-        icon="🛒"
-        iconBg="bg-blue-100"
-        iconColor="text-blue-600"
+        icon="orders"
         href="/orders"
       />
       <StatCard
         title={t('Overdue Invoices')}
         value={kpis?.overdueInvoices ?? '–'}
-        icon="⚠️"
-        iconBg="bg-amber-100"
-        iconColor="text-amber-600"
+        icon="warning"
         href="/invoices?status=overdue"
       />
       <StatCard
         title={t('Low Stock Items')}
         value={kpis?.lowStockItems ?? '–'}
-        icon="📦"
-        iconBg="bg-red-100"
-        iconColor="text-red-600"
+        icon="inventory"
         href="/inventory"
       />
     {/if}
   </div>
 
   <!-- Quick Actions + Recent Activity -->
-  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
     <!-- Quick Actions -->
     <Card>
-      <h2 class="text-sm font-semibold text-gray-900 dark:text-white mb-4">{t('Quick Actions')}</h2>
-      <div class="grid grid-cols-2 gap-3">
+      <h2 class="section-title">{t('Quick Actions')}</h2>
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {#each quickActions.filter((action) => $mayOpen(action.href)) as action}
           <a
             href={action.href}
             class="flex items-center gap-3 p-3 rounded-lg border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 hover:border-gray-300 dark:hover:border-gray-600 transition-colors"
           >
-            <span class="text-xl">{action.icon}</span>
+            <Icon name={action.icon} class="text-primary-600 dark:text-primary-300" />
             <span class="text-sm font-medium">{action.label}</span>
           </a>
         {/each}
@@ -138,7 +130,7 @@
 
     <!-- Recent Activity -->
     <Card>
-      <h2 class="text-sm font-semibold text-gray-900 dark:text-white mb-4">{t('Recent Activity')}</h2>
+      <h2 class="section-title">{t('Recent Activity')}</h2>
       {#if activityLoading}
         <div class="space-y-3">
           {#each Array(4) as _}
@@ -150,9 +142,9 @@
           {#each activity as entry (entry.id)}
             {@const url = activityUrl(entry)}
             <li class="flex items-start gap-3 pb-3 border-b border-gray-100 dark:border-gray-700 last:border-0 last:pb-0">
-              <span class="mt-0.5 text-base">{activityIcon(entry.module)}</span>
+              <Icon name={activityIcon(entry.module)} class="mt-0.5 text-gray-500" />
               <div class="min-w-0 flex-1">
-                <p class="text-sm text-gray-700 dark:text-gray-300 truncate">
+                <p class="break-words text-sm text-gray-700 dark:text-gray-300">
                   {#if url && $mayOpen(url)}<a class="hover:underline" href={url}>{describe(entry)}</a>{:else}{describe(entry)}{/if}
                 </p>
                 <p class="text-xs text-gray-400 dark:text-gray-500 mt-0.5">

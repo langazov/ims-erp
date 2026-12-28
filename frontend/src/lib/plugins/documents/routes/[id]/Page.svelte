@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from '$lib/shared/components/display/Icon.svelte';
   import Link from '$lib/shared/components/display/Link.svelte';
   import { locale, server, t, value } from '$lib/i18n';
   import { formatFileSize, statusVariant, typeIcon, typeLabel } from '$lib/plugins/documents/format';
@@ -183,7 +184,7 @@
     <div class="page-header">
       <div class="header-content">
         <div class="header-title">
-          <span class="document-icon">{typeIcon(document.type)}</span>
+          <Icon name={typeIcon(document.type)} size={28} class="mt-1 text-gray-500" />
           <div class="header-text">
             <h1 class="page-title" title={document.name}>{document.name}</h1>
             <div class="header-meta">
@@ -435,36 +436,6 @@
 </Modal>
 
 <style>
-  .page-container {
-    padding: 1.5rem;
-    max-width: 1200px;
-    margin: 0 auto;
-  }
-
-  .loading-container,
-  .error-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 3rem;
-    gap: 1rem;
-    color: var(--color-gray-500);
-  }
-
-  .page-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: 1.5rem;
-    gap: 1rem;
-  }
-
-  .header-content {
-    flex: 1;
-    min-width: 0;
-  }
-
   .header-title {
     display: flex;
     align-items: center;
@@ -480,16 +451,6 @@
     min-width: 0;
   }
 
-  .page-title {
-    font-size: 1.5rem;
-    font-weight: 700;
-    color: var(--color-gray-900);
-    margin: 0;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
   .header-meta {
     display: flex;
     align-items: center;
@@ -499,14 +460,8 @@
   }
 
   .meta-item {
-    font-size: 0.875rem;
-    color: var(--color-gray-500);
-  }
-
-  .header-actions {
-    display: flex;
-    gap: 0.5rem;
-    flex-wrap: wrap;
+    font-size: 0.9375rem;
+    color: var(--muted);
   }
 
   .preview-section {
@@ -527,7 +482,7 @@
     justify-content: center;
     padding: 4rem;
     gap: 1rem;
-    background: linear-gradient(135deg, var(--color-gray-50) 0%, var(--color-gray-100) 100%);
+    background: linear-gradient(135deg, var(--sunken) 0%, var(--sunken) 100%);
   }
 
   .preview-placeholder.no-preview {
@@ -537,7 +492,7 @@
   .preview-icon {
     width: 4rem;
     height: 4rem;
-    color: var(--color-gray-400);
+    color: var(--faint);
   }
 
   .preview-placeholder.no-preview .preview-icon {
@@ -547,19 +502,19 @@
   .preview-text {
     font-size: 1.125rem;
     font-weight: 600;
-    color: var(--color-gray-700);
+    color: var(--ink-soft);
     margin: 0;
   }
 
   .preview-hint {
-    font-size: 0.875rem;
-    color: var(--color-gray-500);
+    font-size: 0.9375rem;
+    color: var(--muted);
     margin: 0;
   }
 
   .quick-info-grid {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(15rem, 45%)), 1fr));
     gap: 1rem;
   }
 
@@ -568,48 +523,21 @@
   }
 
   .info-title {
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     font-weight: 600;
-    color: var(--color-gray-700);
+    color: var(--ink-soft);
     margin: 0 0 1rem 0;
-    text-transform: uppercase;
-    letter-spacing: 0.025em;
-  }
-
-  .info-list {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
-  .info-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-
-  .info-item dt {
-    font-size: 0.875rem;
-    color: var(--color-gray-500);
-  }
-
-  .info-item dd {
-    font-size: 0.875rem;
-    font-weight: 500;
-    color: var(--color-gray-900);
-    margin: 0;
   }
 
   .info-item dd.mono {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 0.75rem;
-    color: var(--color-gray-600);
+    font-size: 0.8125rem;
+    color: var(--ink-soft);
   }
 
   .confidence-badge {
     padding: 0.125rem 0.5rem;
     border-radius: 9999px;
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     font-weight: 600;
   }
 
@@ -647,15 +575,8 @@
     margin-bottom: 1rem;
   }
 
-  .section-title {
-    font-size: 1rem;
-    font-weight: 600;
-    color: var(--color-gray-900);
-    margin: 0;
-  }
-
   .description-text {
-    color: var(--color-gray-600);
+    color: var(--ink-soft);
     line-height: 1.6;
     margin: 0;
   }
@@ -680,9 +601,9 @@
 
   .tag-input {
     padding: 0.375rem 0.75rem;
-    border: 1px solid var(--color-gray-300);
+    border: 1px solid var(--line-strong);
     border-radius: 9999px;
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     outline: none;
     min-width: 100px;
   }
@@ -693,7 +614,7 @@
   }
 
   .extracted-text {
-    background-color: var(--color-gray-50);
+    background-color: var(--sunken);
     border-radius: 0.5rem;
     padding: 1rem;
     max-height: 300px;
@@ -702,8 +623,8 @@
 
   .extracted-text pre {
     margin: 0;
-    font-size: 0.875rem;
-    color: var(--color-gray-700);
+    font-size: 0.9375rem;
+    color: var(--ink-soft);
     white-space: pre-wrap;
     word-wrap: break-word;
   }
@@ -733,7 +654,7 @@
     align-items: flex-start;
     gap: 1rem;
     padding: 1rem;
-    background-color: var(--color-gray-50);
+    background-color: var(--sunken);
     border-radius: 0.5rem;
     border: 1px solid transparent;
   }
@@ -759,7 +680,7 @@
     background-color: var(--color-primary-600);
     color: white;
     border-radius: 50%;
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     font-weight: 600;
   }
 
@@ -767,7 +688,6 @@
     font-size: 0.625rem;
     font-weight: 600;
     color: var(--color-primary-600);
-    text-transform: uppercase;
   }
 
   .version-info {
@@ -782,23 +702,23 @@
 
   .version-uploader {
     font-weight: 500;
-    color: var(--color-gray-900);
+    color: var(--ink);
   }
 
   .version-date {
-    font-size: 0.875rem;
-    color: var(--color-gray-500);
+    font-size: 0.9375rem;
+    color: var(--muted);
   }
 
   .version-size {
-    font-size: 0.875rem;
-    color: var(--color-gray-600);
+    font-size: 0.9375rem;
+    color: var(--ink-soft);
     margin-top: 0.25rem;
   }
 
   .version-notes {
-    font-size: 0.875rem;
-    color: var(--color-gray-600);
+    font-size: 0.9375rem;
+    color: var(--ink-soft);
     margin: 0.5rem 0 0 0;
     font-style: italic;
   }
@@ -847,13 +767,13 @@
 
   .activity-text {
     font-weight: 500;
-    color: var(--color-gray-900);
+    color: var(--ink);
     margin: 0;
   }
 
   .activity-meta {
-    font-size: 0.875rem;
-    color: var(--color-gray-500);
+    font-size: 0.9375rem;
+    color: var(--muted);
     margin: 0.125rem 0 0 0;
   }
 
@@ -870,9 +790,9 @@
   }
 
   .permission-label {
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     font-weight: 500;
-    color: var(--color-gray-700);
+    color: var(--ink-soft);
   }
 
   .permission-options {
@@ -886,14 +806,14 @@
     align-items: flex-start;
     gap: 0.75rem;
     padding: 0.75rem;
-    border: 1px solid var(--color-gray-200);
+    border: 1px solid var(--line);
     border-radius: 0.5rem;
     cursor: pointer;
     transition: all 0.15s ease;
   }
 
   .permission-option:hover {
-    border-color: var(--color-gray-300);
+    border-color: var(--line-strong);
   }
 
   .permission-option.selected {
@@ -912,32 +832,24 @@
 
   .permission-title {
     font-weight: 500;
-    color: var(--color-gray-900);
+    color: var(--ink);
   }
 
   .permission-desc {
-    font-size: 0.875rem;
-    color: var(--color-gray-500);
+    font-size: 0.9375rem;
+    color: var(--muted);
   }
 
   .delete-warning {
-    font-size: 0.875rem;
-    color: var(--color-gray-600);
+    font-size: 0.9375rem;
+    color: var(--ink-soft);
     margin-top: 0.5rem;
   }
 
-  @media (max-width: 768px) {
-    .page-header {
-      flex-direction: column;
-    }
-
-    .header-actions {
-      width: 100%;
-      justify-content: flex-start;
-    }
+  @media (max-width: 767px) {
 
     .quick-info-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
 
     .version-item {
@@ -949,5 +861,6 @@
       width: 100%;
       justify-content: flex-start;
     }
+
   }
 </style>

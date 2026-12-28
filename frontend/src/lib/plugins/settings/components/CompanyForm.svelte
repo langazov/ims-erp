@@ -47,7 +47,7 @@
 <p class="mb-4 text-sm text-gray-600 dark:text-gray-400">{t('These appear on your invoices as the seller. Invoices already sent keep the details they were sent with.')}</p>
 {#if error}<div class="mb-4"><Alert variant="error">{error}</Alert></div>{/if}
 {#if company}
-  <form class="grid gap-4 sm:grid-cols-2" onsubmit={save}>
+  <form class="grid grid-cols-1 gap-4 sm:grid-cols-2" onsubmit={save}>
     <div class="sm:col-span-2"><Input id="companyName" label={t('Legal name')} bind:value={company.name} required disabled={readonly} /></div>
     <Input id="companyVat" label={t('VAT number')} bind:value={company.vatNumber} disabled={readonly} helpText={t('With its country code, e.g. BG123456789')} />
     <Input id="companyRegistration" label={t('Registration number')} bind:value={company.registrationNumber} disabled={readonly} />

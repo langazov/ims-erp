@@ -8,8 +8,6 @@
   import { errorMessage } from '$lib/shared/api';
   import { getNotifications, markNotificationsRead, type Notification } from '$lib/shared/api/activity';
 
-  export let collapsed = false;
-
   const REFRESH_EVERY = 60_000;
 
   let isOpen = false;
@@ -96,7 +94,6 @@
 <div class="notification-center" use:clickOutside={closeDropdown}>
   <button
     class="notification-trigger"
-    class:collapsed
     on:click={toggleDropdown}
     aria-expanded={isOpen}
     aria-haspopup="true"
@@ -117,16 +114,12 @@
         </span>
       {/if}
     </div>
-    {#if !collapsed}
-      <span class="trigger-label">{t('Notifications')}</span>
-    {/if}
   </button>
 
   {#if isOpen}
     <div
       class="dropdown-menu"
-      class:collapsed
-      transition:fly={{ y: -10, duration: 200 }}
+        transition:fly={{ y: -10, duration: 200 }}
     >
       <div class="dropdown-header">
         <h3 class="header-title">{t('Notifications')}</h3>
@@ -248,28 +241,17 @@
   }
 
   .notification-trigger {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    width: 100%;
-    padding: 0.625rem 0.75rem;
-    border: none;
-    background: transparent;
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
     border-radius: 0.375rem;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    color: rgba(255, 255, 255, 0.7);
-    text-align: left;
+    color: var(--muted);
   }
 
   .notification-trigger:hover {
-    background: rgba(255, 255, 255, 0.1);
-    color: white;
-  }
-
-  .notification-trigger.collapsed {
-    justify-content: center;
-    padding: 0.625rem;
+    background: var(--sunken);
+    color: var(--ink);
   }
 
   .icon-wrapper {
@@ -293,44 +275,29 @@
     padding: 0 5px;
     background: #ef4444;
     color: white;
-    font-size: 0.6875rem;
+    font-size: 0.8125rem;
     font-weight: 600;
     border-radius: 9px;
     display: flex;
     align-items: center;
     justify-content: center;
-    border: 2px solid #1e293b;
-  }
-
-  .trigger-label {
-    font-size: 0.8125rem;
-    font-weight: 500;
+    border: 2px solid var(--surface);
   }
 
   .dropdown-menu {
     position: absolute;
-    bottom: 100%;
-    left: 0;
+    top: calc(100% + 0.5rem);
     right: 0;
-    margin-bottom: 0.5rem;
-    background: white;
-    border-radius: 0.75rem;
-    box-shadow:
-      0 10px 15px -3px rgba(0, 0, 0, 0.1),
-      0 4px 6px -2px rgba(0, 0, 0, 0.05);
-    border: 1px solid #e5e7eb;
-    overflow: hidden;
-    z-index: 1000;
-    min-width: 360px;
-    max-height: 500px;
+    z-index: 50;
     display: flex;
     flex-direction: column;
-  }
-
-  .dropdown-menu.collapsed {
-    left: 0;
-    right: auto;
-    min-width: 380px;
+    width: 24rem;
+    max-height: min(32rem, calc(100dvh - 5rem));
+    overflow: hidden;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 0.5rem;
+    box-shadow: var(--shadow-xl);
   }
 
   .dropdown-header {
@@ -338,13 +305,13 @@
     align-items: center;
     justify-content: space-between;
     padding: 1rem;
-    border-bottom: 1px solid #e5e7eb;
+    border-bottom: 1px solid var(--line);
   }
 
   .header-title {
     font-size: 1rem;
     font-weight: 600;
-    color: #111827;
+    color: var(--ink);
     margin: 0;
   }
 
@@ -364,13 +331,13 @@
     background: transparent;
     border-radius: 0.375rem;
     cursor: pointer;
-    color: #6b7280;
+    color: var(--muted);
     transition: all 0.2s ease;
   }
 
   .action-btn:hover {
-    background: #f3f4f6;
-    color: #374151;
+    background: var(--sunken);
+    color: var(--ink-soft);
   }
 
   .action-btn svg {
@@ -392,8 +359,8 @@
     display: flex;
     gap: 0.5rem;
     padding: 0.75rem 1rem;
-    border-bottom: 1px solid #e5e7eb;
-    background: #f9fafb;
+    border-bottom: 1px solid var(--line);
+    background: var(--sunken);
   }
 
   .tab {
@@ -405,19 +372,19 @@
     background: transparent;
     border-radius: 9999px;
     cursor: pointer;
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     font-weight: 500;
-    color: #6b7280;
+    color: var(--muted);
     transition: all 0.2s ease;
   }
 
   .tab:hover {
-    background: #e5e7eb;
-    color: #374151;
+    background: var(--line);
+    color: var(--ink-soft);
   }
 
   .tab.active {
-    background: #3b82f6;
+    background: var(--color-primary-500);
     color: white;
   }
 
@@ -428,9 +395,7 @@
     min-width: 1.25rem;
     height: 1.25rem;
     padding: 0 0.375rem;
-    background: currentColor;
-    color: inherit;
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     font-weight: 600;
     border-radius: 9999px;
     opacity: 0.8;
@@ -439,7 +404,7 @@
   .notifications-list {
     flex: 1;
     overflow-y: auto;
-    max-height: 320px;
+    min-height: 0;
   }
 
   .empty-state {
@@ -454,20 +419,20 @@
   .empty-icon {
     width: 3rem;
     height: 3rem;
-    color: #d1d5db;
+    color: var(--faint);
     margin-bottom: 0.75rem;
   }
 
   .empty-text {
-    font-size: 0.875rem;
-    color: #6b7280;
+    font-size: 0.9375rem;
+    color: var(--muted);
     margin: 0;
   }
 
   .notification-error {
     padding: 0.75rem 1rem;
     margin: 0;
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     color: #dc2626;
   }
 
@@ -475,20 +440,20 @@
     display: flex;
     gap: 0.75rem;
     padding: 1rem;
-    border-bottom: 1px solid #f3f4f6;
+    border-bottom: 1px solid var(--line);
     transition: background 0.2s ease;
   }
 
   .notification-item:hover {
-    background: #f9fafb;
+    background: var(--sunken);
   }
 
   .notification-item.unread {
-    background: #eff6ff;
+    background: var(--color-primary-50);
   }
 
   .notification-item.unread:hover {
-    background: #dbeafe;
+    background: var(--color-primary-100);
   }
 
   .notification-icon {
@@ -520,29 +485,29 @@
   }
 
   .notification-title {
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     font-weight: 600;
-    color: #111827;
+    color: var(--ink);
     margin: 0;
   }
 
   .notification-time {
-    font-size: 0.75rem;
-    color: #9ca3af;
+    font-size: 0.8125rem;
+    color: var(--faint);
     flex-shrink: 0;
   }
 
   .notification-message {
-    font-size: 0.8125rem;
-    color: #6b7280;
+    font-size: 0.875rem;
+    color: var(--muted);
     margin: 0 0 0.5rem 0;
     line-height: 1.4;
   }
 
   .notification-action {
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     font-weight: 500;
-    color: #3b82f6;
+    color: var(--color-primary-500);
     text-decoration: none;
   }
 
@@ -562,20 +527,20 @@
     opacity: 1;
   }
 
-  @media (max-width: 768px) {
-    .trigger-label {
-      display: none;
-    }
-
-    .notification-trigger {
-      justify-content: center;
-      padding: 0.625rem;
-    }
-
+  @media (max-width: 767px) {
     .dropdown-menu {
-      left: 0;
-      right: auto;
-      min-width: 360px;
+      position: fixed;
+      inset: calc(var(--topbar-height) + 0.25rem) 0.5rem auto;
+      width: auto;
     }
+
+  }
+
+  /* There is no pointer to hover with on a touch screen */
+  @media (hover: none) {
+    .notification-actions {
+      opacity: 1;
+    }
+
   }
 </style>

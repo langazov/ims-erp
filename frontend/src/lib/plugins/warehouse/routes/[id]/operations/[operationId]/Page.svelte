@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fitTable } from '$lib/shared/actions/fitTable';
   import { label, t } from '$lib/i18n';
   import { onMount } from 'svelte';
   import { goto, page } from '$lib/router';
@@ -75,7 +76,7 @@
   <title>{operation?.reference ?? t('Operation')} | ERP System</title>
 </svelte:head>
 
-<div class="p-6 max-w-5xl mx-auto space-y-6">
+<div class="page-container flex flex-col gap-5">
   <Button variant="ghost" on:click={() => goto(`/warehouse/${warehouseId}/operations`)}>{t('← Back to Operations')}</Button>
 
   {#if error}
@@ -87,7 +88,7 @@
   {:else if operation}
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{typeLabels[operation.type]} {operation.reference}</h1>
+        <h1 class="page-title">{typeLabels[operation.type]} {operation.reference}</h1>
         <div class="mt-2"><Badge variant={statusVariant(operation.status)}>{operation.status.replace('_', ' ')}</Badge></div>
       </div>
       <div class="flex gap-2">
@@ -121,7 +122,7 @@
       <h2 class="text-lg font-semibold text-gray-900 dark:text-white">{t('Items')}</h2>
       <p class="mb-4 text-sm text-gray-500">{quantityHint(operation.type)}</p>
       <div class="overflow-x-auto">
-        <table class="w-full text-sm">
+        <table use:fitTable class="w-full text-sm">
           <thead>
             <tr class="border-b border-gray-200 dark:border-gray-700 text-left text-gray-500">
               <th class="py-2 pr-4 font-medium">{t('Product')}</th>

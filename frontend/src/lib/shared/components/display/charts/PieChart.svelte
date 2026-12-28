@@ -20,14 +20,14 @@
   $: total = data.reduce((sum, item) => sum + item.value, 0);
 
   const defaultColors = [
-    '#3b82f6',
-    '#10b981',
-    '#f59e0b',
-    '#ef4444',
-    '#8b5cf6',
-    '#ec4899',
-    '#06b6d4',
-    '#f97316',
+    '#1b7a7b',
+    '#e0a526',
+    '#3a72b2',
+    '#c2453b',
+    '#8aa83a',
+    '#7b8a85',
+    '#6db5b2',
+    '#b98a1f',
     '#84cc16',
     '#14b8a6',
   ];
@@ -113,7 +113,7 @@
   $: centerText = donut ? `${Math.round(total).toLocaleString(locale)}` : '';
 </script>
 
-<div class={cn('bg-white dark:bg-gray-800 rounded-lg shadow p-6', className)}>
+<div class={cn(className)}>
   {#if title}
     <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">{title}</h3>
   {/if}

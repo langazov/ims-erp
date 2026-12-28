@@ -1,5 +1,6 @@
 <script lang="ts">
   import { locale, t, value } from '$lib/i18n';
+  import { formatCurrency } from '$lib/shared/utils/helpers';
   import { goto } from '$lib/router';
   import { onMount } from 'svelte';
   import { page } from '$lib/router';
@@ -23,10 +24,6 @@
     if (status === 'active') return 'green';
     if (status === 'discontinued') return 'red';
     return 'gray';
-  }
-
-  function formatCurrency(val: string | number) {
-    return new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).format(Number(val) || 0);
   }
 
   function stockPercent(qty: number, threshold: number) {
@@ -62,7 +59,7 @@
   });
 </script>
 
-<div class="page-container">
+<div class="page-container narrow">
   <div class="page-header">
     <Button variant="secondary" on:click={() => goto('/products')}>{t('← Products')}</Button>
     {#if product}
@@ -121,13 +118,15 @@
             variant={stockVariant(product.stockQuantity, product.lowStockThreshold)}
             showLabel
           />
-          {#if product.stockQuantity === 0}
+          <div>
+            {#if product.stockQuantity === 0}
             <Badge variant="red">{t('Out of Stock')}</Badge>
           {:else if product.stockQuantity <= product.lowStockThreshold}
             <Badge variant="yellow">{t('Low Stock')}</Badge>
           {:else}
             <Badge variant="green">{t('In Stock')}</Badge>
           {/if}
+          </div>
         </div>
       </Card>
     </div>
@@ -148,29 +147,127 @@
 {/if}
 
 <style>
-  .page-container { padding: 1.5rem; max-width: 900px; margin: 0 auto; }
-  .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
-  .header-actions { display: flex; gap: 0.75rem; }
-  .loading-container, .error-container { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3rem; gap: 1rem; }
-  .error-message { color: var(--color-red-600); }
-  .content-grid { display: flex; flex-direction: column; gap: 1.5rem; }
-  .product-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem; }
-  .sku-tag { font-family: monospace; font-size: 0.75rem; background: var(--color-gray-100); padding: 0.2rem 0.5rem; border-radius: 0.25rem; color: var(--color-gray-600); }
-  .product-name { font-size: 1.5rem; font-weight: 700; margin: 0.5rem 0 0; }
-  .product-desc { color: var(--color-gray-500); margin-top: 0.5rem; }
-  .detail-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
-  .detail-item { display: flex; flex-direction: column; gap: 0.25rem; }
-  .detail-label { font-size: 0.75rem; text-transform: uppercase; color: var(--color-gray-500); font-weight: 500; }
-  .detail-value { font-size: 0.9rem; color: var(--color-gray-800); font-weight: 500; }
-  .price { font-size: 1.125rem; color: var(--color-green-700); font-weight: 700; }
-  .stock-section { display: flex; flex-direction: column; gap: 1rem; }
-  .stock-numbers { display: flex; align-items: baseline; justify-content: space-between; }
-  .stock-main { display: flex; align-items: baseline; gap: 0.5rem; }
-  .stock-qty { font-size: 2.5rem; font-weight: 700; color: var(--color-gray-900); }
-  .stock-unit { font-size: 1rem; color: var(--color-gray-500); }
-  .stock-threshold { font-size: 0.875rem; color: var(--color-gray-500); }
-  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 50; }
-  .modal { background: white; border-radius: 0.5rem; padding: 1.5rem; max-width: 400px; width: 90%; }
-  .modal h3 { margin: 0 0 0.75rem; font-size: 1.125rem; font-weight: 600; }
-  .modal-actions { display: flex; gap: 0.75rem; justify-content: flex-end; margin-top: 1.5rem; }
+  .error-message {
+    color: var(--color-red-600);
+  }
+
+  .content-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .product-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 1.5rem;
+  }
+
+  .sku-tag {
+    font-size: 0.8125rem;
+    background: var(--sunken);
+    padding: 0.2rem 0.5rem;
+    border-radius: 0.25rem;
+    color: var(--ink-soft);
+  }
+
+  .product-name {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin: 0.5rem 0 0;
+  }
+
+  .product-desc {
+    color: var(--muted);
+    margin-top: 0.5rem;
+  }
+
+  .detail-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+    gap: 1rem;
+  }
+
+  .detail-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .detail-label {
+    font-size: 0.8125rem;
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  .detail-value {
+    font-size: 0.9rem;
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .price {
+    font-size: 1.125rem;
+    color: var(--color-green-700);
+    font-weight: 700;
+  }
+
+  .stock-section {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .stock-numbers {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+
+  .stock-main {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+  }
+
+  .stock-qty {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .stock-unit {
+    font-size: 1rem;
+    color: var(--muted);
+  }
+
+  .stock-threshold {
+    font-size: 0.9375rem;
+    color: var(--muted);
+  }
+
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+  }
+
+  .modal {
+    background: var(--surface);
+    border-radius: 0.5rem;
+    padding: 1.5rem;
+    max-width: 400px;
+    width: 90%;
+  }
+
+  .modal h3 {
+    margin: 0 0 0.75rem;
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
 </style>

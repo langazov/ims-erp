@@ -26,10 +26,24 @@
     }
   }
 
-  function handleToggle() {
-    if (!disabled) {
-      isOpen = !isOpen;
-    }
+  let place = '';
+
+  /** Places the list over everything else, so that no dialog or card can cut it off. */
+  function handleToggle(event: MouseEvent) {
+    if (disabled) return;
+    isOpen = !isOpen;
+    if (!isOpen) return;
+    const button = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    const below = window.innerHeight - button.bottom - 12;
+    const above = button.top - 12;
+    const upwards = below < 200 && above > below;
+    place = `left: ${button.left}px; min-width: ${button.width}px; max-width: calc(100vw - ${button.left}px - 8px); max-height: ${Math.min(320, upwards ? above : below)}px; ` +
+      (upwards ? `bottom: ${window.innerHeight - button.top + 4}px` : `top: ${button.bottom + 4}px`);
+  }
+
+  /** The list does not move with the page */
+  function closeOnScroll(event: Event) {
+    if (isOpen && !(event.target instanceof Element && event.target.closest('[role=listbox]'))) isOpen = false;
   }
 
   let box: HTMLDivElement;
@@ -56,6 +70,8 @@
   $: isPlaceholder = !selectedOption;
 </script>
 
+<svelte:window on:scroll|capture={closeOnScroll} on:resize={() => (isOpen = false)} />
+
 <div class="space-y-1">
   {#if label}
     <label for={id} class="block text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -74,7 +90,7 @@
       {name}
       {disabled}
       class={cn(
-        'w-full rounded-lg border px-4 py-2.5 text-left text-sm',
+        'w-full min-h-10 rounded-md border py-2 pl-3 pr-8 text-left text-sm',
         'bg-white dark:bg-gray-800',
         'text-gray-900 dark:text-white',
         'border-gray-300 dark:border-gray-600',
@@ -89,7 +105,7 @@
       aria-expanded={isOpen}
       aria-haspopup="listbox"
     >
-      <span class="block truncate">{displayValue}</span>
+      <span class="block truncate" title={displayValue}>{displayValue}</span>
       <span
         class="absolute inset-y-0 right-0 flex items-center pr-2 pointer-events-none"
       >
@@ -111,7 +127,8 @@
 
     {#if isOpen}
       <div
-        class="absolute z-50 w-full mt-1 bg-white dark:bg-gray-800 rounded-lg border border-gray-300 dark:border-gray-600 shadow-lg max-h-60 overflow-auto"
+        style={place}
+        class="fixed z-[60] bg-white dark:bg-gray-800 rounded-md border border-gray-300 dark:border-gray-600 shadow-lg overflow-y-auto"
         role="listbox"
         tabindex="-1"
         on:mousedown|preventDefault

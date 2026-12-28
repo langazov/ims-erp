@@ -1,5 +1,6 @@
 <script lang="ts">
   import { locale, plural, t, value } from '$lib/i18n';
+  import { formatCurrency } from '$lib/shared/utils/helpers';
   import { page } from '$lib/router';
   import { onMount } from 'svelte';
   import { goto } from '$lib/router';
@@ -80,11 +81,6 @@
       case 'cancelled': return 'yellow';
       default: return 'gray';
     }
-  }
-
-  function formatCurrency(value: string | number, currency = 'EUR'): string {
-    const num = typeof value === 'string' ? parseFloat(value) : value;
-    return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(isNaN(num) ? 0 : num);
   }
 
   function formatDate(date: string): string {
@@ -261,7 +257,7 @@
       </div>
     {:else if invoices.length === 0}
       <EmptyState
-        icon="🧾"
+        icon="invoices"
         title={t('No invoices found')}
         description={searchQuery || statusFilter
           ? t('No invoices match your current filters. Try adjusting your search.')
@@ -337,128 +333,64 @@
 />
 
 <style>
-  .page-container {
-    padding: 1.5rem;
-    max-width: 1400px;
-    margin: 0 auto;
-  }
-
-  .page-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: 1.5rem;
-  }
-
-  .page-title {
-    font-size: 1.875rem;
-    font-weight: 700;
-    color: var(--color-gray-900, #111827);
-    margin: 0;
-  }
-
-  .page-description {
-    color: var(--color-gray-500, #6b7280);
-    margin-top: 0.25rem;
-    margin-bottom: 0;
-  }
-
   /* Summary bar */
   .summary-bar {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
     gap: 1rem;
     margin-bottom: 1.5rem;
   }
 
-  @media (max-width: 768px) {
-    .summary-bar {
-      grid-template-columns: repeat(2, 1fr);
-    }
-  }
-
   .summary-card {
-    background: #fff;
-    border: 1px solid #e5e7eb;
+    background: var(--surface);
+    border: 1px solid var(--line);
     border-radius: 0.75rem;
     padding: 1rem 1.25rem;
     border-left: 4px solid transparent;
   }
 
-  .summary-outstanding { border-left-color: #3b82f6; }
-  .summary-paid        { border-left-color: #10b981; }
-  .summary-overdue     { border-left-color: #ef4444; }
-  .summary-total       { border-left-color: #8b5cf6; }
+  .summary-outstanding {
+    border-left-color: var(--color-primary-500);
+  }
+
+  .summary-paid {
+    border-left-color: #10b981;
+  }
+
+  .summary-overdue {
+    border-left-color: #ef4444;
+  }
+
+  .summary-total {
+    border-left-color: #8b5cf6;
+  }
 
   .summary-label {
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     font-weight: 500;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: #6b7280;
+    color: var(--muted);
     margin-bottom: 0.25rem;
   }
 
   .summary-value {
     font-size: 1.375rem;
     font-weight: 700;
-    color: #111827;
+    color: var(--ink);
     line-height: 1.2;
   }
 
   .summary-count {
-    font-size: 0.75rem;
-    color: #9ca3af;
+    font-size: 0.8125rem;
+    color: var(--faint);
     margin-top: 0.2rem;
   }
 
   /* Filters */
-  .filters {
-    margin-bottom: 1rem;
-  }
-
-  .filter-row {
-    display: flex;
-    gap: 0.75rem;
-    flex-wrap: wrap;
-    align-items: flex-end;
-  }
-
-  .filter-item {
-    flex: 1;
-    min-width: 180px;
-  }
-
-  .search-filter {
-    flex: 2;
-    min-width: 280px;
-  }
-
   .filter-actions {
     padding-bottom: 0.125rem;
   }
 
-  /* Loading / empty */
-  .loading-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 3rem;
-    gap: 1rem;
-    color: #6b7280;
-  }
-
   /* Table rows */
-  .clickable-row {
-    cursor: pointer;
-    transition: background-color 0.1s;
-  }
-
-  .clickable-row:hover {
-    background-color: #f9fafb;
-  }
-
   .overdue-row {
     background-color: #fff5f5 !important;
   }
@@ -468,18 +400,12 @@
   }
 
   .invoice-number {
-    font-family: monospace;
-    font-size: 0.875rem;
-  }
-
-  .actions-cell {
-    display: flex;
-    gap: 0.25rem;
+    font-size: 0.9375rem;
   }
 
   .pagination-wrapper {
     margin-top: 1rem;
     padding-top: 1rem;
-    border-top: 1px solid #e5e7eb;
+    border-top: 1px solid var(--line);
   }
 </style>

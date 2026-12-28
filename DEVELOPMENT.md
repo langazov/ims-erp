@@ -93,6 +93,31 @@ marked as paid. The system does not make bank transfers.
 - The purchase ledger lists the approved bills of a month. It is not the file that the tax authority expects, and it does
   not work out VAT that you must charge yourself (reverse charge and purchases from other EU countries).
 
+### Bank accounts
+
+Under **Bank**, statements in MT940 format are imported from the online banking of UBB. The endpoints are under
+`/api/v1/bank`, in the payment service. What comes next is in `docs/bank-plan.md`.
+
+- Files may overlap and can be imported again. A transaction is recognised by its day and everything the bank wrote about it.
+- Use the same export settings each time. The bank describes a transaction differently in its two formats, so the import
+  asks if new transactions look like known ones.
+- A file whose transactions do not lead from its opening to its closing balance is refused. An account shows how much is
+  missing between its first and its last statement.
+- An account in leva and in euro is listed as two accounts.
+- A transaction is matched with invoices, payments that were entered before, bills, Stripe payouts or a category. It can
+  have several matches, and what they do not explain stays open. Matching an invoice books a payment on the day of the bank;
+  matching a bill marks it as paid. An entered payment is only linked, so it is not booked twice.
+- Undoing a match cancels the payment it has booked, and the invoice is due again. A bill returns to approved if the match
+  had marked it as paid. A match whose payment was refunded cannot be undone.
+- Automatic matching is switched on per account, is off at first and only affects transactions imported afterwards. It books
+  an incoming transfer if the invoice number, the amount due and the currency agree and no other record could be meant. A
+  number without its leading zeros only counts if the client paid from that IBAN before. If a payment is tried and fails, the
+  transaction stays open for a person.
+  Stripe payouts are linked the same way if the text names Stripe and only one payout has the amount.
+- `bank:view` shows balances and transactions, `bank:match` imports and matches. Matching invoices and payments also needs
+  `payment:write`, and matching bills `purchase:pay`. Managers have all of them by default, other roles do not see the
+  bank at all.
+
 ### Time tracking
 
 People enter time on projects, by hand or with a timer, and submit it for approval. Approved time is invoiced to the
@@ -180,7 +205,7 @@ on the sign-in page or under Settings is kept in that browser.
 | Product Service | 8085 | Products, categories, variants, pricing |
 | Order Service | 8086 | Orders from creation to delivery |
 | Warehouse Service | 8087 | Warehouses, locations, operations |
-| Payment Service | 8088 | Payments and refunds; Stripe: payment links, disputes, payouts and fees |
+| Payment Service | 8088 | Payments and refunds; Stripe: payment links, disputes, payouts and fees; bank statements |
 | Invoice Service | 8089 | Invoices, suppliers, bills and the purchase ledger; time tracking |
 | Analytics Service | 8090 | Dashboard, reports, activity, search, notifications |
 | Document Service | 8091 | Files and their text |
@@ -321,6 +346,7 @@ make test                          # unit tests
 make test-integration              # also the API tests; needs MongoDB, Redis and NATS
 cd frontend && npm test            # frontend unit tests
 npm run test:smoke                 # every page in a browser, without a backend
+npm run test:layout                # nothing is cut off, on four window sizes
 npm run test:e2e -- workflow clients modules --project=chromium   # against the running services
 ```
 

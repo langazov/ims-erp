@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from '$lib/shared/components/display/Icon.svelte';
   import { locale, t, value } from '$lib/i18n';
   import { formatFileSize, statusOptions, statusVariant, typeIcon, typeLabel, typeOptions } from '$lib/plugins/documents/format';
   import { errorMessage } from '$lib/shared/api';
@@ -132,9 +133,6 @@
       <p class="page-description">{t('Manage and organize your documents')}</p>
     </div>
     <div class="header-actions">
-      <Button variant="secondary" on:click={() => goto('/documents/search')}>
-        {t('Advanced Search')}
-      </Button>
       <Button needs="document:write" variant="primary" on:click={() => goto('/documents/upload')}>
         {t('Upload Document')}
       </Button>
@@ -208,7 +206,7 @@
             <tr on:click={() => handleRowClick(document)} class="clickable-row">
               <td>
                 <div class="flex items-center gap-3">
-                  <span class="text-2xl">{typeIcon(document.type)}</span>
+                  <Icon name={typeIcon(document.type)} class="text-gray-500" />
                   <div>
                     <div class="font-medium">{document.name}</div>
                     {#if document.tags.length > 0}
@@ -273,74 +271,3 @@
     </svelte:fragment>
   </Modal>
 {/if}
-
-<style>
-  .page-container {
-    padding: 1.5rem;
-    max-width: 1400px;
-    margin: 0 auto;
-  }
-
-  .page-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: 1.5rem;
-  }
-
-  .page-title {
-    font-size: 1.875rem;
-    font-weight: 700;
-    color: var(--color-gray-900);
-    margin: 0;
-  }
-
-  .page-description {
-    color: var(--color-gray-500);
-    margin-top: 0.25rem;
-  }
-
-  .filters {
-    margin-bottom: 1rem;
-  }
-
-  .filter-row {
-    display: flex;
-    gap: 0.75rem;
-    flex-wrap: wrap;
-  }
-
-  .filter-item {
-    flex: 1;
-    min-width: 200px;
-  }
-
-  .search-filter {
-    flex: 2;
-    min-width: 300px;
-  }
-
-  .loading-container,
-  .empty-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 3rem;
-    gap: 1rem;
-    color: var(--color-gray-500);
-  }
-
-  .clickable-row {
-    cursor: pointer;
-  }
-
-  .clickable-row:hover {
-    background-color: var(--color-gray-50);
-  }
-
-  .actions-cell {
-    display: flex;
-    gap: 0.5rem;
-  }
-</style>

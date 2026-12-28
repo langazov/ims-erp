@@ -68,7 +68,7 @@ describe('Bulgarian texts', () => {
     const known = new Set([...Object.keys(values), ...Object.keys(serverTexts)].map((text) => text.replace(/\{\d+\}/g, '{}')));
     const missing: string[] = [];
     let count = 0;
-    for (const folder of ['api', 'auth', 'domain', 'einvoice', 'httpapi', 'payments']) {
+    for (const folder of ['api', 'auth', 'bank', 'domain', 'einvoice', 'httpapi', 'payments']) {
       for (const file of files(join(internal, folder), /\.go$/)) {
         const source = readFileSync(file, 'utf8');
         for (const call of calls) {

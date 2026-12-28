@@ -13,7 +13,6 @@
   import { errorMessage } from '$lib/shared/api';
   import { getProjects, type Project } from '$lib/shared/api/time';
   import { latest } from '$lib/shared/utils/latest';
-  import TimeNav from '../../components/TimeNav.svelte';
   import { canManage, personName } from '../../display';
 
   const newest = latest();
@@ -55,12 +54,11 @@
 
 <svelte:head><title>{t('Projects')} | ERP System</title></svelte:head>
 
-<div class="mx-auto flex max-w-6xl flex-col gap-6 p-6">
+<div class="page-container flex flex-col gap-5">
   <div class="flex flex-wrap items-center justify-between gap-3">
-    <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{t('Projects')}</h1>
+    <h1 class="page-title">{t('Projects')}</h1>
     {#if $canManage}<Button needs={['time:manage', 'client:read']} on:click={() => goto('/time/projects/new')}>{t('New Project')}</Button>{/if}
   </div>
-  <TimeNav />
   {#if error}<Alert variant="error">{error}</Alert>{/if}
   <form class="flex flex-wrap items-end gap-3" onsubmit={(event) => { event.preventDefault(); load(); }}>
     <div class="w-72"><Input id="search" type="search" placeholder={t('Search by project or client')} bind:value={search} /></div>

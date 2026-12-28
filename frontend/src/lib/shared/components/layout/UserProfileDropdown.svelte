@@ -9,8 +9,6 @@
   import { goto } from '$lib/router';
   import { mayOpen } from '$lib/router/permissions';
 
-  export let collapsed = false;
-
   const dispatch = createEventDispatcher();
 
   let isOpen = false;
@@ -47,17 +45,15 @@
 <div class="user-profile-dropdown" use:clickOutside={closeDropdown}>
   <button
     class="profile-trigger"
-    class:collapsed
     on:click={toggleDropdown}
     aria-expanded={isOpen}
     aria-haspopup="true"
   >
     <Avatar
       fallback={initials}
-      size={collapsed ? 'sm' : 'md'}
+      size="sm"
       shape="circle"
     />
-    {#if !collapsed}
       <div class="user-info">
         <span class="user-name">{displayName}</span>
         <span class="user-role">{label(role)}</span>
@@ -76,14 +72,12 @@
           d="M19 9l-7 7-7-7"
         />
       </svg>
-    {/if}
   </button>
 
   {#if isOpen}
     <div
       class="dropdown-menu"
-      class:collapsed
-      transition:fly={{ y: -10, duration: 200 }}
+        transition:fly={{ y: -10, duration: 200 }}
     >
       <div class="dropdown-header">
         <Avatar fallback={initials} size="lg" shape="circle" />
@@ -97,7 +91,6 @@
       <div class="dropdown-divider"></div>
 
       <div class="dropdown-section">
-        <span class="section-label">{t('Account')}</span>
         {#if $mayOpen(`/users/${user?.id}`)}
         <button class="dropdown-item" on:click={handleProfile}>
           <svg class="item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -151,204 +144,56 @@
 </div>
 
 <style>
-  .user-profile-dropdown {
-    position: relative;
-  }
+  .user-profile-dropdown { position: relative; }
 
-  .profile-trigger {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    width: 100%;
-    padding: 0.75rem;
-    border: none;
-    background: rgba(255, 255, 255, 0.05);
-    border-radius: 0.5rem;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    color: white;
-  }
+  .profile-trigger { display: flex; align-items: center; gap: 0.625rem; padding: 0.25rem 0.375rem; border-radius: 0.375rem; }
+  .profile-trigger:hover { background: var(--sunken); }
 
-  .profile-trigger:hover {
-    background: rgba(255, 255, 255, 0.1);
-  }
-
-  .profile-trigger.collapsed {
-    justify-content: center;
-    padding: 0.5rem;
-  }
-
-  .user-info {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    min-width: 0;
-    text-align: left;
-  }
-
-  .user-name {
-    font-size: 0.875rem;
-    font-weight: 500;
-    color: white;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .user-role {
-    font-size: 0.75rem;
-    color: rgba(255, 255, 255, 0.6);
-    text-transform: capitalize;
-  }
-
-  .dropdown-arrow {
-    width: 1rem;
-    height: 1rem;
-    color: rgba(255, 255, 255, 0.6);
-    transition: transform 0.2s ease;
-    flex-shrink: 0;
-  }
-
-  .dropdown-arrow.open {
-    transform: rotate(180deg);
-  }
+  .user-info { display: flex; flex-direction: column; max-width: 12rem; text-align: left; line-height: 1.2; }
+  .user-name { color: var(--ink); font-size: 0.9375rem; font-weight: 600; overflow-wrap: anywhere; }
+  .user-role { color: var(--muted); font-size: 0.8125rem; text-transform: capitalize; }
+  .dropdown-arrow { width: 1rem; height: 1rem; flex-shrink: 0; color: var(--faint); }
 
   .dropdown-menu {
     position: absolute;
-    bottom: 100%;
-    left: 0;
+    top: calc(100% + 0.5rem);
     right: 0;
-    margin-bottom: 0.5rem;
-    background: white;
-    border-radius: 0.75rem;
-    box-shadow:
-      0 10px 15px -3px rgba(0, 0, 0, 0.1),
-      0 4px 6px -2px rgba(0, 0, 0, 0.05);
-    border: 1px solid #e5e7eb;
-    overflow: hidden;
-    z-index: 1000;
-    min-width: 240px;
+    z-index: 50;
+    width: 18rem;
+    max-width: calc(100vw - 1.5rem);
+    max-height: calc(100dvh - 5rem);
+    overflow-y: auto;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 0.5rem;
+    box-shadow: var(--shadow-xl);
   }
 
-  .dropdown-menu.collapsed {
-    left: 0;
-    right: auto;
-    min-width: 280px;
-  }
+  .dropdown-header { display: flex; align-items: center; gap: 0.75rem; padding: 1rem; }
+  .header-info { display: flex; flex-direction: column; min-width: 0; line-height: 1.35; overflow-wrap: anywhere; }
+  .header-name { color: var(--ink); font-weight: 650; }
+  .header-email, .header-role { color: var(--muted); font-size: 0.875rem; }
+  .header-role { text-transform: capitalize; }
 
-  .dropdown-header {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    padding: 1rem;
-    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
-  }
-
-  .header-info {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-  }
-
-  .header-name {
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: white;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .header-email {
-    font-size: 0.75rem;
-    color: rgba(255, 255, 255, 0.7);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .header-role {
-    font-size: 0.75rem;
-    color: #60a5fa;
-    text-transform: capitalize;
-    margin-top: 0.25rem;
-  }
-
-  .dropdown-divider {
-    height: 1px;
-    background: #e5e7eb;
-    margin: 0.5rem 0;
-  }
-
-  .dropdown-section {
-    padding: 0.5rem;
-  }
-
-  .section-label {
-    display: block;
-    font-size: 0.75rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: #6b7280;
-    padding: 0.5rem 0.75rem;
-  }
-
+  .dropdown-divider { height: 1px; background: var(--line); }
+  .dropdown-section { padding: 0.5rem; }
   .dropdown-item {
     display: flex;
     align-items: center;
     gap: 0.75rem;
     width: 100%;
-    padding: 0.625rem 0.75rem;
-    border: none;
-    background: transparent;
+    padding: 0.5rem 0.75rem;
     border-radius: 0.375rem;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    color: #374151;
+    color: var(--ink-soft);
+    font-size: 0.9375rem;
     text-align: left;
   }
+  .dropdown-item:hover { background: var(--sunken); color: var(--ink); }
+  .dropdown-item.logout { color: var(--color-error-600); }
+  :global(.dark) .dropdown-item.logout { color: var(--color-error-400); }
+  .item-icon { width: 1.25rem; height: 1.25rem; flex-shrink: 0; }
 
-  .dropdown-item:hover {
-    background: #f3f4f6;
-    color: #111827;
-  }
-
-  .dropdown-item.logout {
-    color: #dc2626;
-  }
-
-  .dropdown-item.logout:hover {
-    background: #fef2f2;
-    color: #b91c1c;
-  }
-
-  .item-icon {
-    width: 1.25rem;
-    height: 1.25rem;
-    flex-shrink: 0;
-  }
-
-  .item-label {
-    font-size: 0.875rem;
-    font-weight: 500;
-  }
-
-  @media (max-width: 768px) {
-    .user-info,
-    .dropdown-arrow {
-      display: none;
-    }
-
-    .profile-trigger {
-      justify-content: center;
-      padding: 0.5rem;
-    }
-
-    .dropdown-menu {
-      left: 0;
-      right: auto;
-      min-width: 280px;
-    }
+  @media (max-width: 1023px) {
+    .user-info, .dropdown-arrow { display: none; }
   }
 </style>

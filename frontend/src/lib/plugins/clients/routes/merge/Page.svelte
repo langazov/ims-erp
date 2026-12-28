@@ -1,5 +1,6 @@
 <script lang="ts">
   import { locale, plural, t, value } from '$lib/i18n';
+  import { formatCurrency } from '$lib/shared/utils/helpers';
   import { loadAll } from '$lib/shared/utils/files';
   import { errorMessage } from '$lib/shared/api';
   import { getClients, mergeClients } from '$lib/shared/api/clients';
@@ -148,10 +149,6 @@
       showMergeModal = false;
       mergeStep = 1;
     }
-  }
-
-  function formatCurrency(amount: number): string {
-    return new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).format(amount);
   }
 
   function formatDate(dateString: string): string {
@@ -394,42 +391,13 @@
 {/if}
 
 <style>
-  .page-container {
-    padding: 1.5rem;
-    max-width: 1400px;
-    margin: 0 auto;
-  }
-
-  .page-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: 1.5rem;
-  }
-
-  .page-title {
-    font-size: 1.875rem;
-    font-weight: 700;
-    color: var(--color-gray-900);
-    margin: 0;
-  }
-
-  .page-description {
-    color: var(--color-gray-500);
-    margin-top: 0.25rem;
-  }
-
-  .header-actions {
-    display: flex;
-    gap: 0.75rem;
-  }
-
   .instructions {
     display: flex;
-    gap: 2rem;
+    flex-wrap: wrap;
+    gap: 0.75rem 2rem;
     margin-bottom: 1.5rem;
     padding: 1rem;
-    background-color: var(--color-gray-50);
+    background-color: var(--sunken);
     border-radius: 0.5rem;
   }
 
@@ -440,6 +408,7 @@
   }
 
   .instruction-number {
+    flex-shrink: 0;
     width: 24px;
     height: 24px;
     display: flex;
@@ -448,13 +417,13 @@
     background-color: var(--color-primary-600);
     color: white;
     border-radius: 50%;
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     font-weight: 600;
   }
 
   .instruction-text {
-    font-size: 0.875rem;
-    color: var(--color-gray-600);
+    font-size: 0.9375rem;
+    color: var(--ink-soft);
   }
 
   .selection-bar {
@@ -465,18 +434,8 @@
     background-color: var(--color-primary-50);
     border-radius: 0.375rem;
     margin-bottom: 1rem;
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     color: var(--color-primary-700);
-  }
-
-  .loading-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 3rem;
-    gap: 1rem;
-    color: var(--color-gray-500);
   }
 
   .selected-row {
@@ -490,7 +449,7 @@
   }
 
   .step-description {
-    color: var(--color-gray-500);
+    color: var(--muted);
     margin-bottom: 1.5rem;
   }
 
@@ -503,9 +462,9 @@
   .client-card {
     position: relative;
     padding: 1rem;
-    border: 2px solid var(--color-gray-200);
+    border: 2px solid var(--line);
     border-radius: 0.5rem;
-    background: white;
+    background: var(--surface);
     text-align: left;
     cursor: pointer;
     transition: all 0.2s;
@@ -529,7 +488,7 @@
 
   .client-name {
     font-weight: 600;
-    color: var(--color-gray-900);
+    color: var(--ink);
   }
 
   .client-details {
@@ -541,11 +500,11 @@
   .detail-row {
     display: flex;
     gap: 0.5rem;
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
   }
 
   .detail-label {
-    color: var(--color-gray-500);
+    color: var(--muted);
     min-width: 70px;
   }
 
@@ -558,7 +517,6 @@
     color: white;
     font-size: 0.625rem;
     font-weight: 600;
-    text-transform: uppercase;
     border-radius: 0.25rem;
   }
 
@@ -567,26 +525,26 @@
   }
 
   .preview-section h4 {
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     font-weight: 600;
-    color: var(--color-gray-500);
+    color: var(--muted);
     margin-bottom: 0.75rem;
   }
 
   .master-preview {
     padding: 1rem;
-    background-color: var(--color-gray-50);
+    background-color: var(--sunken);
     border-radius: 0.375rem;
   }
 
   .preview-name {
     font-weight: 600;
-    color: var(--color-gray-900);
+    color: var(--ink);
   }
 
   .preview-email {
-    font-size: 0.875rem;
-    color: var(--color-gray-500);
+    font-size: 0.9375rem;
+    color: var(--muted);
   }
 
   .duplicates-list {
@@ -600,9 +558,9 @@
     justify-content: space-between;
     align-items: center;
     padding: 0.75rem;
-    background-color: var(--color-gray-50);
+    background-color: var(--sunken);
     border-radius: 0.375rem;
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
   }
 
   .duplicate-name {
@@ -610,33 +568,32 @@
   }
 
   .duplicate-email {
-    color: var(--color-gray-500);
+    color: var(--muted);
     margin-left: 0.5rem;
   }
 
   .changes-table {
-    border: 1px solid var(--color-gray-200);
+    border: 1px solid var(--line);
     border-radius: 0.375rem;
     overflow: hidden;
   }
 
   .changes-header {
     display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
     padding: 0.75rem;
-    background-color: var(--color-gray-50);
-    font-size: 0.75rem;
+    background-color: var(--sunken);
+    font-size: 0.8125rem;
     font-weight: 600;
-    color: var(--color-gray-500);
-    text-transform: uppercase;
+    color: var(--muted);
   }
 
   .changes-row {
     display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
     padding: 0.75rem;
-    border-top: 1px solid var(--color-gray-100);
-    font-size: 0.875rem;
+    border-top: 1px solid var(--line);
+    font-size: 0.9375rem;
   }
 
   .warning-box {
@@ -647,7 +604,7 @@
     border: 1px solid var(--color-yellow-200);
     border-radius: 0.375rem;
     color: var(--color-yellow-800);
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
   }
 
   .warning-box svg {
@@ -658,14 +615,5 @@
   .warning-box p {
     margin: 0.25rem 0 0 0;
     color: var(--color-yellow-700);
-  }
-
-  .modal-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 0.75rem;
-    margin-top: 1.5rem;
-    padding-top: 1rem;
-    border-top: 1px solid var(--color-gray-200);
   }
 </style>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PublicPage from '$lib/shared/components/layout/PublicPage.svelte';
   import { t } from '$lib/i18n';
   import { page } from '$lib/router';
   import Input from '$lib/shared/components/forms/Input.svelte';
@@ -37,11 +38,7 @@
   <meta name="referrer" content="no-referrer" />
 </svelte:head>
 
-<div class="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 px-4 py-12">
-  <div class="w-full max-w-md">
-    <h1 class="mb-8 text-center text-2xl font-bold text-gray-900 dark:text-white">{t('Choose a password')}</h1>
-
-    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-200 dark:border-gray-700 p-8 space-y-5">
+<PublicPage title={t('Choose a password')} description={''}>
       {#if done}
         <Alert variant="success">{t('Your password is set. You can sign in now.')}</Alert>
       {:else if !token}
@@ -67,6 +64,4 @@
       <p class="text-center">
         <a href="/login" class="text-sm font-medium text-primary-600 hover:text-primary-500">{t('← Back to Login')}</a>
       </p>
-    </div>
-  </div>
-</div>
+</PublicPage>

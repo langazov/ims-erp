@@ -18,7 +18,7 @@
     md: 'max-w-lg',
     lg: 'max-w-2xl',
     xl: 'max-w-4xl',
-    full: 'max-w-full mx-4',
+    full: 'max-w-full',
   };
 
   function handleBackdropClick(event: MouseEvent) {
@@ -41,7 +41,7 @@
 
 {#if open}
   <div
-    class="fixed inset-0 z-50 flex items-center justify-center"
+    class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6"
     role="dialog"
     aria-modal="true"
     on:click={handleBackdropClick}
@@ -49,12 +49,12 @@
     transition:fade={{ duration: 150 }}
   >
     <!-- Backdrop -->
-    <div class="absolute inset-0 bg-black/50 backdrop-blur-sm"></div>
+    <div class="absolute inset-0 bg-black/50"></div>
 
     <!-- Modal Content -->
     <div
       class={cn(
-        'relative z-10 w-full rounded-lg bg-white dark:bg-gray-800',
+        'relative z-10 flex max-h-full w-full flex-col rounded-lg bg-white dark:bg-gray-800',
         'shadow-xl',
         sizeClasses[size]
       )}
@@ -64,7 +64,7 @@
       {#if title || showCloseButton}
         <div
           class={cn(
-            'flex items-center justify-between border-b border-gray-200 px-6 py-4 dark:border-gray-700',
+            'flex shrink-0 items-center justify-between gap-4 border-b border-gray-200 px-5 py-3.5 dark:border-gray-700',
             !title && 'border-b-0'
           )}
         >
@@ -90,14 +90,14 @@
       {/if}
 
       <!-- Body -->
-      <div class={cn('px-6', title || showCloseButton ? 'py-4' : 'py-6')}>
+      <div class={cn('min-h-0 overflow-y-auto px-5', title || showCloseButton ? 'py-4' : 'py-6')}>
         <slot />
       </div>
 
       <!-- Footer -->
       {#if $$slots.footer}
         <div
-          class="flex items-center justify-end gap-3 border-t border-gray-200 px-6 py-4 dark:border-gray-700"
+          class="flex shrink-0 flex-wrap items-center justify-end gap-3 border-t border-gray-200 px-5 py-3.5 dark:border-gray-700"
         >
           <slot name="footer" {close} />
         </div>

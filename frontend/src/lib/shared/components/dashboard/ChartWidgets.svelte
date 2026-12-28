@@ -10,7 +10,7 @@
   import { errorMessage } from '$lib/shared/api';
   import { getRevenueTimeSeries, getSales, type RevenueTimeSeries, type SalesReport } from '$lib/shared/api/analytics';
 
-  const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
+  const COLORS = ['#1b7a7b', '#e0a526', '#3a72b2', '#c2453b', '#8aa83a', '#7b8a85'];
 
   let sales: SalesReport | null = null;
   let revenue: RevenueTimeSeries | null = null;
@@ -23,14 +23,14 @@
 
   $: revenueData = (revenue?.current ?? []).slice(-Number(months)).map((point) => ({ label: dayLabel(point.date, { month: 'short' }), value: point.value }));
   $: orderSeries = [
-    { name: t('Orders created'), data: (sales?.orders ?? []).map((day) => ({ x: dayLabel(day.date, { month: 'short', day: 'numeric' }), y: day.created })), color: '#3b82f6' },
-    { name: t('Orders delivered'), data: (sales?.orders ?? []).map((day) => ({ x: dayLabel(day.date, { month: 'short', day: 'numeric' }), y: day.delivered })), color: '#10b981' }
+    { name: t('Orders created'), data: (sales?.orders ?? []).map((day) => ({ x: dayLabel(day.date, { month: 'short', day: 'numeric' }), y: day.created })), color: '#1b7a7b' },
+    { name: t('Orders delivered'), data: (sales?.orders ?? []).map((day) => ({ x: dayLabel(day.date, { month: 'short', day: 'numeric' }), y: day.delivered })), color: '#e0a526' }
   ];
   $: categories = topCategories(sales?.categories ?? []);
   $: stock = sales && [
-    { label: t('In Stock'), value: sales.stock.available, color: '#10b981' },
-    { label: t('Low Stock'), value: sales.stock.low, color: '#f59e0b' },
-    { label: t('Out of Stock'), value: sales.stock.out, color: '#ef4444' }
+    { label: t('In Stock'), value: sales.stock.available, color: '#1b7a7b' },
+    { label: t('Low Stock'), value: sales.stock.low, color: '#e0a526' },
+    { label: t('Out of Stock'), value: sales.stock.out, color: '#c2453b' }
   ].filter((slice) => slice.value > 0);
   $: products = sales?.products ?? [];
 
@@ -170,8 +170,8 @@
 <style>
   .widgets-grid {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 1.5rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    gap: 1.25rem;
   }
 
   .widget {
@@ -179,7 +179,7 @@
   }
 
   .widget-full {
-    grid-column: span 2;
+    grid-column: 1 / -1;
   }
 
   .widget-header {
@@ -190,38 +190,38 @@
   }
 
   .widget-title {
-    font-size: 1rem;
-    font-weight: 600;
-    color: #111827;
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: var(--ink);
     margin: 0;
   }
 
   .widget-subtitle {
-    font-size: 0.875rem;
-    color: #6b7280;
+    font-size: 0.9375rem;
+    color: var(--muted);
     margin: 0.25rem 0 0 0;
   }
 
   .period-select {
     padding: 0.375rem 0.75rem;
-    border: 1px solid #d1d5db;
+    border: 1px solid var(--line-strong);
     border-radius: 0.375rem;
-    font-size: 0.875rem;
-    color: #374151;
-    background: white;
+    font-size: 0.9375rem;
+    color: var(--ink-soft);
+    background: var(--surface);
     cursor: pointer;
   }
 
   .period-select:focus {
     outline: none;
-    border-color: #3b82f6;
+    border-color: var(--color-primary-500);
     box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
   }
 
   .view-all-link {
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     font-weight: 500;
-    color: #3b82f6;
+    color: var(--color-primary-500);
     text-decoration: none;
   }
 
@@ -232,12 +232,12 @@
   .empty {
     padding: 2rem 0;
     text-align: center;
-    color: #6b7280;
+    color: var(--muted);
   }
 
   .skeleton-chart {
     height: 280px;
-    background: linear-gradient(90deg, #f3f4f6 25%, #e5e7eb 50%, #f3f4f6 75%);
+    background: linear-gradient(90deg, var(--sunken) 25%, var(--line) 50%, var(--sunken) 75%);
     background-size: 200% 100%;
     animation: shimmer 1.5s infinite;
     border-radius: 0.5rem;
@@ -258,7 +258,7 @@
 
   .skeleton-item {
     height: 48px;
-    background: linear-gradient(90deg, #f3f4f6 25%, #e5e7eb 50%, #f3f4f6 75%);
+    background: linear-gradient(90deg, var(--sunken) 25%, var(--line) 50%, var(--sunken) 75%);
     background-size: 200% 100%;
     animation: shimmer 1.5s infinite;
     border-radius: 0.375rem;
@@ -285,13 +285,13 @@
     align-items: center;
     gap: 0.75rem;
     padding: 0.75rem;
-    background: #f9fafb;
+    background: var(--sunken);
     border-radius: 0.5rem;
     transition: background 0.2s ease;
   }
 
   .product-item:hover {
-    background: #f3f4f6;
+    background: var(--sunken);
   }
 
   .product-rank {
@@ -300,21 +300,21 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #e5e7eb;
+    background: var(--line);
     border-radius: 0.375rem;
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     font-weight: 600;
-    color: #374151;
+    color: var(--ink-soft);
     flex-shrink: 0;
   }
 
   .product-item:first-child .product-rank {
-    background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+    background: linear-gradient(135deg, #fbbf24 0%, #e0a526 100%);
     color: white;
   }
 
   .product-item:nth-child(2) .product-rank {
-    background: linear-gradient(135deg, #9ca3af 0%, #6b7280 100%);
+    background: linear-gradient(135deg, var(--color-gray-400) 0%, var(--color-gray-500) 100%);
     color: white;
   }
 
@@ -330,9 +330,9 @@
 
   .product-name {
     display: block;
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     font-weight: 500;
-    color: #111827;
+    color: var(--ink);
     margin-bottom: 0.375rem;
     white-space: nowrap;
     overflow: hidden;
@@ -341,28 +341,28 @@
 
   .product-bar {
     height: 4px;
-    background: #e5e7eb;
+    background: var(--line);
     border-radius: 2px;
     overflow: hidden;
   }
 
   .product-progress {
     height: 100%;
-    background: linear-gradient(90deg, #3b82f6 0%, #2563eb 100%);
+    background: linear-gradient(90deg, var(--color-primary-500) 0%, var(--color-primary-600) 100%);
     border-radius: 2px;
     transition: width 0.5s ease;
   }
 
   .product-value {
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     font-weight: 500;
-    color: #6b7280;
+    color: var(--muted);
     flex-shrink: 0;
   }
 
   @media (max-width: 1024px) {
     .widgets-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
 
     .widget-full {
@@ -372,6 +372,7 @@
     .widget-full {
       grid-column: span 1;
     }
+
   }
 
   @media (max-width: 640px) {
@@ -387,5 +388,6 @@
     .period-select {
       width: 100%;
     }
+
   }
 </style>

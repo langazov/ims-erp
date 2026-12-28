@@ -21,15 +21,14 @@
 
   $: shown = $can(...[needs].flat());
   $: baseClasses = cn(
-    'inline-flex items-center justify-center font-medium rounded-lg',
-    'transition-all duration-150',
+    'inline-flex items-center justify-center gap-1.5 text-center font-semibold rounded-md',
+    'transition-colors duration-150',
     'focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
     'disabled:opacity-50 disabled:cursor-not-allowed',
-    'active:scale-[0.98]',
     {
       'bg-primary-600 hover:bg-primary-700 text-white focus-visible:ring-primary-500':
         variant === 'primary',
-      'bg-gray-100 hover:bg-gray-200 text-gray-700 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-gray-200 focus-visible:ring-gray-500':
+      'border border-gray-300 bg-white hover:bg-gray-100 text-gray-800 dark:border-gray-600 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-gray-200 focus-visible:ring-gray-500':
         variant === 'secondary',
       'bg-red-600 hover:bg-red-700 text-white focus-visible:ring-red-500':
         variant === 'danger',
@@ -39,12 +38,13 @@
         variant === 'link',
     },
     {
-      'px-3 py-1.5 text-xs': size === 'sm',
-      'px-4 py-2 text-sm': size === 'md',
+      'min-h-8 px-3 py-1 text-sm': size === 'sm',
+      'min-h-10 px-4 py-2 text-sm': size === 'md',
       'px-6 py-3 text-base': size === 'lg',
     },
     {
       'w-full': fullWidth,
+      'whitespace-nowrap': !fullWidth,
     },
     loading && 'cursor-wait'
   );

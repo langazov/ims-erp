@@ -83,7 +83,7 @@
 <form class="flex flex-col gap-6" onsubmit={save}>
   {#if error}<Alert variant="error">{error}</Alert>{/if}
   <Card>
-    <div class="grid gap-4 sm:grid-cols-2">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <Input id="projectName" label={t('Name')} required bind:value={form.name} />
       <Select id="projectClient" label={t('Client')} required options={clients} bind:value={form.clientId} placeholder={t('Select a client')} />
       <Select id="projectBilling" label={t('How it is paid')} options={billings} bind:value={form.billing} helpText={form.billing === 'fixed' ? t('Invoice the order or the agreed price. Time is only used for statistics.') : t('Approved time can be invoiced')} />

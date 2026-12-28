@@ -48,7 +48,7 @@
   <title>{t('Settings')} | ERP System</title>
 </svelte:head>
 
-<div class="mx-auto max-w-3xl space-y-6 p-6">
+<div class="page-container narrow flex flex-col gap-5">
   <h1 class="text-3xl font-bold text-gray-900 dark:text-white">{t('Settings')}</h1>
 
   <Card>

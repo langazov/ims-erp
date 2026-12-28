@@ -54,13 +54,13 @@ describe('formatDateTime', () => {
 
 describe('formatCurrency', () => {
   it('should format currency correctly', () => {
-    expect(formatCurrency(1000)).toBe('$1,000.00');
-    expect(formatCurrency(1000.50)).toBe('$1,000.50');
-    expect(formatCurrency('500')).toBe('$500.00');
+    expect(formatCurrency(1000)).toBe('€1,000.00');
+    expect(formatCurrency(1000.50)).toBe('€1,000.50');
+    expect(formatCurrency('500')).toBe('€500.00');
   });
 
   it('should handle different currencies', () => {
-    expect(formatCurrency(1000, 'EUR')).toContain('€');
+    expect(formatCurrency(1000, 'USD')).toContain('$');
     expect(formatCurrency(1000, 'GBP')).toContain('£');
   });
 });

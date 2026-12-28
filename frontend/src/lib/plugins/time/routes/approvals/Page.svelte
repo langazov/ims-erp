@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fitTable } from '$lib/shared/actions/fitTable';
   import Link from '$lib/shared/components/display/Link.svelte';
   import { label, t } from '$lib/i18n';
   import { onMount } from 'svelte';
@@ -15,7 +16,6 @@
   import { toast } from '$lib/shared/stores/toast';
   import { loadAll } from '$lib/shared/utils/files';
   import { latest } from '$lib/shared/utils/latest';
-  import TimeNav from '../../components/TimeNav.svelte';
   import { badge, canApprove, day, duration, entryCount, money, personName } from '../../display';
 
   type Option = { value: string; label: string };
@@ -84,11 +84,10 @@
 
 <svelte:head><title>{t('Approve Time')} | ERP System</title></svelte:head>
 
-<div class="mx-auto flex max-w-6xl flex-col gap-6 p-6">
-  <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{t('Approve Time')}</h1>
-  <TimeNav />
+<div class="page-container flex flex-col gap-5">
+  <h1 class="page-title">{t('Approve Time')}</h1>
   {#if error}<Alert variant="error">{error}</Alert>{/if}
-  <div class="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
+  <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-5">
     <Select id="status" label={t('Status')} options={statuses} bind:value={filter.status} on:change={() => load()} />
     <Select id="person" label={t('Person')} options={[{ value: '', label: t('Everyone') }, ...people]} bind:value={filter.userId} on:change={() => load()} />
     <Select id="project" label={t('Project')} options={[{ value: '', label: t('All projects') }, ...projects]} bind:value={filter.projectId} on:change={() => load()} />
@@ -103,8 +102,8 @@
       <span class="text-sm text-gray-500 dark:text-gray-400">{t('Selected: {0}, {1} hours', selected.length, duration(selected.reduce((sum, entry) => sum + entry.minutes, 0)))}</span>
     </div>
   {/if}
-  <div class="overflow-x-auto rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
-    <table class="w-full text-sm text-gray-700 dark:text-gray-300">
+  <div class="overflow-x-auto rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
+    <table use:fitTable class="w-full text-sm text-gray-700 dark:text-gray-300">
       <thead class="bg-gray-50 text-left text-xs text-gray-500 dark:bg-gray-900/40">
         <tr>
           <th class="p-3"><input type="checkbox" aria-label={t('Select all')} checked={entries.length > 0 && chosen.length === entries.length} onchange={(event) => (chosen = event.currentTarget.checked ? entries.map((entry) => entry.id) : [])} /></th>

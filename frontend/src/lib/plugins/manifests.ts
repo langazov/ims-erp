@@ -12,6 +12,7 @@ const BUILTIN_PLUGINS = [
   'orders',
   'invoices',
   'payments',
+  'bank',
   'bills',
   'suppliers',
   'time',

@@ -259,54 +259,8 @@
 </div>
 
 <style>
-  .page-container {
-    padding: 1.5rem;
-    max-width: 1400px;
-    margin: 0 auto;
-  }
-
-  .page-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: 1.5rem;
-  }
-
-  .page-title {
-    font-size: 1.875rem;
-    font-weight: 700;
-    color: var(--color-gray-900);
-    margin: 0;
-  }
-
-  .page-description {
-    color: var(--color-gray-500);
-    margin-top: 0.25rem;
-  }
-
-  .filters {
-    margin-bottom: 1rem;
-  }
-
-  .filter-row {
-    display: flex;
-    gap: 0.75rem;
-    flex-wrap: wrap;
-    margin-bottom: 0.75rem;
-  }
-
   .filter-row:last-child {
     margin-bottom: 0;
-  }
-
-  .filter-item {
-    flex: 1;
-    min-width: 200px;
-  }
-
-  .search-filter {
-    flex: 2;
-    min-width: 300px;
   }
 
   .date-filters .filter-item {
@@ -320,25 +274,6 @@
     padding-bottom: 0.25rem;
   }
 
-  .loading-container,
-  .empty-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 3rem;
-    gap: 1rem;
-    color: var(--color-gray-500);
-  }
-
-  .clickable-row {
-    cursor: pointer;
-  }
-
-  .clickable-row:hover {
-    background-color: var(--color-gray-50);
-  }
-
   .product-cell {
     display: flex;
     flex-direction: column;
@@ -349,22 +284,14 @@
   }
 
   .product-sku {
-    font-size: 0.75rem;
-    color: var(--color-gray-500);
+    font-size: 0.8125rem;
+    color: var(--muted);
   }
 
-  @media (max-width: 768px) {
-    .filter-row {
-      flex-direction: column;
-    }
-
-    .filter-item,
-    .search-filter {
-      min-width: 100%;
-    }
-
+  @media (max-width: 767px) {
     .filter-actions {
       padding-bottom: 0;
     }
+
   }
 </style>

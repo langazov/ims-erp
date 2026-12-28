@@ -2,20 +2,21 @@ import { label, server, t, value } from '$lib/i18n';
 import type { Activity } from '../api/activity';
 
 const icons: Record<string, string> = {
-  client: '👤',
-  product: '🏷️',
-  inventory: '📦',
-  warehouse: '🏭',
-  order: '🛒',
-  invoice: '📄',
-  payment: '💳',
-  document: '📁',
-  bill: '📥',
-  supplier: '🚚',
-  time: '⏱️',
-  project: '🗂️',
-  position: '🧑‍💻',
-  user: '👥'
+  client: 'clients',
+  product: 'products',
+  inventory: 'inventory',
+  warehouse: 'warehouse',
+  order: 'orders',
+  invoice: 'invoices',
+  payment: 'payments',
+  bank: 'bank',
+  document: 'documents',
+  bill: 'bills',
+  supplier: 'suppliers',
+  time: 'time',
+  project: 'projects',
+  position: 'positions',
+  user: 'users'
 };
 
 const pages: Record<string, string> = {
@@ -52,6 +53,11 @@ const special: Record<string, string> = {
   'time:released': t('Time can be invoiced again:'),
   'payment:stripe_event_retried': t('Message from Stripe tried again:'),
   'payment:stripe_compared': t('Payments compared with'),
+  'bank:imported': t('Bank statement imported for account'),
+  'bank:matched': t('Bank transaction matched with'),
+  'bank:unmatched': t('Match of a bank transaction undone:'),
+  'bank:auto_match_on': t('Automatic matching switched on for account'),
+  'bank:auto_match_off': t('Automatic matching switched off for account'),
   'inventory:stock_added': t('Stock added:'),
   'inventory:reserved': t('Stock reserved:'),
   'inventory:adjusted': t('Stock adjusted:')
@@ -65,8 +71,9 @@ export function describe(entry: Pick<Activity, 'module' | 'action' | 'entityName
   return t('{0} {1} {2}', label(entry.module), entry.entityName, value(`action:${entry.action}`).replace('action:', '')) + detail;
 }
 
+/** The name of an icon, see Icon.svelte */
 export function activityIcon(module: string): string {
-  return icons[module] ?? '•';
+  return icons[module] ?? 'other';
 }
 
 /** The page of the changed record, or an empty string if there is none. */

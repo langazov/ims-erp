@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fitTable } from '$lib/shared/actions/fitTable';
   import { locale, t } from '$lib/i18n';
   import { currencyOptions, dueDateFor, isFilled, lineAmounts, newLine, noReferences, paymentTermOptions, termFor, toReferenceInput, toItems, totals, type FormLine } from '../../form';
   import LineVat from '../../components/LineVat.svelte';
@@ -201,7 +202,7 @@
         </div>
 
         <div class="line-items-table-wrapper">
-          <table class="line-items-table">
+          <table use:fitTable class="line-items-table">
             <thead>
               <tr>
                 <th class="col-desc">{t('Description')}</th>
@@ -357,48 +358,18 @@
 </div>
 
 <style>
-  .page-container {
-    padding: 1.5rem;
-    max-width: 1200px;
-    margin: 0 auto;
-  }
-
-  .page-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: 1.5rem;
-  }
-
-  .page-title {
-    font-size: 1.75rem;
-    font-weight: 700;
-    color: #111827;
-    margin: 0;
-  }
-
-  .page-description {
-    color: #6b7280;
-    margin-top: 0.25rem;
-    margin-bottom: 0;
-  }
-
-  .header-actions {
-    display: flex;
-    gap: 0.75rem;
-  }
-
   .form-grid {
     display: grid;
-    grid-template-columns: 1fr 320px;
+    grid-template-columns: minmax(0, 1fr) 320px;
     gap: 1.5rem;
     align-items: start;
   }
 
   @media (max-width: 900px) {
     .form-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
+
   }
 
   .form-left,
@@ -408,27 +379,13 @@
     gap: 1.5rem;
   }
 
-  .section-title {
-    font-size: 1rem;
-    font-weight: 600;
-    color: #111827;
-    margin: 0 0 1rem 0;
-  }
-
-  .section-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 1rem;
-  }
-
   .section-header .section-title {
     margin: 0;
   }
 
   .fields-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 1rem;
   }
 
@@ -450,25 +407,23 @@
   .line-items-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
   }
 
   .line-items-table thead tr {
-    border-bottom: 2px solid #e5e7eb;
+    border-bottom: 2px solid var(--line);
   }
 
   .line-items-table th {
     padding: 0.5rem 0.5rem;
     text-align: left;
     font-weight: 600;
-    color: #6b7280;
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
+    color: var(--muted);
+    font-size: 0.8125rem;
   }
 
   .line-item-row {
-    border-bottom: 1px solid #f3f4f6;
+    border-bottom: 1px solid var(--line);
   }
 
   .line-item-row td {
@@ -476,39 +431,63 @@
     vertical-align: middle;
   }
 
-  .col-desc  { width: 35%; }
-  .col-qty   { width: 8%; }
-  .col-price { width: 13%; }
-  .col-disc  { width: 10%; }
-  .col-tax   { width: 10%; }
-  .col-total { width: 14%; padding-right: 0.5rem; }
-  .col-action{ width: 5%; text-align: center; }
+  .col-desc {
+    width: 35%;
+  }
+
+  .col-qty {
+    width: 8%;
+  }
+
+  .col-price {
+    width: 13%;
+  }
+
+  .col-disc {
+    width: 10%;
+  }
+
+  .col-tax {
+    width: 10%;
+  }
+
+  .col-total {
+    width: 14%;
+    padding-right: 0.5rem;
+  }
+
+  .col-action {
+    width: 5%;
+    text-align: center;
+  }
 
   .cell-input {
     width: 100%;
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--line);
     border-radius: 0.375rem;
     padding: 0.375rem 0.5rem;
-    font-size: 0.875rem;
-    color: #111827;
-    background: #fff;
+    font-size: 0.9375rem;
+    color: var(--ink);
+    background: var(--surface);
     transition: border-color 0.15s;
     box-sizing: border-box;
   }
 
   .cell-input:focus {
     outline: none;
-    border-color: #6366f1;
+    border-color: var(--color-primary-500);
     box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.15);
   }
 
-  .text-right { text-align: right; }
+  .text-right {
+    text-align: right;
+  }
 
   .remove-btn {
     background: none;
     border: none;
     cursor: pointer;
-    color: #9ca3af;
+    color: var(--faint);
     font-size: 1.25rem;
     line-height: 1;
     padding: 0.25rem;
@@ -532,7 +511,7 @@
     justify-content: flex-end;
     margin-top: 1rem;
     padding-top: 1rem;
-    border-top: 1px solid #e5e7eb;
+    border-top: 1px solid var(--line);
   }
 
   .totals-grid {
@@ -540,33 +519,33 @@
     grid-template-columns: auto auto;
     gap: 0.35rem 1.5rem;
     text-align: right;
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
   }
 
   .totals-label {
-    color: #6b7280;
+    color: var(--muted);
     text-align: left;
   }
 
   .totals-value {
     font-weight: 500;
-    color: #111827;
+    color: var(--ink);
   }
 
   .grand-label {
     font-weight: 700;
-    color: #111827;
+    color: var(--ink);
     font-size: 1rem;
     padding-top: 0.5rem;
-    border-top: 2px solid #e5e7eb;
+    border-top: 2px solid var(--line);
   }
 
   .grand-value {
     font-weight: 700;
-    color: #111827;
+    color: var(--ink);
     font-size: 1.1rem;
     padding-top: 0.5rem;
-    border-top: 2px solid #e5e7eb;
+    border-top: 2px solid var(--line);
   }
 
   /* Side summary card */
@@ -579,16 +558,16 @@
   .summary-row {
     display: flex;
     justify-content: space-between;
-    font-size: 0.875rem;
-    color: #374151;
+    font-size: 0.9375rem;
+    color: var(--ink-soft);
   }
 
   .summary-total-row {
     font-weight: 700;
     font-size: 1rem;
-    color: #111827;
+    color: var(--ink);
     padding-top: 0.5rem;
-    border-top: 2px solid #e5e7eb;
+    border-top: 2px solid var(--line);
     margin-top: 0.25rem;
   }
 
@@ -598,6 +577,6 @@
     gap: 0.75rem;
     margin-top: 1.5rem;
     padding-top: 1.5rem;
-    border-top: 1px solid #e5e7eb;
+    border-top: 1px solid var(--line);
   }
 </style>

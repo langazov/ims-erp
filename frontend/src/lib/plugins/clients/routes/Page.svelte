@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { locale, t, value } from '$lib/i18n';
+  import { t, value } from '$lib/i18n';
+  import { formatCurrency } from '$lib/shared/utils/helpers';
   import { goto } from '$lib/router';
   import { onMount } from 'svelte';
   import Button from '$lib/shared/components/forms/Button.svelte';
@@ -44,13 +45,6 @@
       case 'merged': return 'yellow';
       default: return 'gray';
     }
-  }
-
-  function formatCurrency(value: number): string {
-    return new Intl.NumberFormat(locale, {
-      style: 'currency',
-      currency: 'USD'
-    }).format(value);
   }
 
   async function handleSearch() {
@@ -216,78 +210,8 @@
 </div>
 
 <style>
-  .page-container {
-    padding: 1.5rem;
-    max-width: 1400px;
-    margin: 0 auto;
-  }
-
-  .page-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: 1.5rem;
-  }
-
-  .page-title {
-    font-size: 1.875rem;
-    font-weight: 700;
-    color: var(--color-gray-900);
-    margin: 0;
-  }
-
-  .page-description {
-    color: var(--color-gray-500);
-    margin-top: 0.25rem;
-  }
-
-  .filters {
-    margin-bottom: 1rem;
-  }
-
-  .filter-row {
-    display: flex;
-    gap: 0.75rem;
-    flex-wrap: wrap;
-  }
-
-  .filter-item {
-    flex: 1;
-    min-width: 200px;
-  }
-
-  .search-filter {
-    flex: 2;
-    min-width: 300px;
-  }
-
-  .loading-container,
-  .error-container,
-  .empty-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 3rem;
-    gap: 1rem;
-    color: var(--color-gray-500);
-  }
-
   .error-message {
     color: var(--color-red-600);
-  }
-
-  .clickable-row {
-    cursor: pointer;
-  }
-
-  .clickable-row:hover {
-    background-color: var(--color-gray-50);
-  }
-
-  .actions-cell {
-    display: flex;
-    gap: 0.5rem;
   }
 
   .pagination {
@@ -297,11 +221,11 @@
     gap: 1rem;
     margin-top: 1rem;
     padding-top: 1rem;
-    border-top: 1px solid var(--color-gray-200);
+    border-top: 1px solid var(--line);
   }
 
   .pagination-info {
-    color: var(--color-gray-600);
-    font-size: 0.875rem;
+    color: var(--ink-soft);
+    font-size: 0.9375rem;
   }
 </style>

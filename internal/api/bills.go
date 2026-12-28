@@ -386,8 +386,8 @@ func readBill(data []byte) (*einvoice.Received, error) {
 	return received, nil
 }
 
-// importBill reads an e-invoice that a user uploads.
-func (a *API) importBill(r *httpapi.Request) (interface{}, error) {
+// readUpload returns the content of the uploaded file.
+func readUpload(r *httpapi.Request) ([]byte, error) {
 	r.Body = io.NopCloser(io.LimitReader(r.Body, maxFileSize+1<<20))
 	file, _, err := r.FormFile("file")
 	if err != nil {
@@ -401,6 +401,15 @@ func (a *API) importBill(r *httpapi.Request) (interface{}, error) {
 	}
 	if len(data) == 0 || len(data) > maxFileSize {
 		return nil, apperr.InvalidArgument("choose a file of at most %d MB", maxFileSize>>20)
+	}
+	return data, nil
+}
+
+// importBill reads an e-invoice that a user uploads.
+func (a *API) importBill(r *httpapi.Request) (interface{}, error) {
+	data, err := readUpload(r)
+	if err != nil {
+		return nil, err
 	}
 	received, err := readBill(data)
 	if err != nil {
@@ -598,6 +607,9 @@ func (a *API) reopenBill(r *httpapi.Request) (interface{}, error) {
 	return a.changeBill(r, "reopened", "", func(b *domain.Bill) error {
 		if needed := map[bool]string{true: auth.PurchasePay, false: approvePurchases}[b.Status == domain.BillStatusPaid]; !r.May(needed) {
 			return apperr.Forbidden("you do not have permission to do this")
+		}
+		if b.BankLineID != nil {
+			return apperr.Conflict("this bill is matched with a bank transaction, undo the match first")
 		}
 		return b.Reopen()
 	})

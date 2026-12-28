@@ -23,6 +23,7 @@ const names: Record<string, string> = {
   invoice: t('Invoices'),
   payment: t('Payments'),
   purchase: t('Bills and suppliers'),
+  bank: t('Bank'),
   time: t('Time tracking'),
   document: t('Documents'),
   analytics: t('Reports'),
@@ -43,6 +44,8 @@ const special: Record<string, string> = {
   'payment:stripe': t('Manage the Stripe connection'),
   'purchase:approve': t('Approve, and change bank accounts'),
   'purchase:pay': t('Mark as paid'),
+  'bank:view': t('See balances and transactions'),
+  'bank:match': t('Import statements and match transactions'),
   'time:write': t('Enter own time'),
   'time:approve': t('Approve everyone\'s time'),
   'time:manage': t('Manage projects, rates and billing')

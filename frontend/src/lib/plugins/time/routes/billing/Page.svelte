@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fitTable } from '$lib/shared/actions/fitTable';
   import Link from '$lib/shared/components/display/Link.svelte';
   import { decimal, t } from '$lib/i18n';
   import { onMount } from 'svelte';
@@ -12,7 +13,6 @@
   import { createTimeInvoice, getUnbilled, previewTimeInvoice, releaseTimeInvoice, type Grouping, type TimeInvoicePreview, type Unbilled } from '$lib/shared/api/time';
   import { toast } from '$lib/shared/stores/toast';
   import { latest } from '$lib/shared/utils/latest';
-  import TimeNav from '../../components/TimeNav.svelte';
   import { canManage, duration, money, today } from '../../display';
 
   const newestList = latest();
@@ -94,12 +94,11 @@
 
 <svelte:head><title>{t('Invoice Time')} | ERP System</title></svelte:head>
 
-<div class="mx-auto flex max-w-6xl flex-col gap-6 p-6">
+<div class="page-container flex flex-col gap-5">
   <div>
-    <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{t('Invoice Time')}</h1>
+    <h1 class="page-title">{t('Invoice Time')}</h1>
     <p class="text-sm text-gray-500 dark:text-gray-400">{t('Creates a draft invoice from approved, billable time. You can still change the draft before you send it.')}</p>
   </div>
-  <TimeNav />
   {#if error}<Alert variant="error">{error}</Alert>{/if}
   {#each unbilled.releasable as invoice (invoice.id)}
     <Alert variant="warning">
@@ -107,14 +106,14 @@
       {#if $canManage}<button class="ml-2 font-medium underline" onclick={() => release(invoice.id)}>{t('Invoice this time again')}</button>{/if}
     </Alert>
   {/each}
-  <div class="grid gap-3 sm:grid-cols-4">
+  <div class="grid grid-cols-1 gap-3 sm:grid-cols-4">
     <Input id="dateFrom" label={t('From')} type="date" bind:value={dateFrom} on:change={load} />
     <Input id="dateTo" label={t('To')} type="date" bind:value={dateTo} on:change={load} />
     <Select id="groupBy" label={t('Lines on the invoice')} options={groupings} bind:value={groupBy} on:change={show} />
     <Input id="taxRate" label={t('VAT %')} type="number" bind:value={taxRate} on:change={show} helpText={Number(taxRate) ? '' : t('Without VAT, choose the reason on the draft')} />
   </div>
-  <div class="overflow-x-auto rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
-    <table class="w-full text-sm text-gray-700 dark:text-gray-300">
+  <div class="overflow-x-auto rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
+    <table use:fitTable class="w-full text-sm text-gray-700 dark:text-gray-300">
       <thead class="bg-gray-50 text-left text-xs text-gray-500 dark:bg-gray-900/40">
         <tr><th class="p-3"></th><th class="p-3">{t('Client')}</th><th class="p-3">{t('Project')}</th><th class="p-3 text-right">{t('Hours to invoice')}</th><th class="p-3 text-right">{t('Value')}</th><th class="p-3 text-right">{t('Not approved yet')}</th></tr>
       </thead>
@@ -138,7 +137,7 @@
     <Card>
       <h2 class="mb-3 text-lg font-semibold text-gray-900 dark:text-white">{t('Preview')}</h2>
       {#if preview.pendingMinutes}<div class="mb-3"><Alert variant="warning">{t('{0} hours of these projects are not approved yet and will not be on the invoice.', duration(preview.pendingMinutes))}</Alert></div>{/if}
-      <table class="w-full text-sm text-gray-700 dark:text-gray-300">
+      <table use:fitTable class="w-full text-sm text-gray-700 dark:text-gray-300">
         <thead class="text-left text-xs text-gray-500"><tr><th class="py-2">{t('Description')}</th><th class="py-2 text-right">{t('Hours')}</th><th class="py-2 text-right">{t('Rate')}</th><th class="py-2 text-right">{t('Total')}</th></tr></thead>
         <tbody>
           {#each preview.lines as line, index (index)}

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { decimal, locale, server, t } from '$lib/i18n';
+  import { formatCurrency } from '$lib/shared/utils/helpers';
   import { errorMessage } from '$lib/shared/api';
   import { assignCreditLimit, getClientById, getCreditHistory, type CreditEntry } from '$lib/shared/api/clients';
   import { onMount } from 'svelte';
@@ -77,12 +78,6 @@
     }
   }
 
-  function formatCurrency(amount: number): string {
-    return new Intl.NumberFormat(locale, {
-      style: 'currency',
-      currency: 'USD'
-    }).format(amount);
-  }
 
   function formatDate(dateStr: string): string {
     return new Date(dateStr).toLocaleDateString(locale, {
@@ -301,44 +296,9 @@
 </Modal>
 
 <style>
-  .page-container {
-    padding: 1.5rem;
-    max-width: 1200px;
-    margin: 0 auto;
-  }
-
-  .page-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: 1.5rem;
-  }
-
-  .page-title {
-    font-size: 1.875rem;
-    font-weight: 700;
-    color: var(--color-gray-900);
-    margin: 0;
-  }
-
-  .page-description {
-    color: var(--color-gray-500);
-    margin-top: 0.25rem;
-  }
-
-  .loading-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 3rem;
-    gap: 1rem;
-    color: var(--color-gray-500);
-  }
-
   .credit-overview {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
     gap: 1rem;
     margin-bottom: 1.5rem;
   }
@@ -355,14 +315,14 @@
   }
 
   .stat-label {
-    font-size: 0.875rem;
-    color: var(--color-gray-500);
+    font-size: 0.9375rem;
+    color: var(--muted);
   }
 
   .stat-value {
     font-size: 1.5rem;
     font-weight: 700;
-    color: var(--color-gray-900);
+    color: var(--ink);
   }
 
   .utilization-card {
@@ -380,20 +340,13 @@
     margin-bottom: 1rem;
   }
 
-  .section-title {
-    font-size: 1.125rem;
-    font-weight: 600;
-    color: var(--color-gray-900);
-    margin: 0;
-  }
-
   .progress-container {
     margin-bottom: 0.5rem;
   }
 
   .progress-bar {
     height: 0.75rem;
-    background-color: var(--color-gray-200);
+    background-color: var(--line);
     border-radius: 9999px;
     overflow: hidden;
   }
@@ -412,7 +365,7 @@
 
   .utilization-note {
     margin-top: 0.75rem;
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
   }
 
   .empty-state {
@@ -430,18 +383,18 @@
     display: flex;
     justify-content: space-between;
     padding: 0.75rem;
-    background-color: var(--color-gray-50);
+    background-color: var(--sunken);
     border-radius: 0.5rem;
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
   }
 
   .current-limit .label {
-    color: var(--color-gray-500);
+    color: var(--muted);
   }
 
   .current-limit .value {
     font-weight: 600;
-    color: var(--color-gray-900);
+    color: var(--ink);
   }
 
   .form-row {
@@ -451,17 +404,17 @@
   }
 
   .input-label {
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     font-weight: 500;
-    color: var(--color-gray-700);
+    color: var(--ink-soft);
   }
 
   .reason-textarea {
     width: 100%;
     padding: 0.625rem 0.875rem;
-    border: 1px solid var(--color-gray-300);
+    border: 1px solid var(--line-strong);
     border-radius: 0.5rem;
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     resize: vertical;
     min-height: 80px;
   }
@@ -472,9 +425,10 @@
     box-shadow: 0 0 0 2px var(--color-primary-100);
   }
 
-  @media (max-width: 768px) {
+  @media (max-width: 767px) {
     .credit-overview {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
+
   }
 </style>

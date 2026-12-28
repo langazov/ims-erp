@@ -1,6 +1,8 @@
 <script lang="ts">
+  import { fitTable } from '$lib/shared/actions/fitTable';
   import { can } from '$lib/shared/stores/permissions';
-  import { locale, t, value } from '$lib/i18n';
+  import { t, value } from '$lib/i18n';
+  import { formatCurrency } from '$lib/shared/utils/helpers';
   import { goto } from '$lib/router';
   import { onMount } from 'svelte';
   import Button from '$lib/shared/components/forms/Button.svelte';
@@ -40,10 +42,6 @@
     if (status === 'active') return 'green';
     if (status === 'discontinued') return 'red';
     return 'gray';
-  }
-
-  function formatCurrency(val: string | number) {
-    return new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).format(Number(val) || 0);
   }
 
   async function load() {
@@ -136,7 +134,7 @@
         <Button needs="product:write" variant="primary" on:click={() => goto('/products/new')}>{t('Add First Product')}</Button>
       </div>
     {:else}
-      <table class="data-table">
+      <table use:fitTable class="data-table">
         <thead>
           <tr>
             <th>{t('SKU')}</th><th>{t('Name')}</th><th>{t('Category')}</th><th>{t('Price')}</th>{#if $can('product:cost')}<th>{t('Cost')}</th>{/if}<th>{t('Stock')}</th><th>{t('Status')}</th><th>{t('Actions')}</th>
@@ -196,35 +194,110 @@
 {/if}
 
 <style>
-  .page-container { padding: 1.5rem; max-width: 1400px; margin: 0 auto; }
-  .page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem; }
-  .page-title { font-size: 1.875rem; font-weight: 700; color: var(--color-gray-900); margin: 0; }
-  .page-description { color: var(--color-gray-500); margin-top: 0.25rem; }
-  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 1.5rem; }
-  .stat { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.5rem; }
-  .stat-label { font-size: 0.75rem; color: var(--color-gray-500); text-transform: uppercase; }
-  .stat-value { font-size: 1.5rem; font-weight: 700; }
-  .text-green { color: var(--color-green-600); }
-  .text-yellow { color: var(--color-yellow-600); }
-  .text-red { color: var(--color-red-600); }
-  .filters { margin-bottom: 1rem; }
-  .filter-row { display: flex; gap: 0.75rem; flex-wrap: wrap; }
-  .filter-item { flex: 1; min-width: 180px; }
-  .search-filter { flex: 2; min-width: 280px; }
-  .data-table { width: 100%; border-collapse: collapse; }
-  .data-table th { text-align: left; padding: 0.75rem 1rem; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; color: var(--color-gray-500); border-bottom: 1px solid var(--color-gray-200); }
-  .data-table td { padding: 0.75rem 1rem; border-bottom: 1px solid var(--color-gray-100); font-size: 0.875rem; }
-  .clickable-row { cursor: pointer; }
-  .clickable-row:hover { background-color: var(--color-gray-50); }
-  .mono { font-family: monospace; font-size: 0.8rem; }
-  .font-medium { font-weight: 500; }
-  .actions-cell { display: flex; gap: 0.5rem; }
-  .loading-container, .error-container, .empty-container { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3rem; gap: 1rem; color: var(--color-gray-500); }
-  .error-message { color: var(--color-red-600); }
-  .pagination { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--color-gray-200); }
-  .pagination-info { color: var(--color-gray-600); font-size: 0.875rem; }
-  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 50; }
-  .modal { background: white; border-radius: 0.5rem; padding: 1.5rem; max-width: 400px; width: 90%; }
-  .modal h3 { margin: 0 0 0.75rem; font-size: 1.125rem; font-weight: 600; }
-  .modal-actions { display: flex; gap: 0.75rem; justify-content: flex-end; margin-top: 1.5rem; }
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .stat {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.5rem;
+  }
+
+  .stat-label {
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+
+  .stat-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+  }
+
+  .text-green {
+    color: var(--color-green-600);
+  }
+
+  .text-yellow {
+    color: var(--color-yellow-600);
+  }
+
+  .text-red {
+    color: var(--color-red-600);
+  }
+
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .data-table th {
+    text-align: left;
+    padding: 0.75rem 1rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--muted);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .data-table td {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.9375rem;
+  }
+
+  .mono {
+    font-size: 0.8rem;
+  }
+
+  .font-medium {
+    font-weight: 500;
+  }
+
+  .error-message {
+    color: var(--color-red-600);
+  }
+
+  .pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .pagination-info {
+    color: var(--ink-soft);
+    font-size: 0.9375rem;
+  }
+
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+  }
+
+  .modal {
+    background: var(--surface);
+    border-radius: 0.5rem;
+    padding: 1.5rem;
+    max-width: 400px;
+    width: 90%;
+  }
+
+  .modal h3 {
+    margin: 0 0 0.75rem;
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
 </style>

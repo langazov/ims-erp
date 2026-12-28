@@ -34,40 +34,24 @@ This guide establishes design standards for creating a clean, professional, and 
 
 ## 2. Color System
 
-### 2.1 Primary Color Palette
-```css
-:root {
-  /* Primary - Main brand color */
-  --color-primary-50: #eff6ff;  /* Lightest */
-  --color-primary-100: #dbeafe;
-  --color-primary-200: #bfdbfe;
-  --color-primary-300: #93c5fd;
-  --color-primary-400: #60a5fa;
-  --color-primary-500: #3b82f6; /* Base */
-  --color-primary-600: #2563eb;
-  --color-primary-700: #1d4ed8;
-  --color-primary-800: #1e40af;
-  --color-primary-900: #1e3a8a; /* Darkest */
+### 2.1 Palette
 
-  /* Neutral - Grays for text and backgrounds */
-  --color-gray-50: #f9fafb;
-  --color-gray-100: #f3f4f6;
-  --color-gray-200: #e5e7eb;
-  --color-gray-300: #d1d5db;
-  --color-gray-400: #9ca3af;
-  --color-gray-500: #6b7280;
-  --color-gray-600: #4b5563;
-  --color-gray-700: #374151;
-  --color-gray-800: #1f2937;
-  --color-gray-900: #111827;
+Petrol green carries the menu and the main buttons. The yellow of Sofia's paving stones
+(`--accent`) only marks where the user is: the active menu entry and tab, and the panel of the
+sign-in pages. Do not use it for anything else.
 
-  /* Semantic colors */
-  --color-success: #10b981;    /* Green - Success states */
-  --color-warning: #f59e0b;    /* Amber - Warnings */
-  --color-error: #ef4444;      /* Red - Errors */
-  --color-info: #3b82f6;       /* Blue - Informational */
-}
-```
+The values are in `src/lib/shared/styles/variables.css`. In page styles use the tokens below; they
+follow light and dark mode by themselves.
+
+| Token | Use |
+|-------|-----|
+| `--page`, `--surface`, `--sunken` | Page background, cards and fields, table heads and quiet boxes |
+| `--line`, `--line-strong` | Dividers and card borders, field borders |
+| `--ink`, `--ink-soft`, `--muted`, `--faint` | Text, from strongest to quietest |
+| `--link` | Links |
+| `--nav-*` | The menu |
+
+Tailwind's `gray` and `primary` shades are mapped to the same palette.
 
 ### 2.2 Usage Guidelines
 ```svelte
@@ -103,49 +87,20 @@ This guide establishes design standards for creating a clean, professional, and 
 ```
 
 ### 2.3 Dark Mode Support
-```svelte
-<script>
-  const browser = typeof window !== 'undefined';
-  
-  let isDark = false;
-  
-  if (browser) {
-    isDark = localStorage.getItem('theme') === 'dark' 
-      || (!localStorage.getItem('theme') 
-      && window.matchMedia('(prefers-color-scheme: dark)').matches);
-  }
-  
-  function toggleTheme() {
-    isDark = !isDark;
-    document.documentElement.classList.toggle('dark', isDark);
-    localStorage.setItem('theme', isDark ? 'dark' : 'light');
-  }
-</script>
 
-<button 
-  on:click={toggleTheme}
-  class="p-2 rounded-lg bg-gray-100 dark:bg-gray-800"
->
-  {isDark ? '🌙' : '☀️'}
-</button>
-```
+The theme store (`src/lib/shared/stores/theme.ts`) sets the `dark` class, and the user chooses the
+theme in Settings. With the tokens above nothing more is needed. A Tailwind colour class needs its
+`dark:` variant.
 
 ---
 
 ## 3. Typography System
 
-### 3.1 Font Stack
-```css
-:root {
-  /* Primary font - System fonts for best performance */
-  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 
-    'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  
-  /* Monospace for code and data */
-  --font-mono: 'SF Mono', 'Fira Code', 'Fira Mono', 
-    Menlo, Monaco, 'Courier New', monospace;
-}
-```
+### 3.1 Typeface
+
+Sofia Sans, bundled with the app (`@fontsource-variable/sofia-sans`), with Bulgarian letter forms.
+Figures have equal widths so that amounts line up in tables. Labels are written in sentence case,
+never in capitals.
 
 ### 3.2 Type Scale
 ```css
@@ -325,58 +280,40 @@ This guide establishes design standards for creating a clean, professional, and 
 
 ## 5. Layout Patterns
 
-### 5.1 App Shell Layout
-```svelte
-<!-- src/App.svelte -->
-<script>
-  import { page } from '$lib/router';
-  import Sidebar from '$lib/shared/components/layout/Sidebar.svelte';
-  import Navbar from '$lib/shared/components/layout/Navbar.svelte';
-</script>
+### 5.1 App Shell and Pages
 
-<div class="min-h-screen bg-gray-50 dark:bg-gray-900">
-  <!-- Fixed sidebar on desktop -->
-  <Sidebar class="hidden lg:fixed lg:inset-y-0 lg:flex lg:w-64" />
-  
-  <!-- Main content area -->
-  <div class="lg:pl-64">
-    <!-- Top navigation -->
-    <Navbar class="sticky top-0 z-40" />
-    
-    <!-- Page content -->
-    <main class="p-4 md:p-6 lg:p-8">
-      <slot />
-    </main>
-  </div>
-</div>
-```
+`src/App.svelte` draws the menu, the top bar (path, search, New, notifications, profile) and the
+tabs of the section.
 
-### 5.2 Card Layout
+- **Menu:** full from 1200px, icons only from 768px, a drawer on a phone.
+- **Tabs:** `src/lib/router/sections.ts` lists the pages of each section and of each record. Add a
+  new page there, otherwise nobody can reach it.
+
 ```svelte
-<div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700">
-  <!-- Header -->
-  <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-    <div class="flex items-center justify-between">
-      <h3 class="text-lg font-semibold text-gray-900 dark:text-white">
-        Client Details
-      </h3>
-      <button class="text-gray-400 hover:text-gray-600">
-        <svg class="w-5 h-5">...</svg>
-      </button>
+<div class="page-container">
+  <div class="page-header">
+    <div class="header-content">
+      <h1 class="page-title">{t('Clients')}</h1>
+      <p class="page-description">{t('Manage your customer relationships')}</p>
     </div>
+    <div class="header-actions"><Button>{t('Add Client')}</Button></div>
   </div>
-  
-  <!-- Content -->
-  <div class="px-6 py-4">
-    <slot />
-  </div>
-  
-  <!-- Footer -->
-  <div class="px-6 py-4 bg-gray-50 dark:bg-gray-900/50 border-t border-gray-200 dark:border-gray-700 rounded-b-xl">
-    <slot name="footer" />
-  </div>
+  <Card title={t('Contact Information')}>...</Card>
 </div>
 ```
+
+These classes, and those for filters, forms, loading and empty states, are in `src/app.css`. Do not
+define them again in a page.
+
+### 5.2 Nothing May Be Cut Off
+
+- Grids use `repeat(auto-fit, minmax(min(100%, 15rem), 1fr))` or `minmax(0, 1fr)`, never a bare `1fr`
+  beside a fixed width.
+- Rows of buttons and fields use `flex-wrap`.
+- Long text wraps. Do not hide it with an ellipsis or `overflow: hidden`.
+- `tests/e2e/specs/layout.spec.ts` opens every page in `PAGES` on four window sizes with long names,
+  and on a laptop and a phone in Bulgarian. It fails when something is cut off or outside the window.
+  Only a part marked `data-scrolls` may scroll sideways.
 
 ### 5.3 Form Layout
 ```svelte
@@ -421,48 +358,13 @@ This guide establishes design standards for creating a clean, professional, and 
 ```
 
 ### 5.4 Data Table Layout
+
+Use `Table`, or `use:fitTable` (`src/lib/shared/actions/fitTable.ts`) on a plain `<table>`. When the
+columns do not fit, each row becomes a card in which every value has its column name as a label.
+Every column therefore needs a heading.
+
 ```svelte
-<div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm overflow-hidden">
-  <!-- Toolbar -->
-  <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-      <div class="relative max-w-xs">
-        <input 
-          type="search" 
-          placeholder="Search..." 
-          class="w-full pl-10 pr-4 py-2 rounded-lg border"
-        />
-        <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400">
-          ...
-        </svg>
-      </div>
-      <div class="flex gap-2">
-        <button class="btn-secondary">Export</button>
-        <button class="btn-primary">Add Client</button>
-      </div>
-    </div>
-  </div>
-  
-  <!-- Table -->
-  <table class="w-full">
-    <thead class="bg-gray-50 dark:bg-gray-800/50">
-      <tr>
-        <th class="px-6 py-3 text-left text-xs font-medium uppercase">Name</th>
-        <th class="px-6 py-3 text-left text-xs font-medium uppercase">Status</th>
-        <th class="px-6 py-3 text-left text-xs font-medium uppercase">Credit</th>
-        <th class="px-6 py-3 text-right text-xs font-medium uppercase">Actions</th>
-      </tr>
-    </thead>
-    <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
-      <slot name="rows" />
-    </tbody>
-  </table>
-  
-  <!-- Pagination -->
-  <div class="px-6 py-4 border-t border-gray-200 dark:border-gray-700">
-    <slot name="pagination" />
-  </div>
-</div>
+<table use:fitTable class="w-full text-sm">...</table>
 ```
 
 ### 5.5 Modal/Dialog Layout
@@ -736,12 +638,10 @@ This guide establishes design standards for creating a clean, professional, and 
 
 ## 8. Icons
 
-### 8.1 Icon Library Recommendation
-Use **Lucide Icons** or **Heroicons** for consistent, professional icons:
+### 8.1 Icon Library
 
-```bash
-npm install lucide-svelte
-```
+Lucide. Where the icon comes from data (menu, tabs, statistics), use its name with
+`<Icon name="invoices" />` and add new names to `components/display/Icon.svelte`. No emoji.
 
 ### 8.2 Icon Sizes
 ```svelte

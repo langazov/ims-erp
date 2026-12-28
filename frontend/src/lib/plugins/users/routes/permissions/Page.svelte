@@ -176,7 +176,7 @@
         <p>{t('Loading permissions...')}</p>
       </div>
     {:else}
-      <div class="permissions-matrix" style="--roles: {roles.length}">
+      <div class="permissions-matrix" data-scrolls style="--roles: {roles.length}">
         <div class="matrix-header">
           <div class="module-header">{t('Module / Permission')}</div>
           {#each roles as role}
@@ -254,65 +254,26 @@
 </Modal>
 
 <style>
-  .page-container {
-    padding: 1.5rem;
-    max-width: 1400px;
-    margin: 0 auto;
-  }
-
-  .page-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: 1.5rem;
-  }
-
-  .page-title {
-    font-size: 1.875rem;
-    font-weight: 700;
-    color: var(--color-gray-900);
-    margin: 0;
-  }
-
-  .page-description {
-    color: var(--color-gray-500);
-    margin-top: 0.25rem;
-  }
-
-  .header-actions {
-    display: flex;
-    gap: 0.5rem;
-  }
-
-  .loading-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 3rem;
-    gap: 1rem;
-    color: var(--color-gray-500);
-  }
-
   .permissions-matrix {
     display: flex;
     flex-direction: column;
-    border: 1px solid var(--color-gray-200);
+    border: 1px solid var(--line);
     border-radius: 0.5rem;
-    overflow: hidden;
+    overflow-x: auto;
   }
 
   .matrix-header {
     display: grid;
-    grid-template-columns: 1fr repeat(var(--roles), 136px);
-    background-color: var(--color-gray-50);
-    border-bottom: 2px solid var(--color-gray-200);
+    grid-template-columns: minmax(12rem, 1fr) repeat(var(--roles), minmax(6.5rem, 8.5rem));
+    min-width: max-content;
+    background-color: var(--sunken);
+    border-bottom: 2px solid var(--line);
     font-weight: 600;
   }
 
   .module-header {
     padding: 1rem;
-    color: var(--color-gray-700);
+    color: var(--ink-soft);
   }
 
   .role-header {
@@ -321,11 +282,11 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    border-left: 1px solid var(--color-gray-200);
+    border-left: 1px solid var(--line);
   }
 
   .module-section {
-    border-bottom: 1px solid var(--color-gray-200);
+    border-bottom: 1px solid var(--line);
   }
 
   .module-section:last-child {
@@ -334,10 +295,11 @@
 
   .module-title-row {
     display: grid;
-    grid-template-columns: 1fr repeat(var(--roles), 136px);
-    background-color: var(--color-gray-100);
+    grid-template-columns: minmax(12rem, 1fr) repeat(var(--roles), minmax(6.5rem, 8.5rem));
+    min-width: max-content;
+    background-color: var(--sunken);
     font-weight: 600;
-    border-bottom: 1px solid var(--color-gray-200);
+    border-bottom: 1px solid var(--line);
   }
 
   .module-title {
@@ -345,19 +307,20 @@
     align-items: center;
     gap: 0.75rem;
     padding: 0.75rem 1rem;
-    color: var(--color-gray-900);
+    color: var(--ink);
   }
 
   .module-icon {
     width: 1.25rem;
     height: 1.25rem;
-    color: var(--color-gray-500);
+    color: var(--muted);
   }
 
   .permission-row {
     display: grid;
-    grid-template-columns: 1fr repeat(var(--roles), 136px);
-    border-bottom: 1px solid var(--color-gray-100);
+    grid-template-columns: minmax(12rem, 1fr) repeat(var(--roles), minmax(6.5rem, 8.5rem));
+    min-width: max-content;
+    border-bottom: 1px solid var(--line);
   }
 
   .permission-row:last-child {
@@ -372,13 +335,13 @@
   }
 
   .permission-name {
-    font-size: 0.875rem;
-    color: var(--color-gray-700);
+    font-size: 0.9375rem;
+    color: var(--ink-soft);
   }
 
   .permission-desc {
-    font-size: 0.75rem;
-    color: var(--color-gray-500);
+    font-size: 0.8125rem;
+    color: var(--muted);
   }
 
   .role-checkbox {
@@ -386,7 +349,7 @@
     align-items: center;
     justify-content: center;
     padding: 0.75rem;
-    border-left: 1px solid var(--color-gray-100);
+    border-left: 1px solid var(--line);
   }
 
   .role-checkbox input[type="checkbox"] {
@@ -396,33 +359,27 @@
     cursor: pointer;
   }
 
-  @media (max-width: 1024px) {
-    .matrix-header,
-    .module-title-row,
-    .permission-row {
-      grid-template-columns: 1fr repeat(var(--roles), 80px);
-    }
-
-    .role-header,
-    .role-checkbox {
-      font-size: 0.75rem;
-    }
+  /* With many roles the table scrolls sideways, and the permissions stay in view */
+  .module-header,
+  .module-title,
+  .permission-info {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background-color: inherit;
   }
 
-  @media (max-width: 768px) {
-    .page-header {
-      flex-direction: column;
-      gap: 1rem;
-    }
+  .permission-row { background-color: var(--surface); }
 
-    .permissions-matrix {
-      overflow-x: auto;
-    }
+  .role-header :global(span) { white-space: normal; overflow-wrap: anywhere; text-align: center; }
 
+  @media (max-width: 767px) {
     .matrix-header,
     .module-title-row,
     .permission-row {
-      min-width: 600px;
+      grid-template-columns: 9.5rem repeat(var(--roles), 6.5rem);
     }
+
+    .permission-info { padding-left: 1rem; }
   }
 </style>

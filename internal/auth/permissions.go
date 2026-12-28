@@ -24,6 +24,8 @@ const (
 	PaymentStripe    = "payment:stripe"   // look into and repeat the exchange with Stripe
 	PurchaseApprove  = "purchase:approve" // approve bills, change bank accounts of suppliers
 	PurchasePay      = "purchase:pay"
+	BankView         = "bank:view"    // not "read", or everyone with "*:read" would see the balances
+	BankMatch        = "bank:match"   // import statements and match transactions
 	TimeApprove      = "time:approve" // see and approve everyone's time
 	TimeManage       = "time:manage"  // projects, positions, rates and billing
 )
@@ -45,6 +47,7 @@ var Modules = []Module{
 	{"invoice", []string{"read", "write", "delete", "issue", "credit"}},
 	{"payment", []string{"read", "write", "refund", "stripe"}},
 	{"purchase", []string{"read", "write", "delete", "approve", "pay"}},
+	{"bank", []string{"view", "match"}},
 	{"time", []string{"read", "write", "approve", "manage"}},
 	{"document", []string{"read", "write", "delete"}},
 	{"analytics", []string{"read"}},

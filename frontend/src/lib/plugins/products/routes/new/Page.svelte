@@ -75,7 +75,7 @@
   }
 </script>
 
-<div class="page-container">
+<div class="page-container narrow">
   <div class="page-header">
     <div>
       <h1 class="page-title">{t('New Product')}</h1>
@@ -180,21 +180,82 @@
 </div>
 
 <style>
-  .page-container { padding: 1.5rem; max-width: 900px; margin: 0 auto; }
-  .page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem; }
-  .page-title { font-size: 1.875rem; font-weight: 700; color: var(--color-gray-900); margin: 0; }
-  .page-description { color: var(--color-gray-500); margin-top: 0.25rem; }
-  .error-banner { background: var(--color-red-50); border: 1px solid var(--color-red-200); color: var(--color-red-700); padding: 0.75rem 1rem; border-radius: 0.375rem; margin-bottom: 1rem; }
-  .form-grid { display: flex; flex-direction: column; gap: 1.5rem; }
-  .field-group { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
-  .field { display: flex; flex-direction: column; gap: 0.375rem; }
-  .field.full { grid-column: 1 / -1; }
-  label { font-size: 0.875rem; font-weight: 500; color: var(--color-gray-700); }
-  .required { color: var(--color-red-500); }
-  .textarea { width: 100%; padding: 0.5rem 0.75rem; border: 1px solid var(--color-gray-300); border-radius: 0.375rem; font-size: 0.875rem; resize: vertical; }
-  .checkbox-label { display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; font-weight: 500; cursor: pointer; }
-  .margin-indicator { display: flex; align-items: center; justify-content: space-between; padding: 0.5rem 0.75rem; background: var(--color-green-50); border-radius: 0.375rem; }
-  .margin-label { font-size: 0.875rem; color: var(--color-gray-600); }
-  .margin-value { font-size: 1.125rem; font-weight: 700; color: var(--color-green-700); }
-  .form-actions { display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.5rem; }
+  .error-banner {
+    background: var(--color-red-50);
+    border: 1px solid var(--color-red-200);
+    color: var(--color-red-700);
+    padding: 0.75rem 1rem;
+    border-radius: 0.375rem;
+    margin-bottom: 1rem;
+  }
+
+  .form-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .field-group {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+  }
+
+  .field.full {
+    grid-column: 1 / -1;
+  }
+
+  label {
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--ink-soft);
+  }
+
+  .required {
+    color: var(--color-red-500);
+  }
+
+  .textarea {
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 0.375rem;
+    font-size: 0.9375rem;
+    resize: vertical;
+  }
+
+  .checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .margin-indicator {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.5rem 0.75rem;
+    background: var(--color-green-50);
+    border-radius: 0.375rem;
+  }
+
+  .margin-label {
+    font-size: 0.9375rem;
+    color: var(--ink-soft);
+  }
+
+  .margin-value {
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: var(--color-green-700);
+  }
 </style>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fitTable } from '$lib/shared/actions/fitTable';
   import Link from '$lib/shared/components/display/Link.svelte';
   import { decimal, t } from '$lib/i18n';
   import { onMount } from 'svelte';
@@ -31,10 +32,10 @@
 
 <svelte:head><title>{t('Purchase Ledger')} | ERP System</title></svelte:head>
 
-<div class="mx-auto flex max-w-7xl flex-col gap-6 p-6">
+<div class="page-container flex flex-col gap-5">
   <div class="flex flex-wrap items-end justify-between gap-3">
     <div>
-      <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{t('Purchase Ledger')}</h1>
+      <h1 class="page-title">{t('Purchase Ledger')}</h1>
       <p class="text-sm text-gray-500 dark:text-gray-400">{t('Approved bills and the VAT you can deduct{0}', ledger ? t(', in {0}', ledger.currency) : '')}</p>
     </div>
     <div class="flex items-end gap-3">
@@ -47,8 +48,8 @@
     {#if ledger.total.selfAssessedBase}
       <Alert variant="info">{t('For the bills under "{0}" you must work out the VAT yourself and report it. The system does not do this.', ledgerColumns[6].label)}</Alert>
     {/if}
-    <div class="overflow-x-auto rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
-      <table class="w-full text-sm text-gray-700 dark:text-gray-300">
+    <div class="overflow-x-auto rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
+      <table use:fitTable class="w-full text-sm text-gray-700 dark:text-gray-300">
         <thead class="bg-gray-50 text-xs text-gray-500 dark:bg-gray-900/40">
           <tr><th class="p-3 text-left">{t('Date')}</th><th class="p-3 text-left">{t('Number')}</th><th class="p-3 text-left">{t('Supplier')}</th>{#each ledgerColumns as column (column.key)}<th class="p-3 text-right">{column.label}</th>{/each}</tr>
         </thead>

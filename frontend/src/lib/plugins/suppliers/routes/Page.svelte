@@ -48,10 +48,10 @@
 
 <svelte:head><title>{t('Suppliers')} | ERP System</title></svelte:head>
 
-<div class="mx-auto flex max-w-6xl flex-col gap-6 p-6">
+<div class="page-container flex flex-col gap-5">
   <div class="flex flex-wrap items-center justify-between gap-3">
     <div>
-      <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{t('Suppliers')}</h1>
+      <h1 class="page-title">{t('Suppliers')}</h1>
       <p class="text-sm text-gray-500 dark:text-gray-400">{t('Companies that send you invoices. Senders of e-invoices are added on their own.')}</p>
     </div>
     {#if $canEdit}<Button needs="purchase:write" on:click={() => goto('/suppliers/new')}>{t('New Supplier')}</Button>{/if}

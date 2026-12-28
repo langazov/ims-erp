@@ -27,12 +27,13 @@ export function formatDateTime(date: Date | string): string {
   });
 }
 
-export function formatCurrency(amount: number | string, currency = 'USD'): string {
-  const num = typeof amount === 'string' ? parseFloat(amount) : amount;
+export const DEFAULT_CURRENCY = 'EUR';
+
+export function formatCurrency(amount: number | string | null | undefined, currency?: string): string {
   return new Intl.NumberFormat(locale, {
     style: 'currency',
-    currency,
-  }).format(num);
+    currency: currency || DEFAULT_CURRENCY,
+  }).format(Number(amount) || 0);
 }
 
 export function formatNumber(num: number): string {

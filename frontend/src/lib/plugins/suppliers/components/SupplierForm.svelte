@@ -31,7 +31,7 @@
   }
 </script>
 
-<form class="grid gap-4 sm:grid-cols-2" onsubmit={save}>
+<form class="grid grid-cols-1 gap-4 sm:grid-cols-2" onsubmit={save}>
   {#if error}<div class="sm:col-span-2"><Alert variant="error">{error}</Alert></div>{/if}
   <div class="sm:col-span-2"><Input id="supplierName" label={t('Name')} bind:value={form.name} required disabled={!$canEdit} /></div>
   <Input id="supplierVat" label={t('VAT number')} bind:value={form.vatNumber} disabled={!$canEdit} helpText={t('With its country code, e.g. BG123456789')} />

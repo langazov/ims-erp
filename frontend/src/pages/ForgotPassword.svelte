@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PublicPage from '$lib/shared/components/layout/PublicPage.svelte';
   import { t } from '$lib/i18n';
   import Input from '$lib/shared/components/forms/Input.svelte';
   import Button from '$lib/shared/components/forms/Button.svelte';
@@ -32,22 +33,7 @@
   <title>{t('Forgot Password - ERP System')}</title>
 </svelte:head>
 
-<div class="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 px-4 py-12">
-  <div class="w-full max-w-md">
-    <div class="text-center mb-8">
-      <div class="mx-auto h-12 w-12 rounded-xl bg-primary-600 flex items-center justify-center mb-4">
-        <svg class="h-7 w-7 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-            d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
-        </svg>
-      </div>
-      <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{t('Forgot your password?')}</h1>
-      <p class="mt-2 text-gray-600 dark:text-gray-400">
-        {t('Enter your email and we\'ll send you a reset link.')}
-      </p>
-    </div>
-
-    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-200 dark:border-gray-700 p-8">
+<PublicPage title={t('Forgot your password?')} description={t('Enter your email and we\'ll send you a reset link.')}>
       {#if submitted}
         <div class="text-center space-y-4">
           <div class="mx-auto h-12 w-12 rounded-full bg-emerald-100 flex items-center justify-center">
@@ -113,10 +99,4 @@
           </a>
         </div>
       {/if}
-    </div>
-
-    <div class="mt-8 text-center">
-      <p class="text-xs text-gray-500 dark:text-gray-400">{t('ERP System v1.0.0')}</p>
-    </div>
-  </div>
-</div>
+</PublicPage>

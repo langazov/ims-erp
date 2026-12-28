@@ -111,7 +111,6 @@ func TestPaymentCommandHandler_HandleCreatePayment(t *testing.T) {
 			"invoiceId":   uuid.New().String(),
 			"clientId":    uuid.New().String(),
 			"amount":      "500.00",
-			"currency":    "USD",
 			"method":      "credit_card",
 			"provider":    "stripe",
 			"reference":   "ref-12345",
@@ -125,7 +124,7 @@ func TestPaymentCommandHandler_HandleCreatePayment(t *testing.T) {
 	assert.NotNil(t, payment)
 	assert.NotEqual(t, uuid.Nil, payment.ID)
 	assert.Equal(t, domain.PaymentStatusPending, payment.Status)
-	assert.Equal(t, "USD", payment.Currency)
+	assert.Equal(t, domain.DefaultCurrency, payment.Currency, "nobody chose one")
 	assert.Equal(t, domain.PaymentMethodCreditCard, payment.Method)
 	assert.Equal(t, "stripe", payment.Provider)
 	assert.Equal(t, "ref-12345", payment.Reference)
