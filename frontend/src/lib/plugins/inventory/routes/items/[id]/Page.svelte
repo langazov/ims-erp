@@ -1,5 +1,6 @@
 <script lang="ts">
   import { label, locale, t } from '$lib/i18n';
+  import { formatCurrency } from '$lib/shared/utils/helpers';
   import Input from '$lib/shared/components/forms/Input.svelte';
   import { createReservation, getInventoryById, getMovements, getReservations, type InventoryItem, type StockMovement, type StockReservation } from '$lib/shared/api/inventory';
   import { toast } from '$lib/shared/stores/toast';
@@ -93,13 +94,6 @@
       hour: '2-digit',
       minute: '2-digit'
     });
-  }
-
-  function formatCurrency(value: number): string {
-    return new Intl.NumberFormat(locale, {
-      style: 'currency',
-      currency: 'USD'
-    }).format(value);
   }
 
   const share = (part: number, whole: number) => (whole > 0 ? (part / whole) * 100 : 0);
@@ -368,29 +362,6 @@
 </Modal>
 
 <style>
-  .page-container {
-    padding: 1.5rem;
-    max-width: 1200px;
-    margin: 0 auto;
-  }
-
-  .loading-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 3rem;
-    gap: 1rem;
-    color: var(--color-gray-500);
-  }
-
-  .page-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: 1.5rem;
-  }
-
   .header-content {
     display: flex;
     flex-direction: column;
@@ -407,26 +378,9 @@
     gap: 0.75rem;
   }
 
-  .page-title {
-    font-size: 1.875rem;
-    font-weight: 700;
-    color: var(--color-gray-900);
-    margin: 0;
-  }
-
-  .page-description {
-    color: var(--color-gray-500);
-    margin: 0;
-  }
-
-  .header-actions {
-    display: flex;
-    gap: 0.5rem;
-  }
-
   .overview-grid {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
     gap: 1rem;
     margin-bottom: 1.5rem;
   }
@@ -476,27 +430,20 @@
   }
 
   .stat-label {
-    font-size: 0.875rem;
-    color: var(--color-gray-500);
+    font-size: 0.9375rem;
+    color: var(--muted);
   }
 
   .stat-value {
     font-size: 1.5rem;
     font-weight: 700;
-    color: var(--color-gray-900);
+    color: var(--ink);
   }
 
   .details-grid {
     display: grid;
-    grid-template-columns: 2fr 1fr;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
     gap: 1rem;
-  }
-
-  .section-title {
-    font-size: 1.125rem;
-    font-weight: 600;
-    color: var(--color-gray-900);
-    margin-bottom: 1rem;
   }
 
   .stock-levels {
@@ -514,13 +461,13 @@
   .stock-bar-labels {
     display: flex;
     justify-content: space-between;
-    font-size: 0.875rem;
-    color: var(--color-gray-600);
+    font-size: 0.9375rem;
+    color: var(--ink-soft);
   }
 
   .stock-bar {
     height: 1.5rem;
-    background-color: var(--color-gray-200);
+    background-color: var(--line);
     border-radius: 9999px;
     overflow: hidden;
     display: flex;
@@ -549,8 +496,8 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    font-size: 0.875rem;
-    color: var(--color-gray-600);
+    font-size: 0.9375rem;
+    color: var(--ink-soft);
   }
 
   .legend-dot {
@@ -569,10 +516,10 @@
 
   .reorder-info {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(15rem, 45%)), 1fr));
     gap: 1rem;
     padding-top: 1rem;
-    border-top: 1px solid var(--color-gray-200);
+    border-top: 1px solid var(--line);
   }
 
   .reorder-item {
@@ -582,14 +529,14 @@
   }
 
   .reorder-label {
-    font-size: 0.875rem;
-    color: var(--color-gray-500);
+    font-size: 0.9375rem;
+    color: var(--muted);
   }
 
   .reorder-value {
     font-size: 1.125rem;
     font-weight: 600;
-    color: var(--color-gray-900);
+    color: var(--ink);
   }
 
   .location-info {
@@ -605,43 +552,39 @@
   }
 
   .location-label {
-    font-size: 0.875rem;
-    color: var(--color-gray-500);
+    font-size: 0.9375rem;
+    color: var(--muted);
   }
 
   .location-value {
     font-size: 1rem;
     font-weight: 500;
-    color: var(--color-gray-900);
+    color: var(--ink);
   }
 
   .empty-state {
     text-align: center;
     padding: 3rem;
-    color: var(--color-gray-500);
+    color: var(--muted);
   }
 
   .reserve-form {
     padding: 1rem 0;
   }
 
-  @media (max-width: 768px) {
-    .page-header {
-      flex-direction: column;
-      gap: 1rem;
-    }
+  @media (max-width: 767px) {
 
     .overview-grid {
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, max(15rem, 45%)), 1fr));
     }
 
     .details-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
 
     .reorder-info {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
+
   }
 </style>
-

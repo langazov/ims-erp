@@ -383,47 +383,6 @@
 </Modal>
 
 <style>
-  .page-container {
-    padding: 1.5rem;
-    max-width: 1400px;
-    margin: 0 auto;
-  }
-
-  .page-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: 1.5rem;
-  }
-
-  .page-title {
-    font-size: 1.875rem;
-    font-weight: 700;
-    color: var(--color-gray-900);
-    margin: 0;
-  }
-
-  .page-description {
-    color: var(--color-gray-500);
-    margin-top: 0.25rem;
-  }
-
-  .header-actions {
-    display: flex;
-    gap: 0.5rem;
-  }
-
-  .loading-container,
-  .empty-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 3rem;
-    gap: 1rem;
-    color: var(--color-gray-500);
-  }
-
   .roles-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
@@ -431,10 +390,10 @@
   }
 
   .role-card {
-    border: 1px solid var(--color-gray-200);
+    border: 1px solid var(--line);
     border-radius: 0.75rem;
     padding: 1.5rem;
-    background-color: white;
+    background-color: var(--surface);
     display: flex;
     flex-direction: column;
     gap: 1rem;
@@ -456,13 +415,13 @@
   .role-title h3 {
     font-size: 1.125rem;
     font-weight: 600;
-    color: var(--color-gray-900);
+    color: var(--ink);
     margin: 0;
   }
 
   .role-description {
-    color: var(--color-gray-600);
-    font-size: 0.875rem;
+    color: var(--ink-soft);
+    font-size: 0.9375rem;
     margin: 0;
     flex: 1;
   }
@@ -481,19 +440,19 @@
   .stat-value {
     font-size: 1.25rem;
     font-weight: 600;
-    color: var(--color-gray-900);
+    color: var(--ink);
   }
 
   .stat-label {
-    font-size: 0.875rem;
-    color: var(--color-gray-500);
+    font-size: 0.9375rem;
+    color: var(--muted);
   }
 
   .role-actions {
     display: flex;
     gap: 0.5rem;
     padding-top: 1rem;
-    border-top: 1px solid var(--color-gray-100);
+    border-top: 1px solid var(--line);
   }
 
   .modal-form {
@@ -509,9 +468,9 @@
   }
 
   .form-label {
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     font-weight: 500;
-    color: var(--color-gray-700);
+    color: var(--ink-soft);
   }
 
   .permissions-header {
@@ -527,14 +486,14 @@
 
   .permissions-grid {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(15rem, 45%)), 1fr));
     gap: 0.75rem;
     max-height: 400px;
     overflow-y: auto;
     padding: 0.75rem;
-    border: 1px solid var(--color-gray-200);
+    border: 1px solid var(--line);
     border-radius: 0.5rem;
-    background-color: var(--color-gray-50);
+    background-color: var(--sunken);
   }
 
   .permission-item {
@@ -548,7 +507,7 @@
   }
 
   .permission-item:hover {
-    background-color: white;
+    background-color: var(--surface);
   }
 
   .permission-item input[type="checkbox"] {
@@ -565,34 +524,31 @@
   }
 
   .permission-name {
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     font-weight: 500;
-    color: var(--color-gray-900);
+    color: var(--ink);
   }
 
   .permission-desc {
-    font-size: 0.75rem;
-    color: var(--color-gray-500);
+    font-size: 0.8125rem;
+    color: var(--muted);
   }
 
   .warning-text {
     color: var(--color-yellow-600);
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     margin-top: 0.5rem;
   }
 
-  @media (max-width: 768px) {
-    .page-header {
-      flex-direction: column;
-      gap: 1rem;
-    }
+  @media (max-width: 767px) {
 
     .roles-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
 
     .permissions-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
+
   }
 </style>

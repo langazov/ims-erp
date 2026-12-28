@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fitTable } from '$lib/shared/actions/fitTable';
   import { t } from '$lib/i18n';
   import type { TimeGroup } from '$lib/shared/api/time';
   import { amounts, canManage, duration, share } from '../display';
@@ -6,7 +7,7 @@
   let { title, groups }: { title: string; groups: TimeGroup[] } = $props();
 </script>
 
-<table class="w-full text-sm text-gray-700 dark:text-gray-300">
+<table use:fitTable class="w-full text-sm text-gray-700 dark:text-gray-300">
   <thead class="text-left text-xs text-gray-500">
     <tr>
       <th class="py-2 pr-3">{title}</th><th class="py-2 pr-3 text-right">{t('Hours')}</th><th class="py-2 pr-3 text-right">{t('Billable')}</th>

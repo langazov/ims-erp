@@ -1,6 +1,7 @@
 <script lang="ts">
   import { mayOpen } from '$lib/router/permissions';
   import { label, locale, t } from '$lib/i18n';
+  import { formatCurrency } from '$lib/shared/utils/helpers';
   import { methodLabels, methodOptions } from '$lib/plugins/payments/methods';
   import { onMount } from 'svelte';
   import { goto } from '$lib/router';
@@ -68,10 +69,6 @@
     { key: 'paidAt', label: t('Date'), sortable: true },
     { key: 'actions', label: t('Actions'), sortable: false }
   ];
-
-  function formatCurrency(amount: number, currency = 'USD'): string {
-    return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(amount);
-  }
 
   function formatDate(dateStr: string | null): string {
     if (!dateStr) return '—';
@@ -162,13 +159,8 @@
   <div class="page-header">
     <div>
       <h1 class="page-title">{t('Payments')}</h1>
-      <p class="page-subtitle">{t('Track and manage all payment transactions')}</p>
+      <p class="page-description">{t('Track and manage all payment transactions')}</p>
     </div>
-    <nav class="flex flex-wrap gap-2">
-      <Button variant="secondary" size="sm" on:click={() => goto('/payments/reconcile')}>{t('Reconcile')}</Button>
-      <Button variant="secondary" size="sm" on:click={() => goto('/payments/payouts')}>{t('Payouts')}</Button>
-      <Button variant="secondary" size="sm" on:click={() => goto('/payments/disputes')}>{t('Disputes')}</Button>
-    </nav>
   </div>
 
   <!-- Stats Bar -->
@@ -249,7 +241,7 @@
       <EmptyState
         title={t('No payments found')}
         description={t('No payments match your current filters.')}
-        icon="💳"
+        icon="payments"
       />
     {:else}
       <Table {columns}>
@@ -334,30 +326,14 @@
 
 <style>
   .page-container {
-    padding: 1.5rem;
-    max-width: 1400px;
-    margin: 0 auto;
     display: flex;
     flex-direction: column;
     gap: 1.5rem;
   }
 
-  .page-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .page-title {
-    font-size: 1.5rem;
-    font-weight: 700;
-    color: var(--color-gray-900, #111827);
-    margin: 0;
-  }
-
   .page-subtitle {
-    font-size: 0.875rem;
-    color: var(--color-gray-500, #6b7280);
+    font-size: 0.9375rem;
+    color: var(--muted);
     margin: 0.25rem 0 0;
   }
 
@@ -367,7 +343,7 @@
     gap: 1.5rem;
     padding: 1rem 1.25rem;
     background: var(--color-white, #ffffff);
-    border: 1px solid var(--color-gray-200, #e5e7eb);
+    border: 1px solid var(--line);
     border-radius: 0.75rem;
     flex-wrap: wrap;
   }
@@ -379,25 +355,33 @@
   }
 
   .stat-label {
-    font-size: 0.75rem;
-    color: var(--color-gray-500, #6b7280);
+    font-size: 0.8125rem;
+    color: var(--muted);
     font-weight: 500;
   }
 
   .stat-value {
     font-size: 1rem;
     font-weight: 700;
-    color: var(--color-gray-900, #111827);
+    color: var(--ink);
   }
 
-  .stat-pending { color: #d97706; }
-  .stat-completed { color: #059669; }
-  .stat-failed { color: #dc2626; }
+  .stat-pending {
+    color: #d97706;
+  }
+
+  .stat-completed {
+    color: #059669;
+  }
+
+  .stat-failed {
+    color: #dc2626;
+  }
 
   .stat-divider {
     width: 1px;
     height: 2rem;
-    background: var(--color-gray-200, #e5e7eb);
+    background: var(--line);
   }
 
   .filters-row {
@@ -409,12 +393,11 @@
   }
 
   .search-wrap {
-    flex: 1;
-    min-width: 200px;
+    flex: 1 1 14rem;
   }
 
   .filter-wrap {
-    width: 160px;
+    flex: 0 1 13rem;
   }
 
   .spinner-wrap {
@@ -429,14 +412,14 @@
   }
 
   .table-row:hover {
-    background-color: var(--color-gray-50, #f9fafb);
+    background-color: var(--sunken);
   }
 
   .td {
     padding: 0.75rem 1rem;
-    font-size: 0.875rem;
-    color: var(--color-gray-700, #374151);
-    border-bottom: 1px solid var(--color-gray-100, #f3f4f6);
+    font-size: 0.9375rem;
+    color: var(--ink-soft);
+    border-bottom: 1px solid var(--line);
     vertical-align: middle;
   }
 
@@ -445,19 +428,13 @@
   }
 
   .link {
-    color: var(--color-primary-600, #2563eb);
+    color: var(--color-primary-600);
     text-decoration: none;
     font-weight: 500;
   }
 
   .link:hover {
     text-decoration: underline;
-  }
-
-  .actions-cell {
-    display: flex;
-    gap: 0.25rem;
-    align-items: center;
   }
 
   .pagination-wrap {

@@ -69,6 +69,8 @@ type Payment struct {
 	ExchangeRate       decimal.Decimal `json:"exchangeRate" bson:"exchangeRate"`
 	PayoutID           *uuid.UUID      `json:"payoutId" bson:"payoutId"`
 
+	BankLineID *uuid.UUID `json:"bankLineId" bson:"bankLineId"` // the transaction on the bank account
+
 	CreatedAt time.Time `json:"createdAt" bson:"createdAt"`
 	UpdatedAt time.Time `json:"updatedAt" bson:"updatedAt"`
 }

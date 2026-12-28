@@ -35,9 +35,9 @@
   <title>{t('Move to IMS Authy')} | ERP System</title>
 </svelte:head>
 
-<div class="mx-auto max-w-screen-xl space-y-6 p-6">
+<div class="page-container flex flex-col gap-5">
   <div>
-    <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{t('Move to IMS Authy')}</h1>
+    <h1 class="page-title">{t('Move to IMS Authy')}</h1>
     <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
       {t('These users have not signed in with IMS Authy yet. The suggested group is the one closest to their role. Put them in a group in IMS Authy, then let them sign in with it.')}
     </p>

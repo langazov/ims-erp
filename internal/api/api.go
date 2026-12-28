@@ -64,6 +64,9 @@ type API struct {
 	stripeEvents *repository.TenantStore[StripeEvent]
 	stripeSyncs  *repository.TenantStore[StripeSync]
 	documents    *repository.TenantStore[Document]
+	bankAccounts *repository.TenantStore[domain.BankAccount]
+	statements   *repository.TenantStore[domain.BankStatement]
+	bankLines    *repository.TenantStore[domain.BankLine]
 	roles        *repository.TenantStore[StoredRole]
 	dismissed    *repository.TenantStore[Dismissal]
 
@@ -134,6 +137,9 @@ func New(db *repository.MongoDB, publisher events.Publisher, log *logger.Logger,
 		stripeEvents: repository.NewTenantStore[StripeEvent](db, "stripe_events", "event"),
 		stripeSyncs:  repository.NewTenantStore[StripeSync](db, "stripe_syncs", "comparison"),
 		documents:    repository.NewTenantStore[Document](db, "documents", "document"),
+		bankAccounts: repository.NewTenantStore[domain.BankAccount](db, "bank_accounts", "bank account"),
+		statements:   repository.NewTenantStore[domain.BankStatement](db, "bank_statements", "bank statement"),
+		bankLines:    repository.NewTenantStore[domain.BankLine](db, "bank_lines", "transaction"),
 		roles:        repository.NewTenantStore[StoredRole](db, "roles", "role"),
 		dismissed:    repository.NewTenantStore[Dismissal](db, "dismissed_notifications", "notification"),
 		users:        auth.NewUserRepository(db),
@@ -192,6 +198,12 @@ func (a *API) EnsureIndexes(ctx context.Context) error {
 		a.stripeEvents.EnsureIndex(ctx, false, "status", "nextAttempt"),
 		a.stripeEvents.EnsureExpiry(ctx, "createdAt", stripeEventAge),
 		a.documents.EnsureIndex(ctx, false, "createdAt"),
+		a.bankAccounts.EnsureIndex(ctx, true, "iban", "currency"),
+		a.statements.EnsureIndex(ctx, false, "accountId"),
+		a.bankLines.EnsureIndex(ctx, true, "accountId", "key"),
+		a.bankLines.EnsureIndex(ctx, false, "bookedOn"),
+		a.bankLines.EnsureIndex(ctx, false, "iban"),
+		a.bankLines.EnsureLookup(ctx, "autoMatch"),
 		a.roles.EnsureIndex(ctx, true, "name"),
 		a.dismissed.EnsureIndex(ctx, true, "userId", "notificationId"),
 	)

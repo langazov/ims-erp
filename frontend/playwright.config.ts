@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// What each group may see does not depend on the browser, and the check takes minutes
-const testIgnore = '**/groups.spec.ts';
+// These set their own window size or do not depend on the browser, and take minutes
+const testIgnore = ['**/groups.spec.ts', '**/layout.spec.ts'];
 
 export default defineConfig({
   testDir: './tests/e2e',

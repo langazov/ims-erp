@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from '$lib/shared/components/display/Icon.svelte';
   import { plural, t, value } from '$lib/i18n';
   import { goto } from '$lib/router';
   import { createEventDispatcher, onDestroy } from 'svelte';
@@ -14,7 +15,7 @@
   const dispatch = createEventDispatcher();
 
   const RECENT_KEY = 'recent_searches';
-  const icons: Record<SearchResult['type'], string> = { client: '👤', product: '📦', order: '🛒', invoice: '📄', user: '👥', document: '📁' };
+  const icons: Record<SearchResult['type'], string> = { client: 'clients', product: 'products', order: 'orders', invoice: 'invoices', user: 'users', document: 'documents' };
 
   let searchQuery = '';
   let isLoading = false;
@@ -129,7 +130,7 @@
 
 {#if isOpen}
   <div
-    class="fixed inset-0 z-50 flex items-start justify-center pt-[20vh]"
+    class="fixed inset-0 z-50 flex items-start justify-center p-3 pt-[10vh]"
     transition:fade={{ duration: 200 }}
   >
     <!-- Backdrop -->
@@ -142,7 +143,7 @@
 
     <!-- Search Modal -->
     <div
-      class="relative w-full max-w-2xl mx-4 bg-white dark:bg-gray-900 rounded-xl shadow-2xl overflow-hidden"
+      class="relative w-full max-w-2xl bg-white dark:bg-gray-900 rounded-xl shadow-2xl overflow-hidden"
       transition:fly={{ y: -20, duration: 300 }}
       use:clickOutside={close}
     >
@@ -188,7 +189,7 @@
       <div class="max-h-[60vh] overflow-y-auto">
         {#if results.length > 0}
           <div class="py-2">
-            <div class="px-4 py-2 text-xs font-medium text-gray-500 uppercase tracking-wider">
+            <div class="px-4 py-2 text-xs font-medium text-gray-500 ">
               {plural(results.length, '{0} result', '{0} results')}
             </div>
             
@@ -202,7 +203,7 @@
                 on:click={() => selectResult(result)}
                 on:mouseenter={() => selectedIndex = index}
               >
-                <span class="text-2xl">{icons[result.type]}</span>
+                <Icon name={icons[result.type]} class="text-gray-500" />
                 
                 <div class="flex-1 min-w-0">
                   <div class="font-medium text-gray-900 dark:text-gray-100 truncate">
@@ -236,7 +237,7 @@
         {:else}
           <div class="py-6 px-4">
             {#if recent.length}
-            <div class="text-xs font-medium text-gray-500 uppercase tracking-wider mb-3">
+            <div class="text-xs font-medium text-gray-500  mb-3">
               {t('Recent searches')}
             </div>
             <div class="flex flex-wrap gap-2">
@@ -251,7 +252,7 @@
             </div>
             {/if}
 
-            <div class="mt-6 text-xs font-medium text-gray-500 uppercase tracking-wider mb-3">
+            <div class="mt-6 text-xs font-medium text-gray-500  mb-3">
               {t('Keyboard shortcuts')}
             </div>
             

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fitTable } from '$lib/shared/actions/fitTable';
   import Link from '$lib/shared/components/display/Link.svelte';
   import { label, t } from '$lib/i18n';
   import { onMount } from 'svelte';
@@ -82,7 +83,7 @@
 
 <svelte:head><title>{project?.name ?? t('Project')} | ERP System</title></svelte:head>
 
-<div class="mx-auto flex max-w-6xl flex-col gap-6 p-6">
+<div class="page-container flex flex-col gap-5">
   <Link class="text-sm text-gray-500 hover:text-primary-600" href="/time/projects">{t('← Back to Projects')}</Link>
   {#if error}<Alert variant="error">{error}</Alert>{/if}
   {#if project}
@@ -110,9 +111,9 @@
     {#if project.description}<p class="whitespace-pre-line text-gray-700 dark:text-gray-200">{project.description}</p>{/if}
 
     {#if summary}
-      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
         {#each tiles as tile (tile.label)}
-          <div class="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800">
+          <div class="rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800">
             <p class="text-xs text-gray-500 dark:text-gray-400">{tile.label}</p>
             <p class="text-lg font-semibold text-gray-900 dark:text-white">{tile.value}</p>
             {#if tile.hint}<p class="text-xs text-gray-500 dark:text-gray-400">{tile.hint}</p>{/if}
@@ -142,7 +143,7 @@
       {#each sections as section (section.path)}
         <Card>
           <h2 class="mb-3 text-lg font-semibold text-gray-900 dark:text-white">{section.title}</h2>
-          <table class="w-full text-sm text-gray-700 dark:text-gray-300">
+          <table use:fitTable class="w-full text-sm text-gray-700 dark:text-gray-300">
             <tbody>
               {#each section.records as record (record.id)}
                 <tr class="border-t border-gray-100 first:border-0 dark:border-gray-700">

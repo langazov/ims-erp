@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { fitTable } from '$lib/shared/actions/fitTable';
   import { label, locale, t } from '$lib/i18n';
+  import { formatCurrency } from '$lib/shared/utils/helpers';
   import { errorMessage } from '$lib/shared/api';
   import { onMount } from 'svelte';
   import { goto } from '$lib/router';
@@ -50,12 +52,6 @@
     if (stepIndex < currentStepIndex) return 'complete';
     if (stepIndex === currentStepIndex) return 'current';
     return 'future';
-  }
-
-  function formatCurrency(s: string | number): string {
-    const num = typeof s === 'string' ? parseFloat(s) : s;
-    if (isNaN(num)) return String(s);
-    return new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).format(num);
   }
 
   function formatDate(s: string): string {
@@ -234,7 +230,7 @@
         <!-- Line Items -->
         <Card>
           <h2 class="section-title">{t('Order Items')}</h2>
-          <table class="items-table">
+          <table use:fitTable class="items-table">
             <thead>
               <tr>
                 <th>{t('Product')}</th>
@@ -248,23 +244,23 @@
                 <tr>
                   <td>{item.productName}</td>
                   <td class="text-right">{item.quantity}</td>
-                  <td class="text-right">{formatCurrency(item.unitPrice)}</td>
-                  <td class="text-right font-medium">{formatCurrency(item.total)}</td>
+                  <td class="text-right">{formatCurrency(item.unitPrice, order.currency)}</td>
+                  <td class="text-right font-medium">{formatCurrency(item.total, order.currency)}</td>
                 </tr>
               {/each}
             </tbody>
             <tfoot>
               <tr class="subtotal-row">
                 <td colspan="3" class="text-right label-cell">{t('Subtotal')}</td>
-                <td class="text-right">{formatCurrency(order.subtotal)}</td>
+                <td class="text-right">{formatCurrency(order.subtotal, order.currency)}</td>
               </tr>
               <tr class="tax-row">
                 <td colspan="3" class="text-right label-cell">{t('Tax')}</td>
-                <td class="text-right">{formatCurrency(order.tax)}</td>
+                <td class="text-right">{formatCurrency(order.tax, order.currency)}</td>
               </tr>
               <tr class="total-row">
                 <td colspan="3" class="text-right label-cell">{t('Total')}</td>
-                <td class="text-right total-value">{formatCurrency(order.total)}</td>
+                <td class="text-right total-value">{formatCurrency(order.total, order.currency)}</td>
               </tr>
             </tfoot>
           </table>
@@ -378,7 +374,7 @@
             </div>
             <div class="summary-row">
               <span class="summary-label">{t('Total')}</span>
-              <span class="summary-value font-bold">{formatCurrency(order.total)}</span>
+              <span class="summary-value font-bold">{formatCurrency(order.total, order.currency)}</span>
             </div>
             {#if order.trackingNumber}
               <div class="summary-row">
@@ -432,9 +428,6 @@
 
 <style>
   .page-container {
-    padding: 1.5rem;
-    max-width: 1100px;
-    margin: 0 auto;
     display: flex;
     flex-direction: column;
     gap: 1.5rem;
@@ -451,11 +444,6 @@
     flex-direction: column;
     gap: 1rem;
     max-width: 500px;
-  }
-
-  .page-header {
-    display: flex;
-    align-items: flex-start;
   }
 
   .header-left {
@@ -480,13 +468,13 @@
   .order-number {
     font-size: 1.5rem;
     font-weight: 700;
-    color: var(--color-gray-900, #111827);
+    color: var(--ink);
     margin: 0;
   }
 
   .order-meta {
-    font-size: 0.875rem;
-    color: var(--color-gray-500, #6b7280);
+    font-size: 0.9375rem;
+    color: var(--muted);
     margin: 0;
   }
 
@@ -495,7 +483,6 @@
     display: flex;
     align-items: flex-start;
     gap: 0;
-    overflow-x: auto;
     padding: 0.5rem 0;
   }
 
@@ -503,7 +490,7 @@
     display: flex;
     flex-direction: column;
     flex: 1;
-    min-width: 80px;
+    min-width: 0;
   }
 
   .step-indicator-wrap {
@@ -533,28 +520,28 @@
   }
 
   .step-circle.current {
-    background: white;
-    border-color: #2563eb;
-    color: #2563eb;
+    background: var(--surface);
+    border-color: var(--color-primary-600);
+    color: var(--color-primary-600);
   }
 
   .step-circle.future {
-    background: white;
-    border-color: var(--color-gray-200, #e5e7eb);
-    color: var(--color-gray-300, #d1d5db);
+    background: var(--surface);
+    border-color: var(--line);
+    color: var(--faint);
   }
 
   .step-dot {
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: #2563eb;
+    background: var(--color-primary-600);
   }
 
   .step-line {
     flex: 1;
     height: 2px;
-    background: var(--color-gray-200, #e5e7eb);
+    background: var(--line);
   }
 
   .step-line.active {
@@ -562,14 +549,23 @@
   }
 
   .step-label {
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     font-weight: 500;
     margin-top: 0.5rem;
   }
 
-  .step-label.complete { color: #059669; }
-  .step-label.current { color: #2563eb; font-weight: 700; }
-  .step-label.future { color: var(--color-gray-400, #9ca3af); }
+  .step-label.complete {
+    color: #059669;
+  }
+
+  .step-label.current {
+    color: var(--color-primary-600);
+    font-weight: 700;
+  }
+
+  .step-label.future {
+    color: var(--faint);
+  }
 
   .cancelled-indicator {
     display: flex;
@@ -588,12 +584,12 @@
     border-radius: 50%;
     background: #fee2e2;
     color: #dc2626;
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     font-weight: 700;
   }
 
   .cancelled-text {
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     font-weight: 500;
     color: #dc2626;
   }
@@ -601,15 +597,16 @@
   /* Content grid */
   .content-grid {
     display: grid;
-    grid-template-columns: 1fr 280px;
+    grid-template-columns: minmax(0, 1fr) 280px;
     gap: 1.5rem;
     align-items: start;
   }
 
-  @media (max-width: 768px) {
+  @media (max-width: 767px) {
     .content-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
+
   }
 
   .main-col {
@@ -626,73 +623,76 @@
     gap: 1rem;
   }
 
-  .section-title {
-    font-size: 1rem;
-    font-weight: 600;
-    color: var(--color-gray-900, #111827);
-    margin: 0 0 1rem;
-    padding-bottom: 0.75rem;
-    border-bottom: 1px solid var(--color-gray-100, #f3f4f6);
-  }
-
   /* Items table */
   .items-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
   }
 
   .items-table thead tr th {
     padding: 0.5rem 0.75rem;
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     font-weight: 600;
-    color: var(--color-gray-500, #6b7280);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    border-bottom: 1px solid var(--color-gray-100, #f3f4f6);
+    color: var(--muted);
+    border-bottom: 1px solid var(--line);
   }
 
   .items-table tbody tr td {
     padding: 0.75rem;
-    color: var(--color-gray-700, #374151);
-    border-bottom: 1px solid var(--color-gray-50, #f9fafb);
+    color: var(--ink-soft);
+    border-bottom: 1px solid var(--line);
     vertical-align: middle;
   }
 
   .items-table tfoot tr td {
     padding: 0.5rem 0.75rem;
-    font-size: 0.875rem;
-    color: var(--color-gray-600, #4b5563);
+    font-size: 0.9375rem;
+    color: var(--ink-soft);
   }
 
-  .subtotal-row td { padding-top: 0.75rem; border-top: 1px solid var(--color-gray-100, #f3f4f6); }
-  .tax-row td { color: var(--color-gray-500, #6b7280); }
+  .subtotal-row td {
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .tax-row td {
+    color: var(--muted);
+  }
 
   .total-row td {
     padding-top: 0.5rem;
-    border-top: 2px solid var(--color-gray-200, #e5e7eb);
+    border-top: 2px solid var(--line);
     font-weight: 700;
   }
 
   .total-value {
     font-size: 1rem;
-    color: var(--color-gray-900, #111827);
+    color: var(--ink);
   }
 
-  .text-right { text-align: right; }
-  .label-cell { color: var(--color-gray-500, #6b7280); }
-  .font-medium { font-weight: 600; }
+  .text-right {
+    text-align: right;
+  }
+
+  .label-cell {
+    color: var(--muted);
+  }
+
+  .font-medium {
+    font-weight: 600;
+  }
 
   .address-block {
     font-style: normal;
-    font-size: 0.875rem;
-    color: var(--color-gray-700, #374151);
+    font-size: 0.9375rem;
+    color: var(--ink-soft);
     line-height: 1.75;
   }
 
   .notes-text {
-    font-size: 0.875rem;
-    color: var(--color-gray-700, #374151);
+    font-size: 0.9375rem;
+    color: var(--ink-soft);
     white-space: pre-wrap;
     margin: 0;
   }
@@ -719,22 +719,19 @@
   }
 
   .summary-label {
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     font-weight: 500;
-    color: var(--color-gray-500, #6b7280);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+    color: var(--muted);
   }
 
   .summary-value {
-    font-size: 0.875rem;
-    color: var(--color-gray-800, #1f2937);
+    font-size: 0.9375rem;
+    color: var(--ink);
     text-align: right;
   }
 
   .summary-value.mono {
-    font-family: monospace;
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
   }
 
   .summary-value.font-bold {
@@ -749,11 +746,16 @@
   }
 
   .modal-text {
-    font-size: 0.875rem;
-    color: var(--color-gray-600, #4b5563);
+    font-size: 0.9375rem;
+    color: var(--ink-soft);
     margin: 0;
   }
 
-  .items-table th { text-align: left; }
-  .items-table th.text-right { text-align: right; }
+  .items-table th {
+    text-align: left;
+  }
+
+  .items-table th.text-right {
+    text-align: right;
+  }
 </style>

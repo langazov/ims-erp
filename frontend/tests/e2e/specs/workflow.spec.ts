@@ -103,7 +103,7 @@ test('takes an order through delivery and invoices it', async () => {
   await page.locator('#qty-0').fill('4');
   await page.getByRole('button', { name: /create order/i }).click();
   await expect(page).toHaveURL(/\/orders\/[0-9a-f-]{36}$/);
-  await expect(main(page)).toContainText('$102.00');
+  await expect(main(page)).toContainText('€102.00');
 
   await main(page).getByRole('button', { name: /confirm/i }).click();
   await main(page).getByRole('button', { name: /process/i }).click();
@@ -113,7 +113,7 @@ test('takes an order through delivery and invoices it', async () => {
   await main(page).getByRole('button', { name: /deliver/i }).click();
   await main(page).getByRole('button', { name: 'Create Invoice' }).click();
   await expect(page).toHaveURL(/\/invoices\/[0-9a-f-]{36}$/);
-  await expect(main(page)).toContainText('$102.00');
+  await expect(main(page)).toContainText('€102.00');
 });
 
 test('adds the VAT and sends the invoice', async () => {
@@ -122,12 +122,14 @@ test('adds the VAT and sends the invoice', async () => {
   await expect(main(page).getByLabel('Why no VAT?')).toBeVisible();
   await main(page).locator('td.col-tax input').fill('20');
   await expect(main(page).getByLabel('Why no VAT?')).toHaveCount(0);
-  await page.locator('#exchangeRate').fill('0.85');
+  await choose('#currency', 'USD');
+  await expect(page.locator('#exchangeRate')).toBeVisible();
+  await choose('#currency', 'EUR');
+  await expect(page.locator('#exchangeRate')).toHaveCount(0); // VAT is reported in euro
   await main(page).getByRole('button', { name: 'Save Changes' }).first().click();
-  await expect(main(page)).toContainText('$122.40');
+  await expect(main(page)).toContainText('€122.40');
   await main(page).getByRole('button', { name: /^send/i }).click();
   await expect(main(page)).toContainText('VAT number BG123456789');
-  await expect(main(page)).toContainText('17.34 EUR');
   const download = page.waitForEvent('download');
   await main(page).getByRole('button', { name: 'Download E-Invoice' }).click();
   const file = await download;
@@ -148,7 +150,7 @@ test('takes the payment and shows it on the dashboard', async () => {
   await page.goto('/products');
   await expect(main(page).locator('tr', { hasText: product })).toContainText('16');
   await page.goto('/payments');
-  await expect(main(page)).toContainText('$122.40');
+  await expect(main(page)).toContainText('€122.40');
   await page.goto(address);
 });
 
@@ -158,10 +160,10 @@ test('credits part of the invoice', async () => {
   await page.getByRole('dialog').locator('input[type="number"]').fill('1');
   await page.getByRole('dialog').getByRole('button', { name: 'Create Credit Note' }).click();
   await expect(main(page).locator('h1')).toContainText(/CN-\d{4}-\d+/);
-  await expect(main(page)).toContainText('$30.60');
+  await expect(main(page)).toContainText('€30.60');
   await main(page).getByRole('link', { name: /^INV-/ }).click();
   await expect(main(page).locator('h1')).toContainText('INV-');
-  await expect(main(page)).toContainText('−$30.60');
+  await expect(main(page)).toContainText('−€30.60');
 });
 
 test('receives an e-invoice, approves and pays it', async () => {
@@ -175,7 +177,6 @@ test('receives an e-invoice, approves and pays it', async () => {
   await expect(main(page).locator('h1')).toContainText('Bill INV-');
   await expect(main(page)).toContainText('first bill with a bank account');
   await main(page).getByRole('button', { name: 'Approve' }).click();
-  await page.locator('#billExchangeRate').fill('0.85');
   await page.locator('#confirmWarnings').check();
   await page.getByRole('dialog').getByRole('button', { name: 'Approve Bill' }).click();
   await expect(main(page)).toContainText('all VAT deductible');
@@ -183,7 +184,7 @@ test('receives an e-invoice, approves and pays it', async () => {
   await page.getByRole('dialog').getByRole('button', { name: 'Save Payment' }).click();
   await expect(main(page).locator('h1')).toContainText('paid');
   await page.goto('/bills/vat-ledger');
-  await expect(main(page).locator('tr', { hasText: vat })).toContainText('17.34');
+  await expect(main(page).locator('tr', { hasText: vat })).toContainText('20.40');
 });
 
 test('enters a supplier and a bill by hand', async () => {
@@ -292,7 +293,7 @@ test('tracks time in two positions, approves and invoices it', async () => {
   await expect(page.getByTestId('project-link')).toContainText(`Website ${run}`);
 
   await page.goto(project);
-  await expect(main(page)).toContainText('$500.00');
+  await expect(main(page)).toContainText('€500.00');
   await expect(main(page).getByRole('link', { name: 'P-1' })).toBeVisible();
 });
 

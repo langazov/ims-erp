@@ -8,22 +8,22 @@
 
 <span
   class={cn(
-    'inline-flex items-center font-medium rounded-full',
+    'inline-flex items-center whitespace-nowrap font-semibold rounded',
     variant === 'gray' &&
       'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200',
     variant === 'green' &&
-      'bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-400',
+      'bg-green-100 text-green-900 dark:bg-green-900/50 dark:text-green-200',
     variant === 'yellow' &&
-      'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/50 dark:text-yellow-400',
-    variant === 'red' && 'bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-400',
+      'bg-yellow-100 text-yellow-900 dark:bg-yellow-900/50 dark:text-yellow-200',
+    variant === 'red' && 'bg-red-100 text-red-900 dark:bg-red-900/50 dark:text-red-200',
     variant === 'blue' &&
-      'bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-400',
+      'bg-blue-100 text-blue-900 dark:bg-blue-900/50 dark:text-blue-200',
     variant === 'purple' &&
-      'bg-purple-100 text-purple-800 dark:bg-purple-900/50 dark:text-purple-400',
+      'bg-purple-100 text-purple-900 dark:bg-purple-900/50 dark:text-purple-200',
     variant === 'orange' &&
-      'bg-orange-100 text-orange-800 dark:bg-orange-900/50 dark:text-orange-400',
+      'bg-orange-100 text-orange-900 dark:bg-orange-900/50 dark:text-orange-200',
     size === 'sm' && 'px-2 py-0.5 text-xs',
-    size === 'md' && 'px-2.5 py-1 text-sm'
+    size === 'md' && 'px-2 py-0.5 text-sm'
   )}
 >
   {#if dot}

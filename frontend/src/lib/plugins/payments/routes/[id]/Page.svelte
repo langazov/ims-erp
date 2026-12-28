@@ -330,9 +330,6 @@
 
 <style>
   .page-container {
-    padding: 1.5rem;
-    max-width: 1100px;
-    margin: 0 auto;
     display: flex;
     flex-direction: column;
     gap: 1.5rem;
@@ -349,14 +346,6 @@
     flex-direction: column;
     gap: 1rem;
     max-width: 500px;
-  }
-
-  .page-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 1rem;
   }
 
   .header-left {
@@ -380,33 +369,34 @@
   .payment-number {
     font-size: 1.5rem;
     font-weight: 700;
-    color: var(--color-gray-900, #111827);
+    color: var(--ink);
     margin: 0;
   }
 
   .client-name {
-    font-size: 0.875rem;
-    color: var(--color-gray-500, #6b7280);
+    font-size: 0.9375rem;
+    color: var(--muted);
     margin: 0;
   }
 
   .amount-display {
     font-size: 2rem;
     font-weight: 800;
-    color: var(--color-gray-900, #111827);
+    color: var(--ink);
   }
 
   .content-grid {
     display: grid;
-    grid-template-columns: 1fr 280px;
+    grid-template-columns: minmax(0, 1fr) 280px;
     gap: 1.5rem;
     align-items: start;
   }
 
-  @media (max-width: 768px) {
+  @media (max-width: 767px) {
     .content-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
+
   }
 
   .main-col {
@@ -420,18 +410,9 @@
     top: 1rem;
   }
 
-  .section-title {
-    font-size: 1rem;
-    font-weight: 600;
-    color: var(--color-gray-900, #111827);
-    margin: 0 0 1rem;
-    padding-bottom: 0.75rem;
-    border-bottom: 1px solid var(--color-gray-100, #f3f4f6);
-  }
-
   .details-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 1rem;
   }
 
@@ -446,16 +427,14 @@
   }
 
   .detail-label {
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     font-weight: 500;
-    color: var(--color-gray-500, #6b7280);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+    color: var(--muted);
   }
 
   .detail-value {
-    font-size: 0.875rem;
-    color: var(--color-gray-900, #111827);
+    font-size: 0.9375rem;
+    color: var(--ink);
     font-weight: 500;
   }
 
@@ -466,9 +445,9 @@
   }
 
   :global(.invoice-link) {
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     font-weight: 600;
-    color: var(--color-primary-600, #2563eb);
+    color: var(--color-primary-600);
     text-decoration: none;
   }
 

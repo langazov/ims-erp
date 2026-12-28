@@ -96,7 +96,7 @@ func TestProjectSummary(t *testing.T) {
 	summary := d.summary(d.web)
 	assert.Len(t, summary["orders"], 2)
 	assert.Len(t, summary["invoices"], 3)
-	assert.EqualValues(t, 200, summary["ordered"].(object)["USD"], "without VAT and the cancelled order")
+	assert.EqualValues(t, 200, summary["ordered"].(object)["EUR"], "without VAT and the cancelled order")
 	assert.EqualValues(t, 195, summary["invoiced"].(object)["EUR"], "120 + 100 - 25")
 	assert.EqualValues(t, 120, summary["unbilled"].(object)["EUR"])
 	assert.EqualValues(t, 40, summary["costs"].(object)["EUR"])

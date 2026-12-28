@@ -12,7 +12,6 @@
   import { loadAll } from '$lib/shared/utils/files';
   import { latest } from '$lib/shared/utils/latest';
   import EntryModal from '../components/EntryModal.svelte';
-  import TimeNav from '../components/TimeNav.svelte';
   import TimerBar from '../components/TimerBar.svelte';
   import { addDays, assignments, badge, canTrack, day, duration, entryCount, today, weekStart } from '../display';
 
@@ -84,9 +83,8 @@
 
 <svelte:head><title>{t('My Time')} | ERP System</title></svelte:head>
 
-<div class="mx-auto flex max-w-6xl flex-col gap-6 p-6">
-  <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{t('Time Tracking')}</h1>
-  <TimeNav />
+<div class="page-container flex flex-col gap-5">
+  <h1 class="page-title">{t('Time Tracking')}</h1>
   {#if error}<Alert variant="error">{error}</Alert>{/if}
   {#if ready && !places.length}
     <Alert variant="info">{t('You are not on any active project yet. Someone who manages time has to add you to the team of a project.')}</Alert>
@@ -95,13 +93,13 @@
   {/if}
 
   <div class="flex flex-wrap items-center justify-between gap-3">
-    <div class="flex items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2">
       <Button variant="secondary" size="sm" on:click={() => show(addDays(week, -7))}>{t('← Previous')}</Button>
       <Button variant="secondary" size="sm" on:click={() => show(weekStart(today()))}>{t('This Week')}</Button>
       <Button variant="secondary" size="sm" on:click={() => show(addDays(week, 7))}>{t('Next →')}</Button>
       <span class="ml-2 text-sm font-medium text-gray-900 dark:text-white">{day(week)} – {day(addDays(week, 6))}</span>
     </div>
-    <div class="flex items-center gap-4">
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
       <span class="text-sm text-gray-500 dark:text-gray-400">{t('Total {0}, billable {1}', duration(total), duration(billable))}</span>
       {#if $canTrack}<Button loading={busy} disabled={!open.length} on:click={submit}>{t('Submit Week')}</Button>{/if}
     </div>

@@ -37,8 +37,8 @@
 
 <svelte:head><title>{t('New Project')} | ERP System</title></svelte:head>
 
-<div class="mx-auto flex max-w-4xl flex-col gap-6 p-6">
-  <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{order ? t('New Project for Order {0}', order.orderNumber) : t('New Project')}</h1>
+<div class="page-container narrow flex flex-col gap-5">
+  <h1 class="page-title">{order ? t('New Project for Order {0}', order.orderNumber) : t('New Project')}</h1>
   {#if error}<Alert variant="error">{error}</Alert>{/if}
   {#if order}
     <!-- The price is agreed in the order, so the time is not invoiced as well -->

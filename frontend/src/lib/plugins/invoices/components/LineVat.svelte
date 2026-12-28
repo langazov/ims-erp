@@ -19,9 +19,9 @@
         </select>
       </label>
       {#if untaxed}
-        <label class="flex items-center gap-1">
-          {t('Why no VAT?')}
-          <select class={box} bind:value={line.vatCategory} {disabled}>
+        <label class="flex min-w-0 max-w-full flex-wrap items-center gap-1">
+          <span>{t('Why no VAT?')}</span>
+          <select class="{box} min-w-0 max-w-full" bind:value={line.vatCategory} {disabled}>
             <option value="">{t('Choose a reason')}</option>
             {#each vatCategoryOptions as option (option.value)}<option value={option.value}>{option.label}</option>{/each}
           </select>

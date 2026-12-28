@@ -1923,7 +1923,7 @@ export const routes: PluginRoutes = {
 
 The frontend is a plain Svelte 5 single-page app. There is no server rendering, so any static host works as long as unknown paths serve `index.html`.
 
-- **`src/main.ts`** mounts **`src/App.svelte`**, which creates the plugin core, redirects signed-out visitors to `/login`, and renders the sidebar and current page.
+- **`src/main.ts`** mounts **`src/App.svelte`**, which creates the plugin core, redirects signed-out visitors to `/login`, and renders the menu, top bar, section tabs (`src/lib/router/sections.ts`) and current page.
 - **`src/lib/plugins/manifests.ts`** lists the built-in plugins. External plugins come from `VITE_EXTERNAL_PLUGINS`, a comma-separated list of base URLs.
 - **`src/lib/router/`** maps URLs to pages. It finds every `src/lib/plugins/*/routes/**/Page.svelte` with `import.meta.glob`, so Vite bundles each page as its own chunk.
 

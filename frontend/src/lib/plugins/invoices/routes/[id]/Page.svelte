@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fitTable } from '$lib/shared/actions/fitTable';
   import Link from '$lib/shared/components/display/Link.svelte';
   import { decimal, label, locale, server, t, value } from '$lib/i18n';
   import { saveFile } from '$lib/shared/utils/files';
@@ -68,7 +69,7 @@
   }
 
   function formatCurrency(value: number): string {
-    return new Intl.NumberFormat(locale, { style: 'currency', currency: invoice?.currency || 'USD' }).format(value);
+    return new Intl.NumberFormat(locale, { style: 'currency', currency: invoice?.currency || 'EUR' }).format(value);
   }
 
   function formatDate(date: string | null | undefined): string {
@@ -229,7 +230,7 @@
   </title>
 </svelte:head>
 
-<div class="page-container">
+<div class="page-container narrow">
   <!-- Back link -->
   <button class="back-link" on:click={() => goto('/invoices')}>
     {t('← Back to Invoices')}
@@ -279,7 +280,7 @@
         <div class="invoice-right">
           <div class="status-badge-wrap">
             <Badge variant={getStatusVariant(invoice.status)} size="md">
-              {value(invoice.status, isCreditNote ? 'n' : 'f').toUpperCase()}
+              {label(invoice.status, isCreditNote ? 'n' : 'f')}
             </Badge>
           </div>
           <div class="invoice-total-display">{formatCurrency(invoice.total)}</div>
@@ -395,7 +396,7 @@
     <Card>
       <h2 class="section-title">{t('Line Items')}</h2>
       <div class="line-items-wrapper">
-        <table class="line-items-table">
+        <table use:fitTable class="line-items-table">
           <thead>
             <tr>
               <th>{t('Description')}</th>
@@ -561,9 +562,6 @@
 
 <style>
   .page-container {
-    padding: 1.5rem;
-    max-width: 860px;
-    margin: 0 auto;
     display: flex;
     flex-direction: column;
     gap: 1.5rem;
@@ -573,8 +571,8 @@
     background: none;
     border: none;
     cursor: pointer;
-    color: #6b7280;
-    font-size: 0.875rem;
+    color: var(--muted);
+    font-size: 0.9375rem;
     padding: 0;
     display: inline-flex;
     align-items: center;
@@ -582,15 +580,8 @@
     transition: color 0.15s;
   }
 
-  .back-link:hover { color: #111827; }
-
-  .loading-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 3rem;
-    gap: 1rem;
-    color: #6b7280;
+  .back-link:hover {
+    color: var(--ink);
   }
 
   /* Header */
@@ -605,29 +596,37 @@
   .invoice-number {
     font-size: 1.5rem;
     font-weight: 700;
-    color: #111827;
-    font-family: monospace;
+    color: var(--ink);
     margin: 0 0 0.25rem 0;
   }
 
   .invoice-client {
     font-size: 1.125rem;
-    color: #374151;
+    color: var(--ink-soft);
     margin-bottom: 0.5rem;
   }
 
   .invoice-dates {
-    font-size: 0.875rem;
-    color: #6b7280;
+    font-size: 0.9375rem;
+    color: var(--muted);
     display: flex;
     align-items: center;
     gap: 0.5rem;
     flex-wrap: wrap;
   }
 
-  .date-sep { color: #d1d5db; }
-  .overdue-text { color: #ef4444; font-weight: 600; }
-  .paid-text { color: #10b981; }
+  .date-sep {
+    color: var(--faint);
+  }
+
+  .overdue-text {
+    color: #ef4444;
+    font-weight: 600;
+  }
+
+  .paid-text {
+    color: #10b981;
+  }
 
   .invoice-right {
     display: flex;
@@ -639,7 +638,7 @@
   .invoice-total-display {
     font-size: 2rem;
     font-weight: 800;
-    color: #111827;
+    color: var(--ink);
   }
 
   .action-buttons {
@@ -656,7 +655,7 @@
     justify-content: center;
     margin-top: 1.5rem;
     padding-top: 1.5rem;
-    border-top: 1px solid #e5e7eb;
+    border-top: 1px solid var(--line);
     gap: 0;
   }
 
@@ -671,8 +670,8 @@
     width: 1.5rem;
     height: 1.5rem;
     border-radius: 50%;
-    border: 2px solid #d1d5db;
-    background: #fff;
+    border: 2px solid var(--line-strong);
+    background: var(--surface);
     position: relative;
     transition: all 0.2s;
   }
@@ -683,8 +682,8 @@
   }
 
   .step-dot[data-state="active"] {
-    background: #6366f1;
-    border-color: #6366f1;
+    background: var(--color-primary-500);
+    border-color: var(--color-primary-500);
     box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
   }
 
@@ -701,88 +700,97 @@
   }
 
   .step-label {
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     font-weight: 500;
-    color: #9ca3af;
+    color: var(--faint);
   }
 
-  .timeline-step[data-state="active"] .step-label { color: #6366f1; font-weight: 700; }
-  .timeline-step[data-state="completed"] .step-label { color: #10b981; }
+  .timeline-step[data-state="active"] .step-label {
+    color: var(--color-primary-500);
+    font-weight: 700;
+  }
+
+  .timeline-step[data-state="completed"] .step-label {
+    color: #10b981;
+  }
 
   .step-connector {
     flex: 1;
     height: 2px;
-    background: #e5e7eb;
+    background: var(--line);
     min-width: 3rem;
     max-width: 6rem;
     margin-bottom: 1.25rem;
     transition: background-color 0.2s;
   }
 
-  .step-connector-done { background: #10b981; }
+  .step-connector-done {
+    background: #10b981;
+  }
 
   .cancelled-banner {
     margin-top: 1.5rem;
     padding-top: 1.5rem;
-    border-top: 1px solid #e5e7eb;
+    border-top: 1px solid var(--line);
     display: flex;
     justify-content: center;
   }
 
   /* Line items table */
-  .section-title {
-    font-size: 1rem;
-    font-weight: 600;
-    color: #111827;
-    margin: 0 0 1rem 0;
+  .line-items-wrapper {
+    overflow-x: auto;
   }
-
-  .line-items-wrapper { overflow-x: auto; }
 
   .line-items-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
   }
 
   .line-items-table th {
     padding: 0.5rem 0.75rem;
     text-align: left;
     font-weight: 600;
-    color: #6b7280;
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-    border-bottom: 2px solid #e5e7eb;
+    color: var(--muted);
+    font-size: 0.8125rem;
+    border-bottom: 2px solid var(--line);
   }
 
   .line-items-table td {
     padding: 0.625rem 0.75rem;
-    color: #374151;
-    border-bottom: 1px solid #f3f4f6;
+    color: var(--ink-soft);
+    border-bottom: 1px solid var(--line);
   }
 
-  .text-right { text-align: right; }
-  .font-medium { font-weight: 500; }
-  .font-bold { font-weight: 700; }
+  .text-right {
+    text-align: right;
+  }
+
+  .font-medium {
+    font-weight: 500;
+  }
+
+  .font-bold {
+    font-weight: 700;
+  }
 
   .subtotal-row td,
   .tax-row td {
     padding: 0.4rem 0.75rem;
-    color: #6b7280;
-    font-size: 0.875rem;
+    color: var(--muted);
+    font-size: 0.9375rem;
     border-bottom: none;
   }
 
   .total-row td {
     padding: 0.625rem 0.75rem;
-    border-top: 2px solid #e5e7eb;
+    border-top: 2px solid var(--line);
     border-bottom: none;
   }
 
   .grand-total {
     font-size: 1.1rem;
-    color: #111827;
+    color: var(--ink);
   }
 
   /* Payment history */
@@ -809,19 +817,29 @@
     flex-shrink: 0;
   }
 
-  .payment-info { flex: 1; }
-  .payment-amount { font-weight: 600; color: #111827; }
-  .payment-date { font-size: 0.8125rem; color: #6b7280; }
+  .payment-info {
+    flex: 1;
+  }
+
+  .payment-amount {
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .payment-date {
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
 
   .no-payments {
-    color: #9ca3af;
-    font-size: 0.875rem;
+    color: var(--faint);
+    font-size: 0.9375rem;
     margin-bottom: 0.75rem;
   }
 
   .notes-text {
-    color: #374151;
-    font-size: 0.875rem;
+    color: var(--ink-soft);
+    font-size: 0.9375rem;
     line-height: 1.6;
     white-space: pre-wrap;
     margin: 0;
@@ -834,6 +852,11 @@
     gap: 1rem;
   }
 
-  .line-items-table th { text-align: left; }
-  .line-items-table th.text-right { text-align: right; }
+  .line-items-table th {
+    text-align: left;
+  }
+
+  .line-items-table th.text-right {
+    text-align: right;
+  }
 </style>

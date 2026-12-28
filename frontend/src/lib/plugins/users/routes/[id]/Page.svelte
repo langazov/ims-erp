@@ -285,34 +285,6 @@
 </Modal>
 
 <style>
-  .page-container {
-    padding: 1.5rem;
-    max-width: 1200px;
-    margin: 0 auto;
-  }
-
-  .loading-container,
-  .error-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 3rem;
-    gap: 1rem;
-    color: var(--color-gray-500);
-  }
-
-  .page-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: 1.5rem;
-  }
-
-  .header-content {
-    flex: 1;
-  }
-
   .header-title {
     display: flex;
     align-items: center;
@@ -331,26 +303,9 @@
     gap: 0.5rem;
   }
 
-  .page-title {
-    font-size: 1.875rem;
-    font-weight: 700;
-    color: var(--color-gray-900);
-    margin: 0;
-  }
-
-  .page-description {
-    color: var(--color-gray-500);
-    margin: 0;
-  }
-
-  .header-actions {
-    display: flex;
-    gap: 0.5rem;
-  }
-
   .details-grid {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(15rem, 45%)), 1fr));
     gap: 1rem;
   }
 
@@ -358,67 +313,16 @@
     grid-column: 1 / -1;
   }
 
-  .section-title {
-    font-size: 1.125rem;
-    font-weight: 600;
-    color: var(--color-gray-900);
-    margin: 0 0 1rem 0;
-    padding-bottom: 0.5rem;
-    border-bottom: 1px solid var(--color-gray-200);
-  }
-
-  .info-list {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
-  .info-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    padding-bottom: 0.5rem;
-    border-bottom: 1px solid var(--color-gray-100);
-  }
-
-  .info-item:last-child {
-    border-bottom: none;
-    padding-bottom: 0;
-  }
-
-  .info-item dt {
-    color: var(--color-gray-500);
-    font-size: 0.875rem;
-  }
-
-  .info-item dd {
-    color: var(--color-gray-900);
-    font-weight: 500;
-    margin: 0;
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
   .info-item dd.mono {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 0.875rem;
-    color: var(--color-gray-600);
+    font-size: 0.9375rem;
+    color: var(--ink-soft);
   }
 
-  @media (max-width: 768px) {
+  @media (max-width: 767px) {
     .details-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
 
-    .page-header {
-      flex-direction: column;
-      gap: 1rem;
-    }
 
-    .header-actions {
-      width: 100%;
-      justify-content: flex-end;
-    }
   }
 </style>

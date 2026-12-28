@@ -1,3 +1,12 @@
+// color-mix so that shades such as bg-primary-900/20 work with variables
+const scale = (name) =>
+  Object.fromEntries(
+    [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950].map((shade) => [
+      shade,
+      `color-mix(in srgb, var(--color-${name}-${shade}) calc(<alpha-value> * 100%), transparent)`
+    ])
+  );
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./src/**/*.{html,js,svelte,ts}'],
@@ -5,33 +14,23 @@ export default {
   theme: {
     extend: {
       colors: {
-        primary: {
-          50: 'var(--color-primary-50)',
-          100: 'var(--color-primary-100)',
-          200: 'var(--color-primary-200)',
-          300: 'var(--color-primary-300)',
-          400: 'var(--color-primary-400)',
-          500: 'var(--color-primary-500)',
-          600: 'var(--color-primary-600)',
-          700: 'var(--color-primary-700)',
-          800: 'var(--color-primary-800)',
-          900: 'var(--color-primary-900)',
-          950: 'var(--color-primary-950)'
-        }
+        gray: scale('gray'),
+        blue: { 50: '#eef4fb', 100: '#dbe8f6', 200: '#b9d1ec', 300: '#8db3de', 400: '#5d90cb', 500: '#3a72b2', 600: '#2b5b95', 700: '#244a79', 800: '#203f65', 900: '#1d3655' },
+        primary: scale('primary')
       },
       fontFamily: {
         sans: ['var(--font-sans)'],
         mono: ['var(--font-mono)']
       },
       fontSize: {
-        xs: ['var(--text-xs)', { lineHeight: 'var(--leading-none)' }],
+        xs: ['var(--text-xs)', { lineHeight: 'var(--leading-snug)' }],
         sm: ['var(--text-sm)', { lineHeight: 'var(--leading-normal)' }],
         base: ['var(--text-base)', { lineHeight: 'var(--leading-normal)' }],
         lg: ['var(--text-lg)', { lineHeight: 'var(--leading-tight)' }],
         xl: ['var(--text-xl)', { lineHeight: 'var(--leading-tight)' }],
         '2xl': ['var(--text-2xl)', { lineHeight: 'var(--leading-tight)' }],
         '3xl': ['var(--text-3xl)', { lineHeight: 'var(--leading-tight)' }],
-        '4xl': ['var(--text-4xl)', { lineHeight: 'var(--leading-none)' }]
+        '4xl': ['var(--text-4xl)', { lineHeight: 'var(--leading-tight)' }]
       },
       spacing: {
         '0-5': 'var(--space-0-5)',

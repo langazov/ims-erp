@@ -34,7 +34,7 @@
   }
 </script>
 
-<div class={cn('bg-white dark:bg-gray-800 rounded-lg shadow p-6', className)}>
+<div class={cn(className)}>
   {#if title}
     <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">{title}</h3>
   {/if}
@@ -52,7 +52,7 @@
         {#each data as item, index}
           <div class={cn(
             'flex',
-            horizontal ? 'flex-row items-center gap-2' : 'flex-col items-center flex-1 h-full min-w-0'
+            horizontal ? 'flex-row items-center gap-2' : 'flex-col items-center flex-1 h-full min-w-0 max-w-24'
           )}>
             {#if horizontal}
               <!-- Horizontal Bar -->
@@ -73,13 +73,13 @@
             {:else}
               <!-- Vertical Bar -->
               {#if showValues}
-                <span class="text-sm font-medium text-gray-900 dark:text-white mb-1">
-                  {item.value.toLocaleString(locale)}
+                <span class="text-sm font-medium text-gray-900 dark:text-white mb-1" title={item.value.toLocaleString(locale)}>
+                  {item.value.toLocaleString(locale, { notation: 'compact', maximumFractionDigits: 1 })}
                 </span>
               {/if}
               <div class="flex-1 w-full border-b border-gray-200 dark:border-gray-700 relative overflow-hidden">
                 <div
-                  class={cn('absolute bottom-0 w-full rounded-t-lg transition-all duration-500 ease-out', getColor(0, item.color))}
+                  class={cn('absolute bottom-0 w-full rounded-t-sm transition-all duration-500 ease-out', getColor(0, item.color))}
                   style="height: {(item.value / maxValue) * 100}%"
                 ></div>
               </div>

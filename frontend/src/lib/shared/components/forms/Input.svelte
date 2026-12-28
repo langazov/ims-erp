@@ -43,7 +43,7 @@
   }
 
   $: inputClasses = cn(
-    'w-full rounded-lg border px-4 py-2.5 text-sm',
+    'w-full min-h-10 rounded-md border px-3 py-2 text-sm',
     'bg-white dark:bg-gray-800',
     'text-gray-900 dark:text-white',
     'placeholder:text-gray-400 dark:placeholder:text-gray-500',

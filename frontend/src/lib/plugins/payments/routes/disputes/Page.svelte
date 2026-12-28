@@ -51,9 +51,9 @@
 
 <svelte:head><title>{t('Disputes')} | ERP System</title></svelte:head>
 
-<div class="mx-auto flex max-w-6xl flex-col gap-6 p-6">
+<div class="page-container flex flex-col gap-5">
   <div>
-    <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{t('Disputes')}</h1>
+    <h1 class="page-title">{t('Disputes')}</h1>
     <p class="text-sm text-gray-500 dark:text-gray-400">{t('Payments that clients contested at their bank. Reply in Stripe before the deadline, otherwise the money is lost. The invoice stays paid until a dispute is lost.')}</p>
   </div>
   {#if error}<Alert variant="error">{error}</Alert>{/if}

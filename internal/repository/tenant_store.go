@@ -109,6 +109,31 @@ func (s *TenantStore[T]) Insert(ctx context.Context, doc *T) error {
 	return nil
 }
 
+// InsertNew adds the documents that are not there yet and returns how many it added.
+func (s *TenantStore[T]) InsertNew(ctx context.Context, docs []T) (int, error) {
+	if len(docs) == 0 {
+		return 0, nil
+	}
+	items := make([]interface{}, len(docs))
+	for i := range docs {
+		items[i] = &docs[i]
+	}
+	_, err := s.collection.InsertMany(ctx, items, options.InsertMany().SetOrdered(false))
+	if err == nil {
+		return len(docs), nil
+	}
+	var failed mongo.BulkWriteException
+	if !errors.As(err, &failed) || failed.WriteConcernError != nil {
+		return 0, fmt.Errorf("failed to create %s: %w", s.name, err)
+	}
+	for _, problem := range failed.WriteErrors {
+		if !mongo.IsDuplicateKeyError(problem.WriteError) {
+			return 0, fmt.Errorf("failed to create %s: %w", s.name, err)
+		}
+	}
+	return len(docs) - len(failed.WriteErrors), nil
+}
+
 // Get returns the document with the given ID.
 func (s *TenantStore[T]) Get(ctx context.Context, tenantID, id string) (*T, error) {
 	return s.FindOne(ctx, tenantID, bson.M{"_id": id})

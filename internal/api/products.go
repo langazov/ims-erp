@@ -288,7 +288,7 @@ func (a *API) insertProduct(r *httpapi.Request, in *productInput, parent *domain
 	if err := in.mayCost(r); err != nil {
 		return nil, err
 	}
-	product, err := domain.NewProduct(r.Tenant, r.User, "", "", domain.ProductTypeGood, "", "USD")
+	product, err := domain.NewProduct(r.Tenant, r.User, "", "", domain.ProductTypeGood, "", domain.DefaultCurrency)
 	if err != nil {
 		return nil, err
 	}

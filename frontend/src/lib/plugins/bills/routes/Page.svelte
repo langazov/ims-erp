@@ -86,16 +86,15 @@
 
 <svelte:head><title>{t('Bills')} | ERP System</title></svelte:head>
 
-<div class="mx-auto flex max-w-6xl flex-col gap-6 p-6">
+<div class="page-container flex flex-col gap-5">
   <div class="flex flex-wrap items-center justify-between gap-3">
     <div>
-      <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{t('Bills')}</h1>
+      <h1 class="page-title">{t('Bills')}</h1>
       <p class="text-sm text-gray-500 dark:text-gray-400">
         {t('Invoices from your suppliers')}{#if stats?.received} {t('· {0} to approve', stats.received)}{/if}{#if stats?.overdue} {t('· {0} overdue', stats.overdue)}{/if}{#if toPay} {t('· {0} to pay', toPay)}{/if}
       </p>
     </div>
     <div class="flex flex-wrap gap-2">
-      <Button variant="secondary" on:click={() => goto('/bills/vat-ledger')}>{t('Purchase Ledger')}</Button>
       {#if $canEdit}
         <input class="hidden" type="file" accept=".xml,application/xml,text/xml" aria-label={t('E-invoice file')} bind:this={picker} onchange={upload} />
         <Button needs="purchase:write" variant="secondary" loading={uploading} on:click={() => picker?.click()}>{t('Upload E-Invoice')}</Button>

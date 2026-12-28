@@ -1,5 +1,6 @@
 <script lang="ts" generics="Row extends object">
   import { t } from '$lib/i18n';
+  import { fitTable } from '$lib/shared/actions/fitTable';
   import { cn } from '$lib/shared/utils/helpers';
 
   export let columns: { key: string; label: string; sortable?: boolean; align?: 'left' | 'center' | 'right'; width?: string }[] = [];
@@ -43,14 +44,14 @@
   }
 </script>
 
-<div class="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700">
-  <table class={cn('w-full', $$slots.default && 'custom-rows')}>
-    <thead class={cn('bg-gray-50 dark:bg-gray-800/50', stickyHeader && 'sticky top-0 z-10')}>
+<div class="overflow-x-auto rounded-md border border-gray-200 dark:border-gray-700">
+  <table use:fitTable class={cn('w-full text-sm', $$slots.default && 'custom-rows')}>
+    <thead class={cn('bg-gray-50 dark:bg-gray-900/40', stickyHeader && 'sticky top-0 z-10')}>
       <tr>
         {#each columns as column}
           <th
             class={cn(
-              'px-6 py-3 text-xs font-medium uppercase tracking-wider',
+              'whitespace-nowrap px-4 py-2.5 text-xs font-semibold',
               'text-gray-500 dark:text-gray-400',
               column.sortable && canSort && 'cursor-pointer select-none hover:bg-gray-100 dark:hover:bg-gray-800',
               getAlignment(column) === 'left' && 'text-left',
@@ -60,7 +61,7 @@
             style={column.width ? `width: ${column.width}` : ''}
             on:click={() => handleSort(column)}
           >
-            <div class="flex items-center gap-2">
+            <div class={cn('flex items-center gap-1.5', getAlignment(column) === 'right' && 'justify-end', getAlignment(column) === 'center' && 'justify-center')}>
               <span>{column.label}</span>
               {#if column.sortable && canSort}
                 <span class="text-gray-400">
@@ -116,7 +117,7 @@
             {#each columns as column}
               <td
                 class={cn(
-                  'px-6 py-4 whitespace-nowrap text-sm',
+                  'px-4 py-3',
                   'text-gray-900 dark:text-gray-100',
                   getAlignment(column) === 'left' && 'text-left',
                   getAlignment(column) === 'center' && 'text-center',
@@ -138,8 +139,10 @@
 
 <style>
   /* Match the header padding for rows rendered by the caller. :where keeps this easy to override. */
+  :where(.custom-rows) :global(:where(tbody tr + tr)) {
+    border-top: 1px solid var(--line);
+  }
   :where(.custom-rows) :global(:where(tbody td)) {
-    padding: 1rem 1.5rem;
-    font-size: 0.875rem;
+    padding: 0.75rem 1rem;
   }
 </style>

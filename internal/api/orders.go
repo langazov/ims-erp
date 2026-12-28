@@ -214,7 +214,7 @@ func (a *API) createOrder(r *httpapi.Request) (interface{}, error) {
 	if err := a.checkProject(r, in.ProjectID, &client.ID); err != nil {
 		return nil, err
 	}
-	order, err := domain.NewOrder(r.Tenant, client.ID, r.User, domain.OrderTypeStandard, domain.OrderSourceWeb, "USD")
+	order, err := domain.NewOrder(r.Tenant, client.ID, r.User, domain.OrderTypeStandard, domain.OrderSourceWeb, domain.DefaultCurrency)
 	if err != nil {
 		return nil, err
 	}

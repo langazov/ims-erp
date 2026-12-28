@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fitTable } from '$lib/shared/actions/fitTable';
   import Link from '$lib/shared/components/display/Link.svelte';
   import { label, server, t } from '$lib/i18n';
   import { onMount } from 'svelte';
@@ -81,7 +82,7 @@
 
 <svelte:head><title>{t('Bill {0}', bill?.number ?? '')} | ERP System</title></svelte:head>
 
-<div class="mx-auto flex max-w-4xl flex-col gap-6 p-6">
+<div class="page-container narrow flex flex-col gap-5">
   <Link class="text-sm text-gray-500 hover:text-primary-600" href="/bills">{t('← Back to Bills')}</Link>
   {#if error}<Alert variant="error">{error}</Alert>{/if}
   {#if bill}
@@ -117,7 +118,7 @@
       </dl>
     </Card>
     <Card>
-      <table class="w-full text-sm text-gray-700 dark:text-gray-300">
+      <table use:fitTable class="w-full text-sm text-gray-700 dark:text-gray-300">
         <tbody>
           {#each bill.items ?? [] as item, n (n)}
             <tr class="border-b border-gray-100 dark:border-gray-700"><td class="py-2">{item.description}</td><td class="py-2 text-right">{item.quantity} × {item.unitPrice}</td><td class="py-2 text-right">{money(item.total, bill.currency)}</td></tr>

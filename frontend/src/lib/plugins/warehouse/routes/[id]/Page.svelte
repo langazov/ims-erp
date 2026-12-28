@@ -262,55 +262,15 @@
 </Modal>
 
 <style>
-  .page-container {
-    padding: 1.5rem;
-    max-width: 1200px;
-    margin: 0 auto;
-  }
-
-  .loading-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 3rem;
-    gap: 1rem;
-    color: var(--color-gray-500);
-  }
-
-  .page-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: 1.5rem;
-  }
-
   .header-title {
     display: flex;
     align-items: center;
     gap: 0.75rem;
   }
 
-  .page-title {
-    font-size: 1.875rem;
-    font-weight: 700;
-    color: var(--color-gray-900);
-    margin: 0;
-  }
-
-  .page-description {
-    color: var(--color-gray-500);
-    margin-top: 0.25rem;
-  }
-
-  .header-actions {
-    display: flex;
-    gap: 0.5rem;
-  }
-
   .stats-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
     gap: 1rem;
     margin-bottom: 1.5rem;
   }
@@ -352,28 +312,21 @@
   }
 
   .stat-label {
-    font-size: 0.875rem;
-    color: var(--color-gray-500);
+    font-size: 0.9375rem;
+    color: var(--muted);
   }
 
   .stat-value {
     font-size: 1.5rem;
     font-weight: 700;
-    color: var(--color-gray-900);
+    color: var(--ink);
   }
 
   .details-grid {
     display: grid;
-    grid-template-columns: 2fr 1fr;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
     gap: 1rem;
     margin-bottom: 1.5rem;
-  }
-
-  .section-title {
-    font-size: 1.125rem;
-    font-weight: 600;
-    color: var(--color-gray-900);
-    margin-bottom: 1rem;
   }
 
   .capacity-info {
@@ -391,7 +344,7 @@
   .capacity-bar {
     flex: 1;
     height: 1rem;
-    background-color: var(--color-gray-200);
+    background-color: var(--line);
     border-radius: 9999px;
     overflow: hidden;
   }
@@ -404,14 +357,14 @@
 
   .capacity-percentage {
     font-weight: 600;
-    color: var(--color-gray-700);
+    color: var(--ink-soft);
     min-width: 3rem;
     text-align: right;
   }
 
   .capacity-details {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
     gap: 1rem;
   }
 
@@ -422,14 +375,14 @@
   }
 
   .capacity-label {
-    font-size: 0.875rem;
-    color: var(--color-gray-500);
+    font-size: 0.9375rem;
+    color: var(--muted);
   }
 
   .capacity-value {
     font-size: 1.125rem;
     font-weight: 600;
-    color: var(--color-gray-900);
+    color: var(--ink);
   }
 
   .address-block {
@@ -439,7 +392,7 @@
   }
 
   .address-line {
-    color: var(--color-gray-700);
+    color: var(--ink-soft);
     margin: 0;
   }
 
@@ -453,26 +406,19 @@
     gap: 0.75rem;
   }
 
-  @media (max-width: 768px) {
+  @media (max-width: 767px) {
     .stats-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
 
     .details-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
 
     .capacity-details {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
 
-    .page-header {
-      flex-direction: column;
-      gap: 1rem;
-    }
 
-    .header-actions {
-      width: 100%;
-    }
   }
 </style>

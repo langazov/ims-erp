@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fitTable } from '$lib/shared/actions/fitTable';
   import Link from '$lib/shared/components/display/Link.svelte';
   import { label, locale, plural, t } from '$lib/i18n';
   import { onMount } from 'svelte';
@@ -12,10 +13,12 @@
   import { errorMessage } from '$lib/shared/api';
   import { getPayments, type Payment } from '$lib/shared/api/payments';
   import { loadAll, saveFile, toCsv } from '$lib/shared/utils/files';
+  import { may } from '$lib/shared/stores/permissions';
   import { latest } from '$lib/shared/utils/latest';
   import { amounts, money, onItsWay, received, statusVariant, totals } from '../../display';
   import { methodLabels } from '../../methods';
 
+  const seesBank = may('bank:view');
   const newest = latest();
   const localDay = (moment: Date) => moment.toLocaleDateString('sv-SE');
   const dayOf = (p: Payment) => localDay(new Date(p.paidAt ?? p.createdAt));
@@ -65,16 +68,17 @@
 
 <svelte:head><title>{t('Payment Reconciliation')} | ERP System</title></svelte:head>
 
-<div class="mx-auto flex max-w-6xl flex-col gap-6 p-6">
+<div class="page-container flex flex-col gap-5">
   <div class="flex flex-wrap items-end justify-between gap-3">
     <div>
-      <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{t('Payment Reconciliation')}</h1>
-      <p class="text-sm text-gray-500 dark:text-gray-400">
+      <h1 class="page-title">{t('Payment Reconciliation')}</h1>
+      <p class="page-description">
         {t('Payments by day. Stripe sends its money in payouts:')}
         <Link class="text-primary-600 hover:underline" href="/payments/payouts">{t('Payouts')}</Link>
+        {#if $seesBank}· <Link class="text-primary-600 hover:underline" href="/bank/transactions?state=open">{t('Open bank transactions')}</Link>{/if}
       </p>
     </div>
-    <div class="flex items-end gap-3">
+    <div class="flex flex-wrap items-end gap-3">
       <Input id="dateFrom" label={t('From')} type="date" bind:value={dateFrom} on:change={load} />
       <Input id="dateTo" label={t('To')} type="date" bind:value={dateTo} on:change={load} />
       <Button variant="secondary" disabled={payments.length === 0} on:click={handleExport}>{t('Export')}</Button>
@@ -86,7 +90,7 @@
   {#if loading}
     <div class="flex justify-center py-16"><Spinner size="lg" /></div>
   {:else}
-    <div class="grid gap-4 sm:grid-cols-3">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
       {#each summary as item (item.name)}
         <Card>
           <p class="text-sm text-gray-500 dark:text-gray-400">{item.name}</p>
@@ -104,8 +108,8 @@
         </div>
         <Card>
           <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm text-gray-700 dark:text-gray-300">
-              <thead class="text-xs uppercase text-gray-500">
+            <table use:fitTable class="w-full text-left text-sm text-gray-700 dark:text-gray-300">
+              <thead class="text-xs text-gray-500">
                 <tr>
                   <th class="p-2">{t('Payment #')}</th>
                   <th class="p-2">{t('Client')}</th>
@@ -136,7 +140,7 @@
         </Card>
       </section>
     {:else}
-      <EmptyState title={t('No payments to reconcile')} description={t('There are no payments in this period.')} icon="💳" />
+      <EmptyState title={t('No payments to reconcile')} description={t('There are no payments in this period.')} icon="payments" />
     {/each}
   {/if}
 </div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from '$lib/shared/components/display/Icon.svelte';
   import { plural, t } from '$lib/i18n';
   import { FILE_EXTENSIONS, fileProblem, formatFileSize, MAX_FILE_SIZE, typeOptions } from '$lib/plugins/documents/format';
   import { toast } from '$lib/shared/stores/toast';
@@ -42,12 +43,12 @@
 
 
   function getFileIcon(contentType: string): string {
-    if (contentType.startsWith('image/')) return '🖼️';
-    if (contentType.includes('pdf')) return '📄';
-    if (contentType.includes('word') || contentType.includes('document')) return '📝';
-    if (contentType.includes('excel') || contentType.includes('sheet')) return '📊';
-    if (contentType.includes('csv') || contentType.includes('text')) return '📃';
-    return '📎';
+    if (contentType.startsWith('image/')) return 'image';
+    if (contentType.includes('pdf')) return 'text';
+    if (contentType.includes('word') || contentType.includes('document')) return 'text';
+    if (contentType.includes('excel') || contentType.includes('sheet')) return 'chart';
+    if (contentType.includes('csv') || contentType.includes('text')) return 'text';
+    return 'file';
   }
 
   function createPreview(file: File): Promise<string | undefined> {
@@ -258,7 +259,7 @@
                 {#if file.preview}
                   <img src={file.preview} alt={file.name} class="preview-image" />
                 {:else}
-                  <span class="file-icon">{getFileIcon(file.type)}</span>
+                  <Icon name={getFileIcon(file.type)} class="text-gray-500" />
                 {/if}
               </div>
               
@@ -373,31 +374,9 @@
 </div>
 
 <style>
-  .page-container {
-    padding: 1.5rem;
-    max-width: 1200px;
-    margin: 0 auto;
-  }
-
-  .page-header {
-    margin-bottom: 1.5rem;
-  }
-
-  .page-title {
-    font-size: 1.875rem;
-    font-weight: 700;
-    color: var(--color-gray-900);
-    margin: 0;
-  }
-
-  .page-description {
-    color: var(--color-gray-500);
-    margin-top: 0.25rem;
-  }
-
   .upload-grid {
     display: grid;
-    grid-template-columns: 1.5fr 1fr;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
     gap: 1.5rem;
   }
 
@@ -406,23 +385,14 @@
     padding: 1.5rem;
   }
 
-  .section-title {
-    font-size: 1.125rem;
-    font-weight: 600;
-    color: var(--color-gray-900);
-    margin: 0 0 1.25rem 0;
-    padding-bottom: 0.75rem;
-    border-bottom: 1px solid var(--color-gray-200);
-  }
-
   .drop-zone {
-    border: 2px dashed var(--color-gray-300);
+    border: 2px dashed var(--line-strong);
     border-radius: 0.75rem;
     padding: 2.5rem;
     text-align: center;
     cursor: pointer;
     transition: all 0.2s ease;
-    background-color: var(--color-gray-50);
+    background-color: var(--sunken);
   }
 
   .drop-zone:hover:not(.disabled) {
@@ -443,18 +413,18 @@
   .upload-icon {
     width: 3rem;
     height: 3rem;
-    color: var(--color-gray-400);
+    color: var(--faint);
     margin: 0 auto 1rem;
   }
 
   .upload-text {
-    color: var(--color-gray-600);
+    color: var(--ink-soft);
     margin-bottom: 0.5rem;
   }
 
   .upload-hint {
-    font-size: 0.875rem;
-    color: var(--color-gray-400);
+    font-size: 0.9375rem;
+    color: var(--faint);
   }
 
   .file-list {
@@ -462,9 +432,9 @@
   }
 
   .file-list-title {
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     font-weight: 600;
-    color: var(--color-gray-700);
+    color: var(--ink-soft);
     margin-bottom: 0.75rem;
   }
 
@@ -473,7 +443,7 @@
     align-items: center;
     gap: 0.75rem;
     padding: 0.75rem;
-    background-color: var(--color-gray-50);
+    background-color: var(--sunken);
     border-radius: 0.5rem;
     margin-bottom: 0.5rem;
     border: 1px solid transparent;
@@ -491,7 +461,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background-color: white;
+    background-color: var(--surface);
     border-radius: 0.375rem;
     overflow: hidden;
   }
@@ -512,17 +482,17 @@
   }
 
   .file-name {
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     font-weight: 500;
-    color: var(--color-gray-900);
+    color: var(--ink);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
   .file-meta {
-    font-size: 0.75rem;
-    color: var(--color-gray-500);
+    font-size: 0.8125rem;
+    color: var(--muted);
     display: flex;
     gap: 0.5rem;
     margin-top: 0.125rem;
@@ -549,7 +519,7 @@
     align-items: center;
     justify-content: center;
     border-radius: 50%;
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     font-weight: 600;
   }
 
@@ -565,7 +535,7 @@
 
   .remove-btn {
     padding: 0.25rem;
-    color: var(--color-gray-400);
+    color: var(--faint);
     background: none;
     border: none;
     cursor: pointer;
@@ -591,17 +561,17 @@
 
   .tags-label {
     display: block;
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     font-weight: 500;
-    color: var(--color-gray-700);
+    color: var(--ink-soft);
     margin-bottom: 0.5rem;
   }
 
   .help-text {
     font-weight: 400;
-    color: var(--color-gray-400);
+    color: var(--faint);
     margin-left: 0.5rem;
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
   }
 
   .tags-input-container {
@@ -609,9 +579,9 @@
     flex-wrap: wrap;
     gap: 0.5rem;
     padding: 0.5rem;
-    border: 1px solid var(--color-gray-300);
+    border: 1px solid var(--line-strong);
     border-radius: 0.5rem;
-    background-color: white;
+    background-color: var(--surface);
     min-height: 2.75rem;
   }
 
@@ -625,27 +595,19 @@
     min-width: 80px;
     border: none;
     background: none;
-    font-size: 0.875rem;
-    color: var(--color-gray-900);
+    font-size: 0.9375rem;
+    color: var(--ink);
     outline: none;
   }
 
   .tags-input::placeholder {
-    color: var(--color-gray-400);
-  }
-
-  .form-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 0.75rem;
-    padding-top: 1rem;
-    border-top: 1px solid var(--color-gray-200);
-    margin-top: auto;
+    color: var(--faint);
   }
 
   @media (max-width: 968px) {
     .upload-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
+
   }
 </style>

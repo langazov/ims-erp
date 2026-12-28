@@ -74,7 +74,7 @@ func (h *InvoiceCommandHandler) HandleCreateInvoice(ctx context.Context, cmd *Co
 
 	currency := getString(data, "currency")
 	if currency == "" {
-		currency = "USD"
+		currency = domain.DefaultCurrency
 	}
 
 	paymentTerm := domain.PaymentTerm(getString(data, "paymentTerm"))

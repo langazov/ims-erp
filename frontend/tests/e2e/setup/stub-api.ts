@@ -86,7 +86,9 @@ export const PAGES = [
   '/documents/upload',
   '/documents/search',
   '/documents/1',
-  '/settings'
+  '/settings',
+  '/bank',
+  '/bank/transactions'
 ];
 
 const address = { street: '1 Main St', city: 'Sofia', state: '', postalCode: '1000', country: 'BG' };
@@ -101,7 +103,7 @@ export const record = {
   warehouseId: '1', warehouseName: 'W', quantity: 5, reservedQuantity: 0, availableQuantity: 5, location: 'A1',
   lastCountDate: null, capacity: 10, utilizedCapacity: 1, locationCount: 0, orderNumber: 'ORD-1', clientId: '1',
   clientName: 'C', invoiceNumber: 'INV-1', invoiceId: '1', paymentNumber: 'PAY-1', subtotal: 10, tax: 0,
-  total: 10, amount: 10, amountPaid: 0, amountDue: 10, currency: 'USD', method: 'card', notes: '',
+  total: 10, amount: 10, amountPaid: 0, amountDue: 10, currency: 'EUR', method: 'card', notes: '',
   mimeType: 'application/pdf', size: 1, url: '', thumbnailUrl: null, ocrText: null, entityType: null, entityId: null,
   projects: [{ id: '1', name: 'P' }], projectId: '1', projectName: 'P', number: 'B-1', supplierId: '1', source: 'manual', payable: 10, warnings: ['Check it'], seller: { name: 'S', vatNumber: '', address }, iban: '', vatPeriod: '', vatCredit: '',
   uploadedBy: 'U', movementType: 'receipt', reference: 'REC-1', toWarehouseId: null, createdByName: 'U', operationCount: 0, sortOrder: 0, salePrice: null, trackStock: true, permissions: ['*'], userCount: 1, isSystem: true, unitCost: 5, totalValue: 25, module: 'order', action: 'created', entityName: 'ORD-1', detail: '', userEmail: 'u@example.com', zone: '', aisle: '', rack: '', bin: '', isActive: true, variants: [], slug: 'code-1', parentId: null, terms: '', taxRate: 0, refundedAmount: 0, lostAmount: 2, disputeStatus: 'needs_response', refunds: [{ id: '1', amount: 1, reason: 'Returned', status: 'failed', problem: 'lost', createdAt: '2026-01-01T00:00:00Z' }], fee: 1, netAmount: 9, settlementCurrency: 'EUR', exchangeRate: 0, payoutId: '1', stripeUrl: 'https://dashboard.stripe.com/', submitted: false, payUrl: 'http://localhost:5173/pay/abc', canPayOnline: true, paidAt: now, ocrConfidence: 0, processingNote: '', issueDate: now, dueDate: now, createdAt: now, updatedAt: now
@@ -172,6 +174,9 @@ export async function stubApi(page: Page, refuses?: { permissions: string[]; rep
     else if (path === 'payments/stripe/disputes') json = { data: [{ ...record, paymentId: '1', reason: 'fraudulent', status: 'needs_response', needsReply: true, replyBy: now, fee: 20, feeCurrency: 'EUR' }], total: 1, page: 1, pageSize: 20, totalPages: 1 };
     else if (path === 'payments/stripe/payouts') json = { data: [payout], total: 1, page: 1, pageSize: 20, totalPages: 1 };
     else if (path === 'payments/stripe/payouts/1') json = { ...payout, lines: [{ id: 'txn_1', kind: 'payment', description: '', paymentId: '1', paymentNumber: 'PAY-1', amount: 10, fee: 1, net: 9, currency: 'EUR', createdAt: now }, { id: 'txn_2', kind: 'fee', description: 'Stripe', paymentId: null, paymentNumber: '', amount: -1, fee: 0, net: -1, currency: 'EUR', createdAt: now }] };
+    else if (path === 'bank/accounts') json = [{ id: '1', iban: 'BG80BNBG96611020345678', currency: 'EUR', balance: 1000, balanceOn: now, missing: 5, lines: 1, openLines: 1, autoMatch: false }];
+    else if (path === 'bank/lines') json = { data: [{ id: '1', accountId: '1', bookedOn: now, valueOn: now, amount: -10, currency: 'EUR', code: '244', reference: 'FT1', name: 'C', iban: 'BG80BNBG96611020345678', bic: '', text: 'INV-1', matches: [{ id: 'm', kind: 'other', amount: -4, targetId: null, label: '', category: 'fee', note: 'N', automatic: true, by: 'a', at: now }], open: -6, done: false }], total: 1, page: 1, pageSize: 20, totalPages: 1 };
+    else if (path === 'bank/lines/1/suggestions') json = [{ kind: 'bill', targetId: '1', label: 'B-1', party: 'C', date: now, amount: -6, due: 6, category: '', numberFound: true, sameAmount: true, knownIban: true, certain: false }];
     else if (path === 'bills/vat-ledger') json = { period: '2026-01', currency: 'EUR', entries: [], total: { fullBase: 0, fullVat: 0, partialBase: 0, partialVat: 0, noCreditBase: 0, noCreditVat: 0, selfAssessedBase: 0 } };
     else if (path === 'time/timer') return route.fulfill({ status: 204, headers });
     else if (path === 'time/people' || path === 'time/positions') json = [{ id: '1', name: 'P', rate: 5 }];

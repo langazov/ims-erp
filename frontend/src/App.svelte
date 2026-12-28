@@ -8,10 +8,14 @@
   import { homePage, mayOpen } from '$lib/router/permissions';
   import Sidebar from '$lib/shared/components/layout/Sidebar.svelte';
   import GlobalSearch from '$lib/shared/components/search/GlobalSearch.svelte';
+  import SectionNav from '$lib/shared/components/layout/SectionNav.svelte';
   import ToastContainer from '$lib/shared/components/layout/ToastContainer.svelte';
   import QuickCreateMenu from '$lib/shared/components/layout/QuickCreateMenu.svelte';
   import Breadcrumb from '$lib/shared/components/layout/Breadcrumb.svelte';
-  import HelpButton from '$lib/shared/components/layout/HelpButton.svelte';
+  import NotificationCenter from '$lib/shared/components/layout/NotificationCenter.svelte';
+  import UserProfileDropdown from '$lib/shared/components/layout/UserProfileDropdown.svelte';
+  import { Menu, Search } from 'lucide-svelte';
+  import '$lib/shared/stores/theme'; // applies the saved theme
   import { auth } from '$lib/shared/stores/auth';
   import ErrorPage from './pages/ErrorPage.svelte';
 
@@ -27,7 +31,14 @@
   setContext('state', core.state);
   setContext('events', core.events);
 
-  let sidebarCollapsed = $state(false);
+  // A window of medium width starts with icons only. The user's own choice for a wide one is kept.
+  const roomy = window.matchMedia('(min-width: 1200px)');
+  let sidebarCollapsed = $state(!roomy.matches || localStorage.getItem('sidebar') === 'collapsed');
+  let sidebarOpen = $state(false);
+  roomy.addEventListener('change', (event) => (sidebarCollapsed = !event.matches || localStorage.getItem('sidebar') === 'collapsed'));
+  $effect(() => {
+    if (roomy.matches) localStorage.setItem('sidebar', sidebarCollapsed ? 'collapsed' : 'full');
+  });
   let showGlobalSearch = $state(false);
   let loadingError = $state<Error | null>(null);
   let initializing = false;
@@ -66,7 +77,10 @@
     void core.destroy();
   });
 
+  const shortcut = /Mac|iP(hone|ad)/.test(navigator.platform) ? '⌘K' : 'Ctrl K';
+
   function handleKeydown(event: KeyboardEvent) {
+    if (event.key === 'Escape') sidebarOpen = false;
     if ((event.metaKey || event.ctrlKey) && event.key === 'k') {
       event.preventDefault();
       showGlobalSearch = true;
@@ -115,10 +129,22 @@
     </div>
   </div>
 {:else if $auth.isAuthenticated && $pluginsLoaded}
-  <div class="app-layout">
-    <Sidebar bind:collapsed={sidebarCollapsed} {pluginManifests} />
-    <main class="main-content" class:sidebar-collapsed={sidebarCollapsed}>
-      <Breadcrumb />
+  <div class="app-layout" class:sidebar-collapsed={sidebarCollapsed}>
+    <Sidebar bind:collapsed={sidebarCollapsed} bind:open={sidebarOpen} {pluginManifests} />
+    <header class="topbar">
+      <button class="icon-button menu-button" aria-label={t('Open menu')} aria-expanded={sidebarOpen} onclick={() => (sidebarOpen = true)}><Menu size={22} /></button>
+      <div class="place"><Breadcrumb /></div>
+      <button class="search" aria-label={t('Search')} onclick={() => (showGlobalSearch = true)}>
+        <Search size={18} />
+        <span>{t('Search')}</span>
+        <kbd>{shortcut}</kbd>
+      </button>
+      <QuickCreateMenu />
+      <NotificationCenter />
+      <UserProfileDropdown />
+    </header>
+    <main class="main-content">
+      <SectionNav />
       <div class="page-content">
         {@render currentPage()}
       </div>
@@ -127,110 +153,64 @@
 
   <GlobalSearch bind:isOpen={showGlobalSearch} />
   <ToastContainer position="top-right" />
-  <QuickCreateMenu />
-
-  <div class="fixed bottom-6 right-6 z-40">
-    <HelpButton />
-  </div>
 {:else}
   {@render loading(t('Loading…'))}
 {/if}
 
 <style>
-  :global(*, *::before, *::after) {
-    box-sizing: border-box;
-  }
-  
-  :global(body) {
-    margin: 0;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen,
-      Ubuntu, Cantarell, 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
-  
-  .app-layout {
-    display: flex;
-    min-height: 100vh;
-  }
-  
-  .main-content {
-    flex: 1;
-    margin-left: 260px;
-    transition: margin-left 0.3s ease;
-    background: #f8fafc;
-    min-height: 100vh;
-  }
-  
-  .main-content.sidebar-collapsed {
-    margin-left: 72px;
-  }
+  .app-layout { --side: var(--sidebar-width); min-height: 100vh; padding-left: var(--side); }
+  .app-layout.sidebar-collapsed { --side: var(--rail-width); }
 
-  .page-content {
-    padding: 0;
-    min-height: calc(100vh - 60px); /* Account for breadcrumb */
-  }
-  
-  .page-loading {
-    padding: 3rem;
-    text-align: center;
-    color: #6b7280;
-  }
-
-  .loading-container,
-  .error-container {
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
     display: flex;
     align-items: center;
-    justify-content: center;
-    min-height: 100vh;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    gap: 0.5rem;
+    height: var(--topbar-height);
+    padding: 0 1rem 0 1.5rem;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
   }
-  
-  .loading-content,
-  .error-content {
-    text-align: center;
-    color: white;
+  .place { flex: 1; min-width: 0; }
+
+  .icon-button { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 0.375rem; color: var(--ink-soft); }
+  .icon-button:hover { background: var(--sunken); }
+  .menu-button { display: none; }
+
+  .search {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 16rem;
+    height: 2.25rem;
+    padding: 0 0.5rem 0 0.75rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 0.375rem;
+    color: var(--muted);
+    font-size: 0.9375rem;
   }
-  
-  .spinner {
-    width: 48px;
-    height: 48px;
-    border: 4px solid rgba(255, 255, 255, 0.3);
-    border-top-color: white;
-    border-radius: 50%;
-    margin: 0 auto 16px;
-    animation: spin 1s linear infinite;
+  .search:hover { border-color: var(--color-primary-500); color: var(--ink); }
+  .search span { flex: 1; text-align: left; }
+  .search kbd { padding: 0 0.375rem; border-radius: 0.25rem; background: var(--sunken); font-family: inherit; font-size: 0.8125rem; }
+
+  .page-loading { padding: 3rem; text-align: center; color: var(--muted); }
+
+  .loading-container, .error-container { display: grid; place-items: center; min-height: 100vh; padding: 1.5rem; background: var(--nav-bg); color: #fff; text-align: center; }
+  .spinner { width: 40px; height: 40px; margin: 0 auto 1rem; border: 3px solid rgb(255 255 255 / 0.25); border-top-color: var(--accent); border-radius: 50%; animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .error-content h1 { margin: 0 0 0.5rem; font-size: 1.5rem; font-weight: 700; }
+  .error-content p { margin: 0 0 1rem; }
+  .error-content button { padding: 0.625rem 1.25rem; border-radius: 0.375rem; background: var(--accent); color: var(--nav-bg); font-weight: 650; }
+
+  @media (max-width: 1023px) {
+    .search { width: 2.25rem; padding: 0; justify-content: center; border-color: transparent; }
+    .search span, .search kbd { display: none; }
   }
-  
-  @keyframes spin {
-    to {
-      transform: rotate(360deg);
-    }
-  }
-  
-  .error-content h1 {
-    margin: 0 0 8px;
-    font-size: 24px;
-  }
-  
-  .error-content p {
-    margin: 0 0 16px;
-    opacity: 0.9;
-  }
-  
-  .error-content button {
-    padding: 12px 24px;
-    font-size: 16px;
-    border: 2px solid white;
-    background: transparent;
-    color: white;
-    border-radius: 8px;
-    cursor: pointer;
-    transition: all 0.2s;
-  }
-  
-  .error-content button:hover {
-    background: white;
-    color: #764ba2;
+  @media (max-width: 767px) {
+    .app-layout, .app-layout.sidebar-collapsed { --side: 0px; }
+    .topbar { gap: 0.25rem; padding: 0 0.75rem; }
+    .menu-button { display: grid; }
   }
 </style>

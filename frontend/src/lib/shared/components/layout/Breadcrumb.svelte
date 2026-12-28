@@ -7,6 +7,8 @@
     label: string;
     href: string;
     isLast: boolean;
+    /** The number of a record says little on its own */
+    isRecord?: boolean;
   }
 
   // Route label mappings
@@ -21,6 +23,7 @@
     'orders': t('Orders'),
     'invoices': t('Invoices'),
     'payments': t('Payments'),
+    'bank': t('Bank'),
     'bills': t('Bills'),
     'suppliers': t('Suppliers'),
     'time': t('Time Tracking'),
@@ -94,7 +97,8 @@
       items.push({
         label: formatLabel(segment),
         href: currentPath,
-        isLast: index === segments.length - 1
+        isLast: index === segments.length - 1,
+        isRecord: /\d/.test(segment)
       });
     });
 
@@ -106,7 +110,7 @@
   <nav class="breadcrumb" aria-label={t('Breadcrumb')}>
     <ol class="breadcrumb-list">
       {#each $breadcrumbs as item, index}
-        <li class="breadcrumb-item" class:active={item.isLast}>
+        <li class="breadcrumb-item" class:here={index === $breadcrumbs.findLastIndex((other) => !other.isRecord)}>
           {#if item.isLast}
             <span class="breadcrumb-current" aria-current="page">
               {item.label}
@@ -134,74 +138,19 @@
 {/if}
 
 <style>
-  .breadcrumb {
-    padding: 0.75rem 1.5rem;
-    background: white;
-    border-bottom: 1px solid #e5e7eb;
-  }
+  .breadcrumb { min-width: 0; font-size: 0.9375rem; }
+  .breadcrumb-list { display: flex; align-items: center; gap: 0.375rem; margin: 0; padding: 0; list-style: none; }
+  .breadcrumb-item { display: flex; align-items: center; gap: 0.375rem; white-space: nowrap; }
+  .breadcrumb-link { color: var(--muted); }
+  .breadcrumb-link:hover { color: var(--link); text-decoration: underline; }
+  .home-icon { width: 1.125rem; height: 1.125rem; }
+  .separator { width: 0.875rem; height: 0.875rem; flex-shrink: 0; color: var(--faint); }
+  .breadcrumb-current { color: var(--ink); font-weight: 600; }
 
-  .breadcrumb-list {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    flex-wrap: wrap;
-  }
-
-  .breadcrumb-item {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
-  .breadcrumb-link {
-    display: flex;
-    align-items: center;
-    gap: 0.25rem;
-    font-size: 0.875rem;
-    font-weight: 500;
-    color: #6b7280;
-    text-decoration: none;
-    transition: color 0.2s ease;
-  }
-
-  .breadcrumb-link:hover {
-    color: #3b82f6;
-  }
-
-  .home-icon {
-    width: 1rem;
-    height: 1rem;
-  }
-
-  .separator {
-    width: 1rem;
-    height: 1rem;
-    color: #d1d5db;
-    flex-shrink: 0;
-  }
-
-  .breadcrumb-current {
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: #111827;
-  }
-
-  @media (max-width: 640px) {
-    .breadcrumb {
-      padding: 0.5rem 1rem;
-    }
-
-    .breadcrumb-list {
-      gap: 0.25rem;
-    }
-
-    /* Hide middle items on mobile, show only first and last */
-    .breadcrumb-item:not(:first-child):not(:last-child):not(.active) {
-      display: none;
-    }
-
+  /* In a narrow window only the current place is named; the menu leads to the others */
+  @media (max-width: 1023px) {
+    .breadcrumb-item:not(.here), .separator { display: none; }
+    .breadcrumb-item { color: var(--ink); font-weight: 600; white-space: normal; line-height: 1.15; }
+    .breadcrumb-link { color: inherit; }
   }
 </style>

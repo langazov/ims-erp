@@ -11,6 +11,7 @@
       "erp:invoice:read", "erp:invoice:write", "erp:invoice:delete", "erp:invoice:issue", "erp:invoice:credit",
       "erp:payment:read", "erp:payment:write", "erp:payment:refund", "erp:payment:stripe",
       "erp:purchase:read", "erp:purchase:write", "erp:purchase:delete", "erp:purchase:approve", "erp:purchase:pay",
+      "erp:bank:view", "erp:bank:match",
       "erp:time:read", "erp:time:write", "erp:time:approve", "erp:time:manage",
       "erp:document:read", "erp:document:write", "erp:document:delete",
       "erp:analytics:read", "erp:user:read"
@@ -23,6 +24,7 @@
       "erp:invoice:read", "erp:invoice:write", "erp:invoice:issue", "erp:invoice:credit",
       "erp:payment:read", "erp:payment:write", "erp:payment:refund",
       "erp:purchase:read", "erp:purchase:write", "erp:purchase:pay",
+      "erp:bank:view", "erp:bank:match",
       "erp:document:read", "erp:document:write"
     ]
   },

@@ -88,7 +88,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+    background: linear-gradient(135deg, var(--sunken) 0%, #e2e8f0 100%);
     padding: 2rem;
   }
 
@@ -109,18 +109,17 @@
   }
 
   .error-content {
-    background: white;
+    background: var(--surface);
     border-radius: 1rem;
     padding: 2.5rem;
-    box-shadow:
-      0 4px 6px -1px rgba(0, 0, 0, 0.1),
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
       0 2px 4px -1px rgba(0, 0, 0, 0.06);
   }
 
   .error-code {
     font-size: 6rem;
     font-weight: 800;
-    color: #e5e7eb;
+    color: var(--color-gray-200);
     line-height: 1;
     margin: 0 0 0.5rem 0;
     background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
@@ -132,13 +131,13 @@
   .error-title {
     font-size: 1.875rem;
     font-weight: 700;
-    color: #111827;
+    color: var(--ink);
     margin: 0 0 1rem 0;
   }
 
   .error-message {
     font-size: 1.125rem;
-    color: #6b7280;
+    color: var(--muted);
     margin: 0 0 2rem 0;
     line-height: 1.6;
   }
@@ -164,7 +163,7 @@
   }
 
   .btn-primary {
-    background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+    background: linear-gradient(135deg, var(--color-primary-500) 0%, var(--color-primary-600) 100%);
     color: white;
     box-shadow: 0 4px 6px -1px rgba(59, 130, 246, 0.2);
   }
@@ -175,14 +174,14 @@
   }
 
   .btn-secondary {
-    background: white;
-    color: #374151;
-    border: 1px solid #d1d5db;
+    background: var(--surface);
+    color: var(--ink-soft);
+    border: 1px solid var(--line-strong);
   }
 
   .btn-secondary:hover {
-    background: #f9fafb;
-    border-color: #9ca3af;
+    background: var(--sunken);
+    border-color: var(--line-strong);
   }
 
   .btn-icon {
@@ -193,12 +192,12 @@
   .support-section {
     margin-top: 2rem;
     padding-top: 2rem;
-    border-top: 1px solid #e5e7eb;
+    border-top: 1px solid var(--line);
   }
 
   .support-section p {
-    font-size: 0.875rem;
-    color: #6b7280;
+    font-size: 0.9375rem;
+    color: var(--muted);
     margin: 0 0 0.5rem 0;
   }
 
@@ -231,5 +230,6 @@
       width: 100%;
       justify-content: center;
     }
+
   }
 </style>

@@ -23,8 +23,8 @@
 
 <svelte:head><title>{t('Edit Bill')} | ERP System</title></svelte:head>
 
-<div class="mx-auto flex max-w-4xl flex-col gap-6 p-6">
-  <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{t('Edit Bill {0}', bill?.number ?? '')}</h1>
+<div class="page-container narrow flex flex-col gap-5">
+  <h1 class="page-title">{t('Edit Bill {0}', bill?.number ?? '')}</h1>
   {#if error}<Alert variant="error">{error}</Alert>{/if}
   {#if bill}
     <BillEditor {bill} onsaved={() => { toast.success(t('Bill saved')); goto(`/bills/${id}`); }} oncancel={() => goto(`/bills/${id}`)} />

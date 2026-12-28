@@ -1,5 +1,6 @@
 <script lang="ts">
   import { locale, plural, t, value } from '$lib/i18n';
+  import { formatCurrency } from '$lib/shared/utils/helpers';
   import { loadAll, saveFile, toCsv } from '$lib/shared/utils/files';
   import { errorMessage } from '$lib/shared/api';
   import { getClients, setClientStatuses, type ClientStatus } from '$lib/shared/api/clients';
@@ -156,10 +157,6 @@
     showExportModal = false;
   }
 
-  function formatCurrency(amount: number): string {
-    return new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).format(amount);
-  }
-
   function formatDate(dateString: string): string {
     return new Date(dateString).toLocaleDateString(locale, {
       year: 'numeric',
@@ -203,8 +200,8 @@
   {/if}
 
   <Card>
-    <div class="toolbar">
-      <div class="toolbar-left">
+    <div class="toolbar flex-wrap">
+      <div class="toolbar-left flex-wrap">
         <input
           type="text"
           class="search-input"
@@ -218,7 +215,7 @@
           bind:value={statusFilter}
         />
       </div>
-      <div class="toolbar-right">
+      <div class="toolbar-right flex-wrap">
         <Button variant="secondary" on:click={openExportModal}>
           <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
@@ -389,31 +386,6 @@
 {/if}
 
 <style>
-  .page-container {
-    padding: 1.5rem;
-    max-width: 1400px;
-    margin: 0 auto;
-  }
-
-  .page-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: 1.5rem;
-  }
-
-  .page-title {
-    font-size: 1.875rem;
-    font-weight: 700;
-    color: var(--color-gray-900);
-    margin: 0;
-  }
-
-  .page-description {
-    color: var(--color-gray-500);
-    margin-top: 0.25rem;
-  }
-
   .toolbar {
     display: flex;
     justify-content: space-between;
@@ -436,10 +408,11 @@
 
   .search-input {
     padding: 0.5rem 0.75rem;
-    border: 1px solid var(--color-gray-300);
+    border: 1px solid var(--line-strong);
     border-radius: 0.375rem;
-    font-size: 0.875rem;
-    min-width: 250px;
+    font-size: 0.9375rem;
+    min-width: 0;
+    flex: 1 1 14rem;
   }
 
   .search-input:focus {
@@ -456,18 +429,8 @@
     background-color: var(--color-primary-50);
     border-radius: 0.375rem;
     margin-bottom: 1rem;
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     color: var(--color-primary-700);
-  }
-
-  .loading-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 3rem;
-    gap: 1rem;
-    color: var(--color-gray-500);
   }
 
   .selected-row {
@@ -476,14 +439,14 @@
 
   .table-footer {
     padding: 0.75rem 1rem;
-    border-top: 1px solid var(--color-gray-200);
-    background-color: var(--color-gray-50);
+    border-top: 1px solid var(--line);
+    background-color: var(--sunken);
     border-radius: 0 0 0.5rem 0.5rem;
   }
 
   .footer-text {
-    font-size: 0.875rem;
-    color: var(--color-gray-500);
+    font-size: 0.9375rem;
+    color: var(--muted);
   }
 
   .modal-content {
@@ -492,7 +455,7 @@
 
   .modal-description {
     margin-bottom: 1rem;
-    color: var(--color-gray-600);
+    color: var(--ink-soft);
   }
 
   .form-group {
@@ -501,9 +464,9 @@
 
   .form-label {
     display: block;
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     font-weight: 500;
-    color: var(--color-gray-700);
+    color: var(--ink-soft);
     margin-bottom: 0.5rem;
   }
 
@@ -515,17 +478,17 @@
 
   .format-option {
     display: grid;
-    grid-template-columns: 20px 60px 1fr;
+    grid-template-columns: 20px 60px minmax(0, 1fr);
     align-items: center;
     gap: 0.75rem;
     padding: 0.75rem;
-    border: 1px solid var(--color-gray-200);
+    border: 1px solid var(--line);
     border-radius: 0.375rem;
     cursor: pointer;
   }
 
   .format-option:hover {
-    background-color: var(--color-gray-50);
+    background-color: var(--sunken);
   }
 
   .format-option input {
@@ -537,26 +500,26 @@
   }
 
   .format-desc {
-    font-size: 0.75rem;
-    color: var(--color-gray-500);
+    font-size: 0.8125rem;
+    color: var(--muted);
   }
 
   .selected-clients {
     padding: 0.75rem;
-    background-color: var(--color-gray-50);
+    background-color: var(--sunken);
     border-radius: 0.375rem;
   }
 
   .clients-label {
-    font-size: 0.75rem;
-    color: var(--color-gray-500);
+    font-size: 0.8125rem;
+    color: var(--muted);
     margin-bottom: 0.5rem;
   }
 
   .clients-list {
     margin: 0;
     padding-left: 1rem;
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
   }
 
   .clients-list li {
@@ -564,7 +527,7 @@
   }
 
   .more-text {
-    color: var(--color-gray-500);
+    color: var(--muted);
     font-style: italic;
   }
 
@@ -572,20 +535,11 @@
     padding: 0.75rem;
     background-color: var(--color-blue-50);
     border-radius: 0.375rem;
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     color: var(--color-blue-700);
   }
 
   .progress-section {
     margin-top: 1rem;
-  }
-
-  .modal-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 0.75rem;
-    margin-top: 1.5rem;
-    padding-top: 1rem;
-    border-top: 1px solid var(--color-gray-200);
   }
 </style>

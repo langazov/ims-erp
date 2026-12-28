@@ -1,5 +1,6 @@
 <script lang="ts">
   import { label, locale, plural, t } from '$lib/i18n';
+  import { formatCurrency } from '$lib/shared/utils/helpers';
   import { onMount } from 'svelte';
   import { goto } from '$lib/router';
   import Button from '$lib/shared/components/forms/Button.svelte';
@@ -58,12 +59,6 @@
     { key: 'status', label: t('Status'), sortable: true },
     { key: 'actions', label: t('Actions'), sortable: false }
   ];
-
-  function formatCurrency(s: string | number): string {
-    const num = typeof s === 'string' ? parseFloat(s) : s;
-    if (isNaN(num)) return String(s);
-    return new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).format(num);
-  }
 
   function formatDate(dateStr: string): string {
     return new Date(dateStr).toLocaleDateString(locale, {
@@ -181,7 +176,7 @@
         title={t('No orders found')}
         description={t('No orders match your current filters. Create a new order to get started.')}
         actionLabel={t('New Order')}
-        icon="📦"
+        icon="orders"
         on:action={() => goto('/orders/new')}
       />
     {:else}
@@ -199,7 +194,7 @@
               <td class="td">{order.clientName}</td>
               <td class="td">{formatDate(order.createdAt)}</td>
               <td class="td">{plural(order.items.length, '{0} item', '{0} items')}</td>
-              <td class="td font-medium">{formatCurrency(order.total)}</td>
+              <td class="td font-medium">{formatCurrency(order.total, order.currency)}</td>
               <td class="td">
                 <Badge variant={getStatusVariant(order.status)} dot>
                   {label(order.status, 'f')}
@@ -260,30 +255,14 @@
 
 <style>
   .page-container {
-    padding: 1.5rem;
-    max-width: 1400px;
-    margin: 0 auto;
     display: flex;
     flex-direction: column;
     gap: 1.5rem;
   }
 
-  .page-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .page-title {
-    font-size: 1.5rem;
-    font-weight: 700;
-    color: var(--color-gray-900, #111827);
-    margin: 0;
-  }
-
   .page-subtitle {
-    font-size: 0.875rem;
-    color: var(--color-gray-500, #6b7280);
+    font-size: 0.9375rem;
+    color: var(--muted);
     margin: 0.25rem 0 0;
   }
 
@@ -316,31 +295,24 @@
   }
 
   .table-row:hover {
-    background-color: var(--color-gray-50, #f9fafb);
+    background-color: var(--sunken);
   }
 
   .td {
     padding: 0.75rem 1rem;
-    font-size: 0.875rem;
-    color: var(--color-gray-700, #374151);
-    border-bottom: 1px solid var(--color-gray-100, #f3f4f6);
+    font-size: 0.9375rem;
+    color: var(--ink-soft);
+    border-bottom: 1px solid var(--line);
     vertical-align: middle;
   }
 
   .td-mono {
-    font-family: monospace;
-    font-size: 0.8125rem;
-    color: var(--color-gray-600, #4b5563);
+    font-size: 0.875rem;
+    color: var(--ink-soft);
   }
 
   .font-medium {
     font-weight: 600;
-  }
-
-  .actions-cell {
-    display: flex;
-    gap: 0.25rem;
-    align-items: center;
   }
 
   .pagination-wrap {

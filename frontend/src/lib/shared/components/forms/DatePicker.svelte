@@ -46,7 +46,7 @@
     {disabled}
     {required}
     class={cn(
-      'w-full px-3 py-2 rounded-lg border bg-white dark:bg-gray-800',
+      'w-full px-3 py-2 rounded-md border bg-white dark:bg-gray-800',
       'text-gray-900 dark:text-gray-100',
       'focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:border-primary-500',
       'disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-gray-50 dark:disabled:bg-gray-900',

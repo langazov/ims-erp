@@ -124,43 +124,6 @@
 </div>
 
 <style>
-  .page-container {
-    padding: 1.5rem;
-    max-width: 1000px;
-    margin: 0 auto;
-  }
-
-  .loading-container,
-  .error-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 3rem;
-    gap: 1rem;
-    color: var(--color-gray-500);
-  }
-
-  .page-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: 1.5rem;
-    gap: 1rem;
-    flex-wrap: wrap;
-  }
-
-  .header-nav {
-    margin-bottom: 0.5rem;
-  }
-
-  .page-title {
-    font-size: 1.875rem;
-    font-weight: 700;
-    color: var(--color-gray-900);
-    margin: 0;
-  }
-
   .header-meta {
     display: flex;
     align-items: center;
@@ -170,60 +133,25 @@
   }
 
   .meta-item {
-    color: var(--color-gray-500);
-    font-size: 0.875rem;
-  }
-
-  .header-actions {
-    display: flex;
-    gap: 0.75rem;
+    color: var(--muted);
+    font-size: 0.9375rem;
   }
 
   .content-grid {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(15rem, 45%)), 1fr));
     gap: 1.5rem;
   }
 
   .card-title {
     font-size: 1rem;
     font-weight: 600;
-    color: var(--color-gray-900);
+    color: var(--ink);
     margin: 0 0 1rem 0;
   }
 
-  .info-list {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
-  .info-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding-bottom: 0.75rem;
-    border-bottom: 1px solid var(--color-gray-100);
-  }
-
-  .info-item:last-child {
-    border-bottom: none;
-    padding-bottom: 0;
-  }
-
-  .info-item dt {
-    color: var(--color-gray-500);
-    font-size: 0.875rem;
-  }
-
-  .info-item dd {
-    color: var(--color-gray-900);
-    font-weight: 500;
-    margin: 0;
-  }
-
   .description {
-    color: var(--color-gray-700);
+    color: var(--ink-soft);
     line-height: 1.6;
     margin: 0;
   }
@@ -236,11 +164,11 @@
   }
 
   .route-code {
-    background: var(--color-gray-100);
+    background: var(--sunken);
     padding: 0.5rem 0.75rem;
     border-radius: 0.375rem;
-    font-size: 0.875rem;
-    color: var(--color-gray-800);
+    font-size: 0.9375rem;
+    color: var(--ink);
   }
 
   .actions-list {
@@ -249,18 +177,11 @@
     gap: 0.75rem;
   }
 
-  @media (max-width: 768px) {
+  @media (max-width: 767px) {
     .content-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
 
-    .page-header {
-      flex-direction: column;
-    }
 
-    .header-actions {
-      width: 100%;
-      justify-content: flex-start;
-    }
   }
 </style>

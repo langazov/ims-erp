@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fitTable } from '$lib/shared/actions/fitTable';
   import { t } from '$lib/i18n';
   import { onMount } from 'svelte';
   import { page } from '$lib/router';
@@ -13,7 +14,6 @@
   import { loadAll, saveFile } from '$lib/shared/utils/files';
   import { latest } from '$lib/shared/utils/latest';
   import GroupTable from '../../components/GroupTable.svelte';
-  import TimeNav from '../../components/TimeNav.svelte';
   import { amounts, canManage, chartData, duration, personName, reportCsv, seesEveryone, share, today } from '../../display';
 
   const newest = latest();
@@ -60,28 +60,27 @@
 
 <svelte:head><title>{t('Time Statistics')} | ERP System</title></svelte:head>
 
-<div class="mx-auto flex max-w-6xl flex-col gap-6 p-6">
+<div class="page-container flex flex-col gap-5">
   <div class="flex flex-wrap items-center justify-between gap-3">
-    <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{t('Time Statistics')}</h1>
+    <h1 class="page-title">{t('Time Statistics')}</h1>
     <Button variant="secondary" disabled={!report?.developers.length} on:click={() => report && saveFile(`time-${filter.dateFrom}-${filter.dateTo}.csv`, '\uFEFF' + reportCsv(report), 'text/csv;charset=utf-8')}>{t('Export CSV')}</Button>
   </div>
-  <TimeNav />
   {#if error}<Alert variant="error">{error}</Alert>{/if}
-  <div class="grid gap-3 sm:grid-cols-4">
+  <div class="grid grid-cols-1 gap-3 sm:grid-cols-4">
     <Input id="dateFrom" label={t('From')} type="date" bind:value={filter.dateFrom} on:change={load} />
     <Input id="dateTo" label={t('To')} type="date" bind:value={filter.dateTo} on:change={load} />
     <Select id="project" label={t('Project')} options={[{ value: '', label: t('All projects') }, ...projects]} bind:value={filter.projectId} on:change={load} />
     {#if $seesEveryone}<Select id="person" label={t('Person')} options={[{ value: '', label: t('Everyone') }, ...people]} bind:value={filter.userId} on:change={load} />{/if}
   </div>
   {#if report}
-    <div class="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
+    <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
       {#each tiles as tile (tile.label)}
         <Card><p class="text-xs text-gray-500 dark:text-gray-400">{tile.label}</p><p class="mt-1 text-lg font-semibold text-gray-900 dark:text-white">{tile.value}</p></Card>
       {/each}
     </div>
     {#if report.days.length}<BarChart title={report.days.length > 31 ? t('Hours per month') : t('Hours per day')} data={chartData(report.days)} height={200} />{/if}
-    <div class="overflow-x-auto rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
-      <table class="w-full text-sm text-gray-700 dark:text-gray-300">
+    <div class="overflow-x-auto rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
+      <table use:fitTable class="w-full text-sm text-gray-700 dark:text-gray-300">
         <thead class="bg-gray-50 text-left text-xs text-gray-500 dark:bg-gray-900/40">
           <tr>
             <th class="p-3">{t('Developer')}</th><th class="p-3 text-right">{t('Hours')}</th><th class="p-3 text-right">{t('Days')}</th><th class="p-3 text-right">{t('Hours per day')}</th>
@@ -102,7 +101,7 @@
             </tr>
             {#if expanded.includes(developer.id)}
               <tr class="bg-gray-50 dark:bg-gray-900/40">
-                <td colspan="8" class="p-4"><div class="grid gap-6 lg:grid-cols-2"><GroupTable title={t('Project')} groups={developer.projects} /><GroupTable title={t('Position')} groups={developer.positions} /></div></td>
+                <td colspan="8" class="p-4"><div class="grid grid-cols-1 gap-5 lg:grid-cols-2"><GroupTable title={t('Project')} groups={developer.projects} /><GroupTable title={t('Position')} groups={developer.positions} /></div></td>
               </tr>
             {/if}
           {:else}
@@ -112,7 +111,7 @@
       </table>
     </div>
     {#if report.developers.length}
-      <div class="grid gap-6 lg:grid-cols-2">
+      <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Card><GroupTable title={t('Project')} groups={report.projects} /></Card>
         <Card><GroupTable title={t('Position')} groups={report.positions} /></Card>
       </div>

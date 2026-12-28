@@ -43,11 +43,11 @@
 
 <svelte:head><title>{supplier?.name ?? t('Supplier')} | ERP System</title></svelte:head>
 
-<div class="mx-auto flex max-w-3xl flex-col gap-6 p-6">
+<div class="page-container narrow flex flex-col gap-5">
   {#if error}<Alert variant="error">{error}</Alert>{/if}
   {#if supplier}
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{supplier.name}</h1>
+      <h1 class="page-title">{supplier.name}</h1>
       <div class="flex gap-2">
         {#if $canEdit}<Button needs="purchase:write" variant="secondary" on:click={() => goto(`/bills/new?supplier=${id}`)}>{t('New Bill')}</Button>{/if}
         {#if $canDelete && !bills.length}<Button variant="danger" on:click={() => (confirming = true)}>{t('Delete')}</Button>{/if}

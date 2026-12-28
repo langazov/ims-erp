@@ -39,7 +39,7 @@
   <title>{t('New Payment')} | ERP System</title>
 </svelte:head>
 
-<div class="page-container">
+<div class="page-container narrow">
   <h1 class="page-title">{t('New Payment')}</h1>
   <p class="page-description">{t('Record money received for an invoice, or open an online payment')}</p>
   {#if error}
@@ -74,8 +74,9 @@
 </div>
 
 <style>
-  .page-container { max-width: 720px; margin: 0 auto; padding: 1.5rem; }
-  .page-title { font-size: 1.5rem; font-weight: 700; }
-  .page-description { color: #6b7280; margin-bottom: 1.5rem; }
-  .form { display: flex; flex-direction: column; gap: 1rem; }
+  .form {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
 </style>

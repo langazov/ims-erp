@@ -92,7 +92,6 @@ func TestInvoiceCommandHandler_HandleCreateInvoice(t *testing.T) {
 		Data: map[string]interface{}{
 			"clientId":    uuid.New().String(),
 			"type":        "standard",
-			"currency":    "USD",
 			"paymentTerm": "net_30",
 			"notes":       "Test invoice",
 			"terms":       "Net 30 days",
@@ -105,7 +104,7 @@ func TestInvoiceCommandHandler_HandleCreateInvoice(t *testing.T) {
 	assert.NotNil(t, invoice)
 	assert.NotEqual(t, uuid.Nil, invoice.ID)
 	assert.Equal(t, domain.InvoiceStatusDraft, invoice.Status)
-	assert.Equal(t, "USD", invoice.Currency)
+	assert.Equal(t, domain.DefaultCurrency, invoice.Currency, "nobody chose one")
 	assert.Equal(t, "Test invoice", invoice.Notes)
 	assert.Equal(t, "Net 30 days", invoice.Terms)
 	assert.Len(t, publisher.events, 1)

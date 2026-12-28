@@ -118,10 +118,10 @@
   <title>{t('New Operation')} | ERP System</title>
 </svelte:head>
 
-<div class="page-container">
+<div class="page-container narrow">
   <div class="page-header">
     <div class="header-content">
-      <Button variant="ghost" on:click={handleCancel} class="back-button">
+      <Button variant="ghost" on:click={handleCancel} class="-ml-4 self-start">
         <ArrowLeft class="w-4 h-4 mr-2" />
         {t('Back to Operations')}
       </Button>
@@ -232,58 +232,15 @@
 </div>
 
 <style>
-  .page-container {
-    padding: 1.5rem;
-    max-width: 900px;
-    margin: 0 auto;
-  }
-
-  .page-header {
-    margin-bottom: 1.5rem;
-  }
-
   .header-content {
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
   }
 
-  .back-button {
-    align-self: flex-start;
-  }
-
-  .page-title {
-    font-size: 1.875rem;
-    font-weight: 700;
-    color: var(--color-gray-900);
-    margin: 0;
-  }
-
-  .page-description {
-    color: var(--color-gray-500);
-    margin: 0;
-  }
-
-  .loading-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 3rem;
-    gap: 1rem;
-    color: var(--color-gray-500);
-  }
-
-  .section-title {
-    font-size: 1.125rem;
-    font-weight: 600;
-    color: var(--color-gray-900);
-    margin-bottom: 1rem;
-  }
-
   .form-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
     gap: 1rem;
   }
 
@@ -301,7 +258,7 @@
   .empty-state {
     text-align: center;
     padding: 2rem;
-    color: var(--color-gray-500);
+    color: var(--muted);
   }
 
   .items-list {
@@ -315,7 +272,7 @@
     align-items: flex-end;
     gap: 1rem;
     padding: 1rem;
-    background-color: var(--color-gray-50);
+    background-color: var(--sunken);
     border-radius: 0.5rem;
   }
 
@@ -335,7 +292,7 @@
   .item-fields {
     flex: 1;
     display: grid;
-    grid-template-columns: 2fr 1fr 2fr;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 2fr);
     gap: 1rem;
   }
 
@@ -349,9 +306,9 @@
     gap: 0.75rem;
   }
 
-  @media (max-width: 768px) {
+  @media (max-width: 767px) {
     .form-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
 
     .item-row {
@@ -360,12 +317,12 @@
     }
 
     .item-fields {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
 
     .actions {
       flex-direction: column;
     }
+
   }
 </style>
-
